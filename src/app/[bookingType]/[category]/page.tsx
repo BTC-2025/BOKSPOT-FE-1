@@ -259,8 +259,22 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
     };
   }
 
-  // 8. HOME & LOCAL SERVICES (Electrician, Plumber, Cleaning, Studio)
-  if (['electrician', 'plumber', 'cleaning', 'technician', 'studio'].includes(normCat)) {
+  // 8. CREATIVE STUDIO FLOORS (Photography & Dance)
+  if (['studio', 'photo-studios', 'dance-studio', 'podcast'].includes(normCat) || normCat.includes('studio')) {
+    return {
+      bgImage: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=1920&q=80&auto=format&fit=crop',
+      subtitle: 'CREATIVE STUDIO FLOORS • HOURLY LEASE',
+      title: `Book ${cleanTitleName} in ${cityName}`,
+      description: `Lease photography cycloramas, dance rehearsal floors, and creative spaces by the hour in ${cityName}.`,
+      badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
+      whereLabel: 'STUDIO / AREA',
+      wherePlaceholder: `Search photography, dance studio, or area in ${cityName}...`,
+      searchBtnLabel: 'Find Studios',
+    };
+  }
+
+  // 8B. HOME & LOCAL SERVICES (Electrician, Plumber, Cleaning, Technician)
+  if (['electrician', 'plumber', 'cleaning', 'technician'].includes(normCat)) {
     return {
       bgImage: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1920&q=80&auto=format&fit=crop',
       subtitle: 'VERIFIED EXPERTS • DOORSTEP SERVICE AT YOUR CONVENIENCE',
@@ -1829,13 +1843,15 @@ export default function ProviderDiscoveryPage() {
   const isPgCategory = category === 'pg-hostels';
   const isDoctorCategory = category === 'doctor' || (bookingType === 'lifestyle_local' && category.includes('doctor'));
   const isHomeServicesCategory = ['plumber', 'electrician', 'cleaning', 'technician', 'babysitting', 'elder-care', 'event-organizer', 'pet-grooming'].includes(category);
-  const isSalonCategory = category === 'salons' || category === 'spa' || category === 'studio' || (bookingType === 'lifestyle_local' && (category.includes('salon') || category.includes('spa') || category.includes('studio')));
+  const isStudioCategory = ['studio', 'photo-studios', 'dance-studio', 'podcast'].includes(category) || category.includes('studio');
+  const isSalonCategory = !isStudioCategory && (category === 'salons' || category === 'spa' || (bookingType === 'lifestyle_local' && (category.includes('salon') || category.includes('spa'))));
   const isFitnessCategory = category === 'gym' || category === 'yoga' || category === 'gym-yoga' || (bookingType === 'lifestyle_local' && (category.includes('gym') || category.includes('yoga') || category.includes('fitness')));
-  const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && ['appointment'].includes(category)) || (bookingType === 'lifestyle_local' && !isSalonCategory && !isFitnessCategory && (category.includes('appointment')));
+  const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && ['appointment'].includes(category)) || (bookingType === 'lifestyle_local' && !isSalonCategory && !isFitnessCategory && !isStudioCategory && (category.includes('appointment')));
   const isDiningCategory = category === 'dining' || category === 'restaurants' || (bookingType === 'lifestyle-local' && (category.includes('dine') || category.includes('food') || category.includes('restaurant')));
   const isSportsCategory = (bookingType || '').toLowerCase().includes('sport') || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
   const isEntertainmentCategory = (bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'exhibitions', 'workshops', 'gaming'].includes((category || '').toLowerCase());
-  const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
+  const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
+  const [studioTypeFilter, setStudioTypeFilter] = useState<'ALL' | 'PHOTOGRAPHY' | 'DANCE'>('ALL');
   const [homeServiceTimeWindow, setHomeServiceTimeWindow] = useState<string>('ALL');
   const [doctorSpecialityFilter, setDoctorSpecialityFilter] = useState<string>('ALL');
   const [doctorModeFilter, setDoctorModeFilter] = useState<'ALL' | 'IN_CLINIC' | 'VIDEO_CALL'>('ALL');
@@ -2573,6 +2589,13 @@ export default function ProviderDiscoveryPage() {
         const reqService = salonServiceInput.toLowerCase().trim();
         if (!rawSalonText.includes(reqService)) return false;
       }
+    }
+
+    // Studio Type Filter (Photography vs Dance)
+    if (isStudioCategory && studioTypeFilter !== 'ALL') {
+      const hasType = (s.metadata?.studioType === studioTypeFilter) ||
+        (Array.isArray(s.listings) && s.listings.some((l: any) => l.metadata?.studioType === studioTypeFilter || l.metadata?.studioType === 'MULTIPURPOSE'));
+      if (!hasType) return false;
     }
 
     // Home Services Express 90-Min Filter
@@ -5300,6 +5323,114 @@ export default function ProviderDiscoveryPage() {
                   >
                     <Search size={16} className="group-hover:scale-110 transition-transform" />
                     <span>{isExplicitGym ? 'Find Gym Memberships' : isExplicitYoga ? 'Find Yoga Studios' : 'Find Fitness Studios'}</span>
+                  </button>
+                </div>
+              </div>
+            ) : isStudioCategory ? (
+              /* =========================================================================
+               * DEDICATED CREATIVE STUDIO FLOORS SEARCH DOCK (Peerspace Style)
+               * STUDIO / AREA | PREFERRED DATE | STUDIO TYPE | FIND STUDIOS
+               * ========================================================================= */
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                <div className="flex-[1.4] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors cursor-pointer group">
+                  <div className="flex items-center gap-3">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Search size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">STUDIO, FLOOR OR AREA</span>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onFocus={(e) => {
+                          setShowAutocomplete(true);
+                          e.target.select();
+                        }}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setShowAutocomplete(true);
+                        }}
+                        placeholder={`Search cyclorama, dance floor, or ${city || 'Chennai'}...`}
+                        className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <button
+                    type="button"
+                    onClick={() => setIsSportsDatePickerOpen(!isSportsDatePickerOpen)}
+                    className="flex items-center gap-3 w-full text-left cursor-pointer"
+                  >
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Calendar size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">SHOOT / REHEARSAL DATE</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                        {sportsSlotDate === todayStr ? 'Today' : sportsSlotDate}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-3 w-full text-left">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Sparkles size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/sttype outline-none" tabIndex={0}>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">STUDIO TYPE</span>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                          {studioTypeFilter === 'PHOTOGRAPHY' ? '📸 Photography Floor' : studioTypeFilter === 'DANCE' ? '💃 Dance Floor' : 'All Studio Floors'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/sttype:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/sttype:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'All Studio Floors' },
+                          { value: 'PHOTOGRAPHY', label: '📸 Photography Floor' },
+                          { value: 'DANCE', label: '💃 Dance / Rehearsal Floor' },
+                        ].map((opt) => {
+                          const isActive = studioTypeFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setStudioTypeFilter(opt.value as any);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-1 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAutocomplete(false);
+                      setIsSportsDatePickerOpen(false);
+                      const el = document.getElementById('hotel-results-anchor');
+                      el?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
+                  >
+                    <Search size={17} className="group-hover:scale-110 transition-transform" />
+                    <span>Find Studios</span>
                   </button>
                 </div>
               </div>

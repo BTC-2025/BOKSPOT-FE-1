@@ -10,6 +10,7 @@ import { useLocationStore, useBookingFlowStore, ALL_CITIES, POPULAR_CITIES } fro
 import { BokspotLoader } from '@/components/ui/BokspotLoader';
 import { DoctorBookingFlow } from '@/components/archetypes/doctor/DoctorBookingFlow';
 import { HomeServiceBookingFlow } from '@/components/archetypes/HomeServiceBookingFlow';
+import { StudioBookingFlow } from '@/components/archetypes/StudioBookingFlow';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
 // import { getEntertainmentCategoryConfig, getMovieBySlugOrId, NOW_SHOWING_MOVIES, MovieListingItem } from '@/lib/entertainmentData';
 // import { getDiningConfig } from '@/lib/diningData';
@@ -54,12 +55,12 @@ export default function VenueProfilePage() {
   const searchParams = useSearchParams();
   const isEntertainment = (bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'exhibitions', 'workshops'].includes((category || '').toLowerCase());
   const isPgStay = !isEntertainment && (category === 'pg-hostels' || category === 'hostels' || (bookingType === 'stay-accommodation' && (rawCategory?.includes('pg') || rawCategory?.includes('hostel'))));
-  const isFacility = !isEntertainment && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || category === 'meeting-room' || category === 'podcast' || category === 'gaming' || bookingType === 'sports-turf');
+  const isFacility = !isEntertainment && !isStudio && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || category === 'meeting-room' || category === 'gaming' || bookingType === 'sports-turf');
   const isDoctor = category === 'doctor' || category === 'clinic' || cleanCat.includes('doctor') || cleanCat.includes('clinic');
   const isWellness = category === 'salons' || category === 'spa' || category === 'wellness' || (cleanCat.includes('salon') || cleanCat.includes('spa'));
   const isFitness = (category === 'gym' || category === 'gym-yoga' || cleanCat.includes('gym') || (cleanCat.includes('fitness') && !cleanCat.includes('yoga')));
   const isYoga = (category === 'yoga' || category === 'yoga-meditation' || cleanCat.includes('yoga') || cleanCat.includes('meditation'));
-  const isStudio = category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || category === 'podcast' || cleanCat.includes('studio');
+  const isStudio = category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || category === 'podcast' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording');
   const isDining = category === 'dining' || category === 'restaurants' || cleanCat.includes('dine') || cleanCat.includes('restaurant') || cleanCat.includes('food');
   const isAppointment = isDoctor;
   const isRental = category === 'sports-bike' || category === 'car-rental' || category === 'bike-rental' || category === 'camera' || category === 'cycle-rental' || category === 'sound-system' || category === 'event-equip' || bookingType === 'rental-equipment';
@@ -3452,6 +3453,20 @@ export default function VenueProfilePage() {
         {/* ============================================================
          * SECTION D4: SPORTS, TURF & COURT HOURLY SLOTS BOOKING (PLAYO STYLE)
          * ============================================================ */}
+        {isStudio && (
+          <div className="space-y-6 mb-10 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
+            <StudioBookingFlow
+              venueName={venueName}
+              merchantId={merchantId}
+              category={category}
+              city={city}
+              liveServices={liveServices}
+              setSelectedService={setSelectedService}
+              setSelectedSlot={setSelectedSlot}
+            />
+          </div>
+        )}
+
         {isFacility && (
           <div className="space-y-6 mb-10 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4">

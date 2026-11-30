@@ -388,7 +388,7 @@ Show this at the reception counter.
                   {
                     icon: <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,
                     label: 'Service',
-                    value: booking.serviceName || booking.metadata?.homeService?.serviceTitle || 'Booked Service',
+                    value: booking.serviceName || booking.metadata?.homeService?.serviceTitle || booking.metadata?.studioBooking?.floorName || 'Booked Service',
                     bold: true,
                   },
                   {
@@ -429,6 +429,7 @@ Show this at the reception counter.
                     highlight: 'text-emerald-600 dark:text-emerald-400 font-black text-base',
                   },
                   ...(booking.metadata?.homeService?.addressLine ? [{ icon: <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 shadow-2xs"><MapPin size={15} /></div>, label: 'Service Address', value: `${booking.metadata.homeService.addressLine}${booking.metadata.homeService.landmark ? ` (${booking.metadata.homeService.landmark})` : ''}`, bold: false }] : []), ...(booking.metadata?.homeService?.serviceGuarantee && booking.metadata.homeService.serviceGuarantee !== 'NONE' ? [{ icon: <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs"><ShieldCheck size={15} /></div>, label: 'Service Guarantee', value: booking.metadata.homeService.serviceGuarantee === '7_DAY_REVISIT' ? '7-Day Free Revisit' : booking.metadata.homeService.serviceGuarantee === '30_DAY_LABOR' ? '30-Day Labor Warranty' : (booking.metadata.homeService.customGuarantee || 'Service Warranty'), bold: true }] : []), ...(booking.metadata?.homeService?.materials ? [{ icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Info size={15} /></div>, label: 'Materials / Spares', value: booking.metadata.homeService.materials === 'INCLUDED' ? 'Included in Price' : booking.metadata.homeService.materials === 'CUSTOMER_PROVIDES' ? 'Customer Provides' : 'Charged Separately (Actuals)', bold: false }] : []),
+                  ...(booking.metadata?.studioBooking ? [{ icon: <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#ff6325] flex items-center justify-center shrink-0 shadow-2xs"><User size={15} /></div>, label: 'Crew & Duration', value: `${booking.metadata.studioBooking.crewSize || 1} people • ${booking.metadata.studioBooking.hours || 1} hr(s)`, bold: true }, ...(booking.metadata.studioBooking.addonGear?.name ? [{ icon: <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>, label: 'Add-on Gear', value: `${booking.metadata.studioBooking.addonGear.name} (+₹${booking.metadata.studioBooking.addonGear.price})`, bold: false }] : []), ...(booking.metadata.studioBooking.studioRules ? [{ icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Info size={15} /></div>, label: 'Studio Rules', value: booking.metadata.studioBooking.studioRules, bold: false }] : [])] : []),
                 ].map((row, idx) => (
                   <div
                     key={idx}
