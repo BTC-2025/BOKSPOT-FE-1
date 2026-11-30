@@ -1844,15 +1844,18 @@ export default function ProviderDiscoveryPage() {
   const isDoctorCategory = category === 'doctor' || (bookingType === 'lifestyle_local' && category.includes('doctor'));
   const isHomeServicesCategory = ['plumber', 'electrician', 'cleaning', 'technician', 'babysitting', 'elder-care', 'event-organizer', 'pet-grooming'].includes(category);
   const isStudioCategory = ['studio', 'photo-studios', 'dance-studio', 'podcast'].includes(category) || category.includes('studio');
-  const isSalonCategory = !isStudioCategory && (category === 'salons' || category === 'spa' || (bookingType === 'lifestyle_local' && (category.includes('salon') || category.includes('spa'))));
+  const isWorkspaceCategory = !isStudioCategory && (['coworking', 'meeting-room', 'conference', 'training'].includes(category) || category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'));
+  const isSalonCategory = !isStudioCategory && !isWorkspaceCategory && (category === 'salons' || category === 'spa' || (bookingType === 'lifestyle_local' && (category.includes('salon') || category.includes('spa'))));
   const isFitnessCategory = category === 'gym' || category === 'yoga' || category === 'gym-yoga' || (bookingType === 'lifestyle_local' && (category.includes('gym') || category.includes('yoga') || category.includes('fitness')));
-  const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && ['appointment'].includes(category)) || (bookingType === 'lifestyle_local' && !isSalonCategory && !isFitnessCategory && !isStudioCategory && (category.includes('appointment')));
+  const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && ['appointment'].includes(category)) || (bookingType === 'lifestyle_local' && !isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && (category.includes('appointment')));
   const isDiningCategory = category === 'dining' || category === 'restaurants' || (bookingType === 'lifestyle-local' && (category.includes('dine') || category.includes('food') || category.includes('restaurant')));
   const isSportsCategory = (bookingType || '').toLowerCase().includes('sport') || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
   const isEntertainmentCategory = (bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'exhibitions', 'workshops', 'gaming'].includes((category || '').toLowerCase());
-  const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
+  const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isWorkspaceCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
   const [studioTypeFilter, setStudioTypeFilter] = useState<'ALL' | 'PHOTOGRAPHY' | 'DANCE'>('ALL');
   const [studioCrewFilter, setStudioCrewFilter] = useState<number>(0);
+  const [workspaceTypeFilter, setWorkspaceTypeFilter] = useState<'ALL' | 'HOT_DESK' | 'PRIVATE_CABIN' | 'MEETING_ROOM' | 'CONFERENCE_HALL' | 'TRAINING_ROOM'>('ALL');
+  const [workspaceSeatsFilter, setWorkspaceSeatsFilter] = useState<number>(0);
   const [homeServiceTimeWindow, setHomeServiceTimeWindow] = useState<string>('ALL');
   const [doctorSpecialityFilter, setDoctorSpecialityFilter] = useState<string>('ALL');
   const [doctorModeFilter, setDoctorModeFilter] = useState<'ALL' | 'IN_CLINIC' | 'VIDEO_CALL'>('ALL');
@@ -2607,6 +2610,23 @@ export default function ProviderDiscoveryPage() {
           return typeOk && cap >= studioCrewFilter;
         });
         if (!canFitCrew) return false;
+      }
+    }
+
+    // Workspace Type & Seats Capacity Filter (Gatekeeper)
+    if (isWorkspaceCategory) {
+      const unitList = Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s];
+      if (workspaceTypeFilter !== 'ALL') {
+        const hasWType = unitList.some((u: any) => (u.metadata?.workspaceType || 'HOT_DESK') === workspaceTypeFilter);
+        if (!hasWType) return false;
+      }
+      if (workspaceSeatsFilter > 0) {
+        const canFitSeats = unitList.some((u: any) => {
+          const typeOk = workspaceTypeFilter === 'ALL' || (u.metadata?.workspaceType || 'HOT_DESK') === workspaceTypeFilter;
+          const cap = Number(u.metadata?.maxCapacity || s.metadata?.maxCapacity || 25);
+          return typeOk && cap >= workspaceSeatsFilter;
+        });
+        if (!canFitSeats) return false;
       }
     }
 
@@ -5467,6 +5487,137 @@ export default function ProviderDiscoveryPage() {
                   </button>
                 </div>
               </div>
+            ) : isWorkspaceCategory ? (
+              /* =========================================================================
+               * DEDICATED CO-WORKING & OFFICE SEARCH DOCK (WeWork / LiquidSpace Style)
+               * WORKSPACE / AREA | WORK DATE | SPACE TYPE | SEATS NEEDED | FIND SPACES
+               * ========================================================================= */
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                <div className="flex-[1.3] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors cursor-pointer group">
+                  <div className="flex items-center gap-3">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Search size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">WORKSPACE OR AREA</span>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onFocus={(e) => {
+                          setShowAutocomplete(true);
+                          e.target.select();
+                        }}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setShowAutocomplete(true);
+                        }}
+                        placeholder={`Search coworking, meeting room, or ${city || 'Chennai'}...`}
+                        className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <button
+                    type="button"
+                    onClick={() => setIsSportsDatePickerOpen(!isSportsDatePickerOpen)}
+                    className="flex items-center gap-3 w-full text-left cursor-pointer"
+                  >
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Calendar size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">WORK / MEETING DATE</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                        {sportsSlotDate === todayStr ? 'Today' : sportsSlotDate}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-3 w-full text-left">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Sparkles size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/wstype outline-none" tabIndex={0}>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">SPACE TYPE</span>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                          {workspaceTypeFilter === 'HOT_DESK' ? 'Hot Desk' : workspaceTypeFilter === 'PRIVATE_CABIN' ? 'Private Cabin' : workspaceTypeFilter === 'MEETING_ROOM' ? 'Meeting Room' : workspaceTypeFilter === 'CONFERENCE_HALL' ? 'Conference Hall' : workspaceTypeFilter === 'TRAINING_ROOM' ? 'Training Room' : 'All Workspaces'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/wstype:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/wstype:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'All Workspaces' },
+                          { value: 'HOT_DESK', label: 'Hot Desk (Day Pass)' },
+                          { value: 'PRIVATE_CABIN', label: 'Private Cabin' },
+                          { value: 'MEETING_ROOM', label: 'Meeting Room' },
+                          { value: 'CONFERENCE_HALL', label: 'Conference Hall' },
+                          { value: 'TRAINING_ROOM', label: 'Training Room' },
+                        ].map((opt) => {
+                          const isActive = workspaceTypeFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setWorkspaceTypeFilter(opt.value as any);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex-[0.85] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-2.5 w-full">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Users size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">SEATS NEEDED</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={200}
+                        value={workspaceSeatsFilter || ''}
+                        onChange={(e) => setWorkspaceSeatsFilter(Math.max(0, Number(e.target.value) || 0))}
+                        placeholder="Any (e.g. 4)"
+                        className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-1 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAutocomplete(false);
+                      setIsSportsDatePickerOpen(false);
+                      const el = document.getElementById('hotel-results-anchor');
+                      el?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
+                  >
+                    <Search size={17} className="group-hover:scale-110 transition-transform" />
+                    <span>Find Workspaces</span>
+                  </button>
+                </div>
+              </div>
             ) : (isHomeServicesCategory || isAppointmentCategory) ? (
               /* =========================================================================
                * DEDICATED HOME SERVICES & APPOINTMENT SEARCH DOCK (Urban Company Style)
@@ -7169,6 +7320,8 @@ export default function ProviderDiscoveryPage() {
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}&gender=${encodeURIComponent(salonGenderFilter)}&service=${encodeURIComponent(salonServiceInput || '')}&timeSlot=${encodeURIComponent(salonTimeSlot)}&slot=${encodeURIComponent(salonTimeSlot === 'CUSTOM' ? salonCustomTime : (salonTimeSlot === 'MORNING' ? '10:00 AM' : salonTimeSlot === 'AFTERNOON' ? '02:00 PM' : salonTimeSlot === 'EVENING' ? '06:00 PM' : '10:00 AM'))}`
                               : isStudioCategory
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${studioCrewFilter > 0 ? `&crew=${studioCrewFilter}` : ''}`
+                              : isWorkspaceCategory
+                              ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${workspaceSeatsFilter > 0 ? `&seats=${workspaceSeatsFilter}` : ''}`
                               : `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || new Date().toISOString().split('T')[0])}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}`
                             }
                             className="block h-full"
