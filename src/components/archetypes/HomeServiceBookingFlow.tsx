@@ -170,6 +170,7 @@ export function HomeServiceBookingFlow({
 
     setSelectedService({
       id: activeService.id,
+      name: activeService.title || activeService.name || meta.label,
       title: activeService.title || activeService.name || meta.label,
       price,
       merchant: venueName,
@@ -192,8 +193,8 @@ export function HomeServiceBookingFlow({
           customGuarantee: activeService.metadata?.customGuarantee || '',
           whatsIncluded: activeService.metadata?.whatsIncluded || '',
           whatsExcluded: activeService.metadata?.whatsExcluded || '',
-          technicianName: activeService.metadata?.technicianName || '',
-          serviceContact: activeService.metadata?.serviceContact || '',
+          technicianName: activeService.metadata?.technicianName || activeService.technicianName || '',
+          serviceContact: activeService.metadata?.serviceContact || activeService.serviceContact || '',
           isExpress: isExpressSelected,
           expressFee,
           expressAreas: activeService.metadata?.expressAreas || '',

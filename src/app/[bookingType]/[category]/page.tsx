@@ -2575,6 +2575,13 @@ export default function ProviderDiscoveryPage() {
       }
     }
 
+    // Home Services Express 90-Min Filter
+    if (isHomeServicesCategory && homeServiceTimeWindow === 'EXPRESS') {
+      const hasExpress = Boolean(s.metadata?.expressAvailable) ||
+        (Array.isArray(s.listings) && s.listings.some((l: any) => Boolean(l.metadata?.expressAvailable)));
+      if (!hasExpress) return false;
+    }
+
     // Unified Intelligent Search Query (Matches Venue, Merchant, City, Address, Description, Amenities, Tags)
     const query = searchQuery.toLowerCase().trim();
     if (!query) return true;
@@ -2594,21 +2601,26 @@ export default function ProviderDiscoveryPage() {
     const sCity = (s.city || s.merchant?.city || '').toLowerCase();
     const sAddress = (s.address || s.merchant?.address || s.metadata?.address || '').toLowerCase();
     const sDesc = (s.description || '').toLowerCase();
-    const metadataStr = JSON.stringify(s.metadata || {}).toLowerCase();
+    const metadataStr = `${JSON.stringify(s.metadata || {})} ${JSON.stringify(s.listings || [])}`.toLowerCase();
 
     // If query matches current city, don't drop listings unless specific venue query was typed
     if (query === (city || '').toLowerCase().trim()) {
       return true;
     }
 
-    const matchName = sName.includes(query);
-    const matchMerchant = mName.includes(query);
-    const matchCity = sCity.includes(query);
-    const matchAddress = sAddress.includes(query);
-    const matchDesc = sDesc.includes(query);
-    const matchMeta = metadataStr.includes(query);
+    const combinedText = `${sName} ${mName} ${sCity} ${sAddress} ${sDesc} ${metadataStr}`;
+    if (combinedText.includes(query)) return true;
 
-    return matchName || matchMerchant || matchCity || matchAddress || matchDesc || matchMeta;
+    // Multi-word token match (e.g. "anna nagar chennai" or "mcb chennai")
+    const tokens = query
+      .replace(/\bnager\b/g, 'nagar')
+      .split(/[\s,]+/)
+      .filter((t) => t.length >= 2);
+    if (tokens.length > 0 && tokens.every((t) => combinedText.includes(t))) {
+      return true;
+    }
+
+    return false;
   });
 
   // Dynamic Category Theme Config for Hero Banner and Search Dock

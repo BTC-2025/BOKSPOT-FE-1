@@ -7,7 +7,7 @@ import Link from 'next/link';
 import {
   CheckCircle2, XCircle, Clock, ArrowLeft, MapPin, Calendar, Download, Share2, Check,
   AlertCircle, Key, Lock, Unlock, CreditCard, ShieldCheck, Ticket, User, Wallet,
-  Sparkles, RefreshCcw, Bus, Hotel, Trophy, ArrowRight, Info
+  Sparkles, RefreshCcw, Bus, Hotel, Trophy, ArrowRight, Info, Phone
 } from 'lucide-react';
 
 // ─── Status colour schemes ────────────────────────────────────────────────────
@@ -86,7 +86,7 @@ function TrackingPageContent() {
   // Find local booking
   const localBooking = bookings.find(b => b.ref === ref) || bookings[0];
   // Prefer remote (most up-to-date) status
-  const booking = remoteBooking || localBooking;
+  const booking = remoteBooking ? { ...localBooking, ...remoteBooking, metadata: { ...(localBooking?.metadata || {}), ...(remoteBooking?.metadata || {}) } } : localBooking;
 
   // Accurately compute how many members have actually paid in group split
   const splitPaidCount = booking?.isSplitEnabled
@@ -360,12 +360,35 @@ Show this at the reception counter.
               </div>
 
               {/* Rows with Colorful Crisp Icons & Dot Leaders to eliminate center gap */}
+              {(booking.metadata?.homeService?.technicianName || booking.metadata?.homeService?.serviceContact) && (
+                <div className="my-3 p-4 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-[#ff6325]/15 dark:to-slate-900 border-2 border-[#ff6325]/40 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#ff6325] text-white flex items-center justify-center shrink-0 shadow-md">
+                      <User size={18} />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#ff6325] block">
+                        Assigned Technician
+                      </span>
+                      <p className="text-sm font-black text-slate-900 dark:text-white">
+                        {booking.metadata.homeService.technicianName || 'Verified Technician'}
+                      </p>
+                      {booking.metadata.homeService.serviceContact && (
+                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mt-0.5">
+                          📞 {booking.metadata.homeService.serviceContact}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {booking.metadata.homeService.serviceContact && ( <div className="flex items-center gap-2"> <div className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-[#ff6325]/30 text-center"> <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Doorstep OTP</span> <span className="font-mono font-black text-sm text-[#0A3161] dark:text-[#FF5201] tracking-widest">{String((booking.ref || 'BK1000').split('').reduce((a: number, c: string) => a + c.charCodeAt(0), 0) % 9000 + 1000)}</span> </div> <a href={`tel:${booking.metadata.homeService.serviceContact}`} className="px-4 py-2 rounded-xl bg-[#ff6325] hover:bg-[#e04e13] text-white text-xs font-black flex items-center gap-1.5 shadow-md transition-all"> <Phone size={14} /> <span>Call Technician</span> </a> </div> )}
+                </div>
+              )}
               <div className="space-y-1.5 pt-1 text-xs">
                 {[
                   {
                     icon: <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,
                     label: 'Service',
-                    value: booking.serviceName,
+                    value: booking.serviceName || booking.metadata?.homeService?.serviceTitle || 'Booked Service',
                     bold: true,
                   },
                   {
@@ -405,6 +428,7 @@ Show this at the reception counter.
                     bold: true,
                     highlight: 'text-emerald-600 dark:text-emerald-400 font-black text-base',
                   },
+                  ...(booking.metadata?.homeService?.addressLine ? [{ icon: <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 shadow-2xs"><MapPin size={15} /></div>, label: 'Service Address', value: `${booking.metadata.homeService.addressLine}${booking.metadata.homeService.landmark ? ` (${booking.metadata.homeService.landmark})` : ''}`, bold: false }] : []), ...(booking.metadata?.homeService?.serviceGuarantee && booking.metadata.homeService.serviceGuarantee !== 'NONE' ? [{ icon: <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs"><ShieldCheck size={15} /></div>, label: 'Service Guarantee', value: booking.metadata.homeService.serviceGuarantee === '7_DAY_REVISIT' ? '7-Day Free Revisit' : booking.metadata.homeService.serviceGuarantee === '30_DAY_LABOR' ? '30-Day Labor Warranty' : (booking.metadata.homeService.customGuarantee || 'Service Warranty'), bold: true }] : []), ...(booking.metadata?.homeService?.materials ? [{ icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Info size={15} /></div>, label: 'Materials / Spares', value: booking.metadata.homeService.materials === 'INCLUDED' ? 'Included in Price' : booking.metadata.homeService.materials === 'CUSTOMER_PROVIDES' ? 'Customer Provides' : 'Charged Separately (Actuals)', bold: false }] : []),
                 ].map((row, idx) => (
                   <div
                     key={idx}

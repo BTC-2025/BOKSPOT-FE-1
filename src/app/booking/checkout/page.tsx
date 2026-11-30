@@ -368,6 +368,7 @@ export default function CheckoutPage() {
         city: selectedService.city,
         durationMinutes: selectedService.duration,
         customerName: name,
+        customerPhone: phone || selectedService.metadata?.homeService?.contactPhone || '',
         customerEmail: email,
         notes: selectedService.metadata?.miniSpace
           ? `[Mini Space Cloakroom] ${selectedService.metadata.miniSpace.bagCount} Bags • ${selectedService.metadata.miniSpace.durationHours}h Storage | Desc: ${selectedService.metadata.miniSpace.bagDesc || 'None'} | ${notes || ''}`
