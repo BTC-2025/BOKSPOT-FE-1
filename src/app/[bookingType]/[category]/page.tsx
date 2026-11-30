@@ -1852,6 +1852,7 @@ export default function ProviderDiscoveryPage() {
   const isEntertainmentCategory = (bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'exhibitions', 'workshops', 'gaming'].includes((category || '').toLowerCase());
   const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
   const [studioTypeFilter, setStudioTypeFilter] = useState<'ALL' | 'PHOTOGRAPHY' | 'DANCE'>('ALL');
+  const [studioCrewFilter, setStudioCrewFilter] = useState<number>(0);
   const [homeServiceTimeWindow, setHomeServiceTimeWindow] = useState<string>('ALL');
   const [doctorSpecialityFilter, setDoctorSpecialityFilter] = useState<string>('ALL');
   const [doctorModeFilter, setDoctorModeFilter] = useState<'ALL' | 'IN_CLINIC' | 'VIDEO_CALL'>('ALL');
@@ -2591,11 +2592,22 @@ export default function ProviderDiscoveryPage() {
       }
     }
 
-    // Studio Type Filter (Photography vs Dance)
-    if (isStudioCategory && studioTypeFilter !== 'ALL') {
-      const hasType = (s.metadata?.studioType === studioTypeFilter) ||
-        (Array.isArray(s.listings) && s.listings.some((l: any) => l.metadata?.studioType === studioTypeFilter || l.metadata?.studioType === 'MULTIPURPOSE'));
-      if (!hasType) return false;
+    // Studio Type & Crew Capacity Filter (Gatekeeper before booking modal)
+    if (isStudioCategory) {
+      if (studioTypeFilter !== 'ALL') {
+        const hasType = (s.metadata?.studioType === studioTypeFilter) ||
+          (Array.isArray(s.listings) && s.listings.some((l: any) => l.metadata?.studioType === studioTypeFilter || l.metadata?.studioType === 'MULTIPURPOSE'));
+        if (!hasType) return false;
+      }
+      if (studioCrewFilter > 0) {
+        const floorList = Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s];
+        const canFitCrew = floorList.some((fl: any) => {
+          const typeOk = studioTypeFilter === 'ALL' || fl.metadata?.studioType === studioTypeFilter || fl.metadata?.studioType === 'MULTIPURPOSE';
+          const cap = Number(fl.metadata?.maxCapacity || s.metadata?.maxCapacity || 12);
+          return typeOk && cap >= studioCrewFilter;
+        });
+        if (!canFitCrew) return false;
+      }
     }
 
     // Home Services Express 90-Min Filter
@@ -5418,6 +5430,27 @@ export default function ProviderDiscoveryPage() {
                   </div>
                 </div>
 
+                {/* Crew / Group Size Gatekeeper */}
+                <div className="flex-[0.85] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-2.5 w-full">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Users size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CREW SIZE</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={200}
+                        value={studioCrewFilter || ''}
+                        onChange={(e) => setStudioCrewFilter(Math.max(0, Number(e.target.value) || 0))}
+                        placeholder="Any (e.g. 10)"
+                        className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="p-1 shrink-0 flex items-center justify-center">
                   <button
                     type="button"
@@ -7134,6 +7167,8 @@ export default function ProviderDiscoveryPage() {
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || todayStr)}&session=${encodeURIComponent(diningMealSession)}&guests=${diningGuestsCount}&zone=${encodeURIComponent(diningSeatingZone)}`
                               : isSalonCategory
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}&gender=${encodeURIComponent(salonGenderFilter)}&service=${encodeURIComponent(salonServiceInput || '')}&timeSlot=${encodeURIComponent(salonTimeSlot)}&slot=${encodeURIComponent(salonTimeSlot === 'CUSTOM' ? salonCustomTime : (salonTimeSlot === 'MORNING' ? '10:00 AM' : salonTimeSlot === 'AFTERNOON' ? '02:00 PM' : salonTimeSlot === 'EVENING' ? '06:00 PM' : '10:00 AM'))}`
+                              : isStudioCategory
+                              ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${studioCrewFilter > 0 ? `&crew=${studioCrewFilter}` : ''}`
                               : `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || new Date().toISOString().split('T')[0])}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}`
                             }
                             className="block h-full"

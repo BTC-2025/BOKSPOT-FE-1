@@ -435,14 +435,14 @@ export default function CheckoutPage() {
                   {merchantDisplayName}
                 </span>
               </div>
-              <h1 className="font-black text-base sm:text-lg text-slate-900 tracking-tight leading-tight mt-0.5">
-                Review & Confirm Booking
+              <h1 className="font-bold text-base sm:text-lg text-slate-900 tracking-tight leading-tight mt-0.5">
+                Review &amp; Confirm Booking
               </h1>
             </div>
           </div>
 
           {timeLeft > 0 && (
-            <div className="flex items-center gap-2 text-xs font-black bg-amber-500/10 border border-amber-500/20 text-amber-700 px-3.5 py-1.5 rounded-full shrink-0">
+            <div className="flex items-center gap-2 text-xs font-bold bg-amber-500/10 border border-amber-500/20 text-amber-700 px-3.5 py-1.5 rounded-full shrink-0">
               <Clock size={13} className="animate-pulse text-amber-600" />
               <span>Holding slot: {formatTime(timeLeft)}</span>
             </div>
@@ -451,14 +451,14 @@ export default function CheckoutPage() {
       </div>
 
       {/* Modern Two-Column Flow (Airbnb & Booking.com Standard) */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           
           {/* LEFT 7 COLS: Clean Flowing Sections (No heavy outer box borders) */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-4">
 
             {/* 1. Stay Details Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-3.5">
               <div className="flex items-start gap-4">
                 {(listing?.imageUrl || listing?.image || selectedService.images?.[0]) && (
                   <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-100 shadow-2xs">
@@ -484,7 +484,7 @@ export default function CheckoutPage() {
                       <CheckCircle2 size={12} /> Verified Partner
                     </span>
                   </div>
-                  <h2 className="font-black text-lg sm:text-xl text-slate-900 tracking-tight leading-snug">
+                  <h2 className="font-bold text-base sm:text-lg text-slate-900 tracking-tight leading-snug">
                     {listing?.name || selectedService.metadata?.pgBooking?.roomType || serviceDisplayName}
                   </h2>
                   <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-1">
@@ -957,17 +957,22 @@ export default function CheckoutPage() {
               </div>
 
               {/* Selected Add-ons Display with Edit/Customize Button for all 54 categories */}
-              {!isPgStay && !isDining && (
+              {!isPgStay && !isDining && (() => {
+                const studioAddons: any[] = Array.isArray(selectedService.metadata?.studioBooking?.addons)
+                  ? selectedService.metadata.studioBooking.addons
+                  : [];
+                const displayCount = selectedAddons.length > 0 ? selectedAddons.length : studioAddons.length;
+                return (
                 <div className="p-3.5 bg-orange-50/60 rounded-xl border border-orange-200/70 space-y-2.5 mt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-orange-950 tracking-wider flex items-center gap-1.5">
-                      <Sparkles size={12} className="text-[#ff6325]" /> Selected Add-ons / Inclusions ({selectedAddons.length}):
+                    <span className="text-[10px] font-bold uppercase text-orange-950 tracking-wider flex items-center gap-1.5">
+                      <Sparkles size={12} className="text-[#ff6325]" /> Selected Add-ons / Inclusions ({displayCount}):
                     </span>
                     {availableAddons && availableAddons.length > 0 && (
                       <button
                         type="button"
                         onClick={() => setIsEditingAddons(!isEditingAddons)}
-                        className="px-2.5 py-1 rounded-lg text-xs font-black bg-white hover:bg-orange-100 text-[#ff6325] border border-orange-200 shadow-2xs transition-all cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-orange-100 text-[#ff6325] border border-orange-200 shadow-2xs transition-all cursor-pointer flex items-center gap-1"
                       >
                         <span>{isEditingAddons ? 'Done' : 'Edit Add-ons'}</span>
                       </button>
@@ -980,13 +985,23 @@ export default function CheckoutPage() {
                         const add = availableAddons[idx];
                         if (!add) return null;
                         return (
-                          <span key={idx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-orange-200 rounded-lg text-xs font-bold text-gray-800 shadow-2xs">
+                          <span key={idx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-orange-200 rounded-lg text-xs font-semibold text-gray-800 shadow-2xs">
                             <Sparkles size={11} className="text-orange-500" />
                             <span>{add.name}</span>
-                            <span className="text-orange-600 font-extrabold ml-0.5">(+₹{Number(add.price).toLocaleString()})</span>
+                            <span className="text-orange-600 font-bold ml-0.5">(+₹{Number(add.price).toLocaleString()})</span>
                           </span>
                         );
                       })}
+                    </div>
+                  ) : studioAddons.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {studioAddons.map((add: any, i: number) => (
+                        <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-orange-200 rounded-lg text-xs font-semibold text-gray-800 shadow-2xs">
+                          <Sparkles size={11} className="text-orange-500" />
+                          <span>{add.name}</span>
+                          <span className="text-orange-600 font-bold ml-0.5">(+₹{Number(add.price || 0).toLocaleString()})</span>
+                        </span>
+                      ))}
                     </div>
                   ) : (
                     <div className="flex items-center justify-between text-xs text-slate-500 font-medium py-0.5">
@@ -1003,7 +1018,8 @@ export default function CheckoutPage() {
                     </div>
                   )}
                 </div>
-              )}
+                );
+              })()}
             </div>
 
             {/* 1.5 Optional Add-ons & Equipment Upgrades Editor (Toggled via Edit Add-ons) */}
@@ -1328,7 +1344,7 @@ export default function CheckoutPage() {
 
             {/* 4. Group Split Billing (BokSpot Split Pay) - Conditioned on vendor policy */}
             {vendorPolicy.allowGroupSplit !== false && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-3.5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200/60 flex items-center justify-center text-indigo-600">
@@ -1459,7 +1475,7 @@ export default function CheckoutPage() {
             )}
 
             {/* 4. Payment Method */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-3.5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
                   <CreditCard size={18} className="text-[#033266]" /> Payment Method
@@ -1512,10 +1528,10 @@ export default function CheckoutPage() {
           </div>
 
           {/* RIGHT 5 COLS: Sticky Price Breakdown & Action Bar */}
-          <div className="lg:col-span-5">
-            <div className="sticky top-24 bg-white rounded-3xl border border-slate-200/90 shadow-md overflow-hidden">
-              <div className="p-5 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
-                <h2 className="font-black text-base text-slate-900 flex items-center gap-2">
+          <div className="lg:col-span-5 lg:sticky lg:top-24 self-start">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                <h2 className="font-bold text-base text-slate-900 flex items-center gap-2">
                   <span>💰</span> Payment Breakdown
                 </h2>
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
