@@ -1854,7 +1854,7 @@ export default function ProviderDiscoveryPage() {
   const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isWorkspaceCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
   const [studioTypeFilter, setStudioTypeFilter] = useState<'ALL' | 'PHOTOGRAPHY' | 'DANCE'>('ALL');
   const [studioCrewFilter, setStudioCrewFilter] = useState<number>(0);
-  const [workspaceTypeFilter, setWorkspaceTypeFilter] = useState<'ALL' | 'HOT_DESK' | 'PRIVATE_CABIN' | 'MEETING_ROOM' | 'CONFERENCE_HALL' | 'TRAINING_ROOM'>('ALL');
+  const [workspaceTypeFilter, setWorkspaceTypeFilter] = useState<'ALL' | 'HOT_DESK' | 'DEDICATED_DESK' | 'PRIVATE_CABIN' | 'MEETING_ROOM' | 'CONFERENCE_HALL' | 'TRAINING_ROOM'>('ALL');
   const [workspaceSeatsFilter, setWorkspaceSeatsFilter] = useState<number>(0);
   const [homeServiceTimeWindow, setHomeServiceTimeWindow] = useState<string>('ALL');
   const [doctorSpecialityFilter, setDoctorSpecialityFilter] = useState<string>('ALL');
@@ -2053,6 +2053,29 @@ export default function ProviderDiscoveryPage() {
         }
         let response = await api.services.list(params);
         let list = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : []);
+
+        // Fallback for Workspace / Studio categories if backend categorySlug isn't seeded in DB categories table
+        if (list.length === 0 && (isWorkspaceCategory || isStudioCategory)) {
+          const allRes = await api.services.list(city ? { city } : {});
+          const allList = Array.isArray(allRes?.data) ? allRes.data : (Array.isArray(allRes) ? allRes : []);
+          const catNorm = (category || '').toLowerCase().replace(/[-_\s]+/g, '');
+          list = allList.filter((item: any) => {
+            const orig = (item.metadata?.originalCategory || item.category?.name || item.category || '').toLowerCase();
+            const origNorm = orig.replace(/[-_\s]+/g, '');
+            const sName = (item.name || '').toLowerCase();
+            if (isWorkspaceCategory) {
+              if (catNorm === 'coworking') return /(cowork|co-work)/i.test(orig) || /(cowork|co-work)/i.test(sName);
+              if (catNorm === 'meetingroom') return /meeting/i.test(orig) || /meeting/i.test(sName);
+              if (catNorm === 'conference') return /conference/i.test(orig) || /conference/i.test(sName);
+              if (catNorm === 'training') return /training/i.test(orig) || /training/i.test(sName);
+              return origNorm.includes(catNorm) || /(cowork|co-work|meeting|conference|training)/i.test(orig);
+            }
+            if (isStudioCategory) {
+              return /(studio|podcast|photography|jam)/i.test(orig) || /(studio|podcast|photography|jam)/i.test(sName);
+            }
+            return false;
+          });
+        }
 
         // Format real merchant services if returned from backend
         if (category === 'hotels' || category === 'hotel-booking' || category === 'hostels' || category === 'pg-hostels' || category.includes('hotel') || category.includes('room')) {
@@ -4286,6 +4309,18 @@ export default function ProviderDiscoveryPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      const q = searchQuery.trim().toLowerCase();
+                      if (q) {
+                        const matchedCity = ALL_CITIES.find(c => c.toLowerCase() === q);
+                        if (matchedCity) {
+                          const popMatch = POPULAR_CITIES.find(p => p.name.toLowerCase() === matchedCity.toLowerCase());
+                          if (popMatch) {
+                            setLocation(popMatch.lat, popMatch.lng, popMatch.name);
+                          } else {
+                            setCity(matchedCity);
+                          }
+                        }
+                      }
                       setShowAutocomplete(false);
                       setIsSportsDatePickerOpen(false);
                       const el = document.getElementById('hotel-results-anchor');
@@ -5475,6 +5510,18 @@ export default function ProviderDiscoveryPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      const q = searchQuery.trim().toLowerCase();
+                      if (q) {
+                        const matchedCity = ALL_CITIES.find(c => c.toLowerCase() === q);
+                        if (matchedCity) {
+                          const popMatch = POPULAR_CITIES.find(p => p.name.toLowerCase() === matchedCity.toLowerCase());
+                          if (popMatch) {
+                            setLocation(popMatch.lat, popMatch.lng, popMatch.name);
+                          } else {
+                            setCity(matchedCity);
+                          }
+                        }
+                      }
                       setShowAutocomplete(false);
                       setIsSportsDatePickerOpen(false);
                       const el = document.getElementById('hotel-results-anchor');
@@ -5534,6 +5581,78 @@ export default function ProviderDiscoveryPage() {
                       </span>
                     </div>
                   </button>
+
+                  {isSportsDatePickerOpen && (() => {
+                    const yr = sportsCalDate.getFullYear();
+                    const mo = sportsCalDate.getMonth();
+                    const firstDay = new Date(yr, mo, 1).getDay();
+                    const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                    const cells: (number | null)[] = [
+                      ...Array.from({ length: firstDay }, () => null),
+                      ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                    ];
+                    return (
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setIsSportsDatePickerOpen(false)} />
+                        <div className="absolute top-full left-0 mt-3 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-white/15 shadow-2xl z-50 space-y-2">
+                          <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between">
+                            <button
+                              type="button"
+                              onClick={() => setSportsCalDate(new Date(yr, mo - 1, 1))}
+                              className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                            >
+                              ‹
+                            </button>
+                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                              {sportsCalDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSportsCalDate(new Date(yr, mo + 1, 1))}
+                              className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                            >
+                              ›
+                            </button>
+                          </div>
+                          <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5">
+                            <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                              ))}
+                            </div>
+                            <div className="grid grid-cols-7 gap-y-1 text-center">
+                              {cells.map((dayNum, idx) => {
+                                if (!dayNum) return <span key={`ws-empty-${idx}`} />;
+                                const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                const isPast = iso < todayStr;
+                                const isSelected = iso === sportsSlotDate;
+                                return (
+                                  <button
+                                    key={iso}
+                                    type="button"
+                                    disabled={isPast}
+                                    onClick={() => {
+                                      setSportsSlotDate(iso);
+                                      setIsSportsDatePickerOpen(false);
+                                    }}
+                                    className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                      isSelected
+                                        ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                        : isPast
+                                          ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                          : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                    }`}
+                                  >
+                                    {dayNum}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
@@ -5545,7 +5664,7 @@ export default function ProviderDiscoveryPage() {
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">SPACE TYPE</span>
                       <div className="flex items-center justify-between gap-2 cursor-pointer">
                         <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                          {workspaceTypeFilter === 'HOT_DESK' ? 'Hot Desk' : workspaceTypeFilter === 'PRIVATE_CABIN' ? 'Private Cabin' : workspaceTypeFilter === 'MEETING_ROOM' ? 'Meeting Room' : workspaceTypeFilter === 'CONFERENCE_HALL' ? 'Conference Hall' : workspaceTypeFilter === 'TRAINING_ROOM' ? 'Training Room' : 'All Workspaces'}
+                          {workspaceTypeFilter === 'HOT_DESK' ? 'Hot Desk' : workspaceTypeFilter === 'DEDICATED_DESK' ? 'Dedicated Desk' : workspaceTypeFilter === 'PRIVATE_CABIN' ? 'Private Cabin' : workspaceTypeFilter === 'MEETING_ROOM' ? 'Meeting Room' : workspaceTypeFilter === 'CONFERENCE_HALL' ? 'Conference Hall' : workspaceTypeFilter === 'TRAINING_ROOM' ? 'Training Room' : 'All Workspaces'}
                         </span>
                         <ChevronDown size={14} className="text-slate-400 group-focus-within/wstype:rotate-180 transition-transform shrink-0" />
                       </div>
@@ -5553,6 +5672,7 @@ export default function ProviderDiscoveryPage() {
                         {[
                           { value: 'ALL', label: 'All Workspaces' },
                           { value: 'HOT_DESK', label: 'Hot Desk (Day Pass)' },
+                          { value: 'DEDICATED_DESK', label: 'Dedicated Desk' },
                           { value: 'PRIVATE_CABIN', label: 'Private Cabin' },
                           { value: 'MEETING_ROOM', label: 'Meeting Room' },
                           { value: 'CONFERENCE_HALL', label: 'Conference Hall' },
@@ -5606,6 +5726,18 @@ export default function ProviderDiscoveryPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      const q = searchQuery.trim().toLowerCase();
+                      if (q) {
+                        const matchedCity = ALL_CITIES.find(c => c.toLowerCase() === q);
+                        if (matchedCity) {
+                          const popMatch = POPULAR_CITIES.find(p => p.name.toLowerCase() === matchedCity.toLowerCase());
+                          if (popMatch) {
+                            setLocation(popMatch.lat, popMatch.lng, popMatch.name);
+                          } else {
+                            setCity(matchedCity);
+                          }
+                        }
+                      }
                       setShowAutocomplete(false);
                       setIsSportsDatePickerOpen(false);
                       const el = document.getElementById('hotel-results-anchor');
@@ -5820,6 +5952,18 @@ export default function ProviderDiscoveryPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      const q = searchQuery.trim().toLowerCase();
+                      if (q) {
+                        const matchedCity = ALL_CITIES.find(c => c.toLowerCase() === q);
+                        if (matchedCity) {
+                          const popMatch = POPULAR_CITIES.find(p => p.name.toLowerCase() === matchedCity.toLowerCase());
+                          if (popMatch) {
+                            setLocation(popMatch.lat, popMatch.lng, popMatch.name);
+                          } else {
+                            setCity(matchedCity);
+                          }
+                        }
+                      }
                       setShowAutocomplete(false);
                       setIsSportsDatePickerOpen(false);
                       const el = document.getElementById('hotel-results-anchor');
@@ -7321,7 +7465,7 @@ export default function ProviderDiscoveryPage() {
                               : isStudioCategory
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${studioCrewFilter > 0 ? `&crew=${studioCrewFilter}` : ''}`
                               : isWorkspaceCategory
-                              ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${workspaceSeatsFilter > 0 ? `&seats=${workspaceSeatsFilter}` : ''}`
+                              ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${workspaceTypeFilter !== 'ALL' ? `&spaceType=${encodeURIComponent(workspaceTypeFilter)}` : ''}${workspaceSeatsFilter > 0 ? `&seats=${workspaceSeatsFilter}` : ''}`
                               : `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || new Date().toISOString().split('T')[0])}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}`
                             }
                             className="block h-full"
