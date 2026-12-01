@@ -479,9 +479,16 @@ export function getHrefForCategoryItem(groupTitle: string, item: string): string
   else if (itemLower.includes('swimming') || itemLower.includes('pool')) slug = 'swimming';
   else if (itemLower.includes('indoor play') || itemLower.includes('arena')) slug = 'play-arena';
   
+  // Business & Professional (checked before Lifestyle so "space" never matches "spa" and "podcast studio" never matches "studio")
+  else if (itemLower.includes('co-working') || itemLower.includes('coworking')) slug = 'coworking';
+  else if (itemLower.includes('meeting')) slug = 'meeting-room';
+  else if (itemLower.includes('podcast')) slug = 'podcast';
+  else if (itemLower.includes('conference')) slug = 'conference';
+  else if (itemLower.includes('training')) slug = 'training';
+
   // Lifestyle & Local Services
   else if (itemLower.includes('restaurant') || itemLower.includes('dining')) slug = 'dining';
-  else if (itemLower.includes('salon') || itemLower.includes('spa')) slug = 'salons';
+  else if (/\b(salon|salons|spa|spas)\b/i.test(itemLower)) slug = 'salons';
   else if (itemLower.includes('gym')) slug = 'gym';
   else if (itemLower.includes('yoga')) slug = 'yoga';
   else if (itemLower.includes('doctor')) slug = 'doctor';
@@ -490,13 +497,6 @@ export function getHrefForCategoryItem(groupTitle: string, item: string): string
   else if (itemLower.includes('cleaning')) slug = 'cleaning';
   else if (itemLower.includes('technician')) slug = 'technician';
   else if (itemLower.includes('studio') && !itemLower.includes('podcast')) slug = 'studio';
-  
-  // Business & Professional
-  else if (itemLower.includes('co-working') || itemLower.includes('coworking')) slug = 'coworking';
-  else if (itemLower.includes('meeting')) slug = 'meeting-room';
-  else if (itemLower.includes('podcast')) slug = 'podcast';
-  else if (itemLower.includes('conference')) slug = 'conference';
-  else if (itemLower.includes('training')) slug = 'training';
   
   // Religious Services
   else if (itemLower.includes('darshan')) slug = 'darshan';
