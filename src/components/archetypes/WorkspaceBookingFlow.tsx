@@ -78,6 +78,26 @@ function formatMinsToTime(mins: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ap}`;
 }
 
+function doBookingRangesOverlap(
+  startAStr: string,
+  modeA: string | undefined,
+  startBStr: string,
+  modeB: string | undefined
+): boolean {
+  if (!startAStr || !startBStr) return false;
+  if (startAStr === startBStr) return true;
+  const spanA = modeA === 'MONTHLY' ? 30 : modeA === 'WEEKLY' ? 5 : 1;
+  const spanB = modeB === 'MONTHLY' ? 30 : modeB === 'WEEKLY' ? 5 : 1;
+  if (spanA === 1 && spanB === 1) return false;
+  const startA = new Date(`${startAStr}T00:00:00`).getTime();
+  const startB = new Date(`${startBStr}T00:00:00`).getTime();
+  if (isNaN(startA) || isNaN(startB)) return false;
+  const dayMs = 86400000;
+  const endA = startA + spanA * dayMs;
+  const endB = startB + spanB * dayMs;
+  return startA < endB && startB < endA;
+}
+
 export function WorkspaceBookingFlow({
   venueName,
   merchantId,
@@ -111,9 +131,10 @@ export function WorkspaceBookingFlow({
   const [selectedStartTime, setSelectedStartTime] = useState<string>('10:00 AM');
   const [hours, setHours] = useState<number>(2);
   const [seatsCount, setSeatsCount] = useState<number>(() => (seatsParam > 0 ? seatsParam : 1));
-  const [passPlan, setPassPlan] = useState<'DAY_PASS' | 'MONTHLY'>('DAY_PASS');
-  const [roomPackage, setRoomPackage] = useState<'HOURLY' | 'HALF_DAY' | 'FULL_DAY'>('HOURLY');
+  const [passPlan, setPassPlan] = useState<'DAY_PASS' | 'WEEKLY' | 'MONTHLY'>('DAY_PASS');
+  const [roomPackage, setRoomPackage] = useState<'HOURLY' | 'HALF_DAY' | 'FULL_DAY' | 'WEEKLY' | 'MONTHLY'>('HOURLY');
   const [selectedLayout, setSelectedLayout] = useState<string>('');
+  const [selectedAddons, setSelectedAddons] = useState<{ name: string; price: number }[]>([]);
 
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState<boolean>(false);
   const [contactPhone, setContactPhone] = useState<string>('');
@@ -179,16 +200,21 @@ export function WorkspaceBookingFlow({
 
   const unitMeta = activeUnit?.metadata || {};
   const workspaceType = unitMeta.workspaceType || 'HOT_DESK';
+  const isCabinLease = unitMeta.workspaceMode === 'CABIN_LEASE';
   const isSeatPass =
-    unitMeta.workspaceMode === 'SEAT_PASS' ||
-    (!unitMeta.workspaceMode && (workspaceType === 'HOT_DESK' || workspaceType === 'DEDICATED_DESK'));
+    !isCabinLease &&
+    (unitMeta.workspaceMode === 'SEAT_PASS' ||
+      (!unitMeta.workspaceMode && (workspaceType === 'HOT_DESK' || workspaceType === 'DEDICATED_DESK')));
 
   const minHours = Number(unitMeta.minHours || 1);
-  const maxCapacity = Number(unitMeta.maxCapacity || (isSeatPass ? 25 : 10));
-  const basePrice = Number(activeUnit?.price || (isSeatPass ? 599 : 800));
+  const maxCapacity = Number(unitMeta.maxCapacity || (isSeatPass ? 25 : isCabinLease ? 6 : 10));
+  const basePrice = Number(activeUnit?.price || (isSeatPass ? 599 : isCabinLease ? 2999 : 800));
+  const hourlyRate = unitMeta.hourlyRate !== undefined ? Number(unitMeta.hourlyRate) : (isCabinLease ? 0 : basePrice);
   const halfDayRate = Number(unitMeta.halfDayRate || 0);
   const fullDayRate = Number(unitMeta.fullDayRate || 0);
+  const weeklyRate = Number(unitMeta.weeklyRate || 0);
   const monthlyRate = Number(unitMeta.monthlyRate || 0);
+  const isLongTermRoomLease = !isSeatPass && (isCabinLease || roomPackage === 'WEEKLY' || roomPackage === 'MONTHLY');
   const layoutOptions = useMemo(() => {
     const raw = String(unitMeta.layouts || '').trim();
     if (!raw || isSeatPass) return [];
@@ -198,9 +224,24 @@ export function WorkspaceBookingFlow({
   useEffect(() => {
     if (activeUnit) {
       setPassPlan('DAY_PASS');
-      setRoomPackage('HOURLY');
-      setHours(Math.max(1, Number(activeUnit.metadata?.minHours || 1)));
+      const uMeta = activeUnit.metadata || {};
+      const uHourly = uMeta.hourlyRate !== undefined ? Number(uMeta.hourlyRate) : Number(activeUnit.price || 0);
+      const defaultPkg: 'HOURLY' | 'HALF_DAY' | 'FULL_DAY' | 'WEEKLY' | 'MONTHLY' =
+        uMeta.workspaceMode === 'CABIN_LEASE'
+          ? 'FULL_DAY'
+          : uHourly > 0
+            ? 'HOURLY'
+            : Number(uMeta.halfDayRate || 0) > 0
+              ? 'HALF_DAY'
+              : Number(uMeta.fullDayRate || 0) > 0
+                ? 'FULL_DAY'
+                : Number(uMeta.weeklyRate || 0) > 0
+                  ? 'WEEKLY'
+                  : 'MONTHLY';
+      setRoomPackage(defaultPkg);
+      setHours(Math.max(1, Number(uMeta.minHours || 1)));
       setSelectedLayout(layoutOptions[0] || '');
+      setSelectedAddons([]);
     }
   }, [activeUnit?.id]);
 
@@ -209,10 +250,13 @@ export function WorkspaceBookingFlow({
     else if (roomPackage === 'FULL_DAY') setHours(8);
   }, [roomPackage]);
 
-  const bookedSeatsForUnitDate = useMemo(() => {
-    if (!activeUnit || !isSeatPass) return 0;
+  const activePricingMode = (isSeatPass || isCabinLease) ? passPlan : roomPackage;
+
+  const { bookedSeatsForUnitDate, conflictingDate } = useMemo(() => {
+    if (!activeUnit || (!isSeatPass && !isLongTermRoomLease)) return { bookedSeatsForUnitDate: 0, conflictingDate: '' };
     const uTitleLower = (activeUnit.title || activeUnit.name || '').toLowerCase().trim();
-    return merchantBookings.reduce((sum, b) => {
+    let firstConflict = '';
+    const total = merchantBookings.reduce((sum, b) => {
       let meta = b.metadata;
       if (typeof meta === 'string') {
         try { meta = JSON.parse(meta); } catch { meta = {}; }
@@ -222,12 +266,15 @@ export function WorkspaceBookingFlow({
       const unitMatch =
         ws.unitId === activeUnit.id ||
         (ws.unitName && uTitleLower && ws.unitName.toLowerCase().trim() === uTitleLower);
-      if (!unitMatch || ws.date !== selectedDate) return sum;
+      if (!unitMatch || !doBookingRangesOverlap(ws.date, ws.pricingMode, selectedDate, activePricingMode)) return sum;
+      if (!firstConflict && ws.date) firstConflict = ws.date;
       return sum + (Number(ws.seatsCount) || 1);
     }, 0);
-  }, [activeUnit, isSeatPass, merchantBookings, selectedDate]);
+    return { bookedSeatsForUnitDate: total, conflictingDate: firstConflict };
+  }, [activeUnit, isSeatPass, isLongTermRoomLease, merchantBookings, selectedDate, activePricingMode]);
 
-  const remainingSeats = Math.max(0, maxCapacity - bookedSeatsForUnitDate);
+  const isCabinBookedOnDate = isLongTermRoomLease && bookedSeatsForUnitDate > 0;
+  const remainingSeats = isLongTermRoomLease ? (isCabinBookedOnDate ? 0 : maxCapacity) : Math.max(0, maxCapacity - bookedSeatsForUnitDate);
 
   const schedule = useMemo(() => {
     const found = liveServices.find((s) => s.metadata?.salonSchedule || s.rawConfig?.metadata?.salonSchedule);
@@ -252,15 +299,17 @@ export function WorkspaceBookingFlow({
     if (schedule) {
       const closeM = toMinutes(schedule.closeTime || '21:00');
       if (sEnd > closeM) return 'Closed';
-      if (schedule.breakfastBreak?.enabled) {
-        const bS = toMinutes(schedule.breakfastBreak.start);
-        const bE = toMinutes(schedule.breakfastBreak.end);
-        if (sStart < bE && bS < sEnd) return 'Break';
-      }
-      if (schedule.lunchBreak?.enabled) {
-        const lS = toMinutes(schedule.lunchBreak.start);
-        const lE = toMinutes(schedule.lunchBreak.end);
-        if (sStart < lE && lS < sEnd) return 'Break';
+      if (roomPackage === 'HOURLY') {
+        if (schedule.breakfastBreak?.enabled) {
+          const bS = toMinutes(schedule.breakfastBreak.start);
+          const bE = toMinutes(schedule.breakfastBreak.end);
+          if (sStart < bE && bS < sEnd) return 'Break';
+        }
+        if (schedule.lunchBreak?.enabled) {
+          const lS = toMinutes(schedule.lunchBreak.start);
+          const lE = toMinutes(schedule.lunchBreak.end);
+          if (sStart < lE && lS < sEnd) return 'Break';
+        }
       }
       const blockedList: string[] = schedule.blockedSlotsByDate?.[selectedDate] || [];
       const interval = Number(schedule.slotInterval) || 60;
@@ -285,7 +334,8 @@ export function WorkspaceBookingFlow({
           : (b.serviceId === activeUnit.id);
         if (!unitMatch) return false;
         const bDate = ws?.date || b.date;
-        if (bDate !== selectedDate) return false;
+        if (!doBookingRangesOverlap(bDate, ws?.pricingMode, selectedDate, 'DAY_PASS')) return false;
+        if (ws?.pricingMode === 'WEEKLY' || ws?.pricingMode === 'MONTHLY') return true;
         const rawTime = ws?.startTime || (typeof b.time === 'string' ? b.time.split('(')[0].trim() : '');
         if (!rawTime) return false;
         const bStart = toMinutes(rawTime);
@@ -322,27 +372,55 @@ export function WorkspaceBookingFlow({
   }, [endTimeOptions, hours, activeUnit?.id, isSeatPass, roomPackage]);
 
   useEffect(() => {
-    if (!activeUnit || isSeatPass) return;
-    const minH = minDurationMins / 60;
+    if (!activeUnit || isSeatPass || isLongTermRoomLease) return;
+    const reqDurMins = roomPackage === 'FULL_DAY' ? 8 * 60 : roomPackage === 'HALF_DAY' ? 4 * 60 : minDurationMins;
     const inList = dynamicSlots.some((s) => s.time === selectedStartTime);
-    if (!inList || getRangeConflictReason(toMinutes(selectedStartTime), toMinutes(selectedStartTime) + minH * 60) !== null) {
-      const firstFree = dynamicSlots.find((s) => getRangeConflictReason(toMinutes(s.time), toMinutes(s.time) + minH * 60) === null);
+    if (!inList || getRangeConflictReason(toMinutes(selectedStartTime), toMinutes(selectedStartTime) + reqDurMins) !== null) {
+      const firstFree = dynamicSlots.find((s) => getRangeConflictReason(toMinutes(s.time), toMinutes(s.time) + reqDurMins) === null);
       if (firstFree) {
         setSelectedStartTime(firstFree.time);
         setSelectedShift(firstFree.shift);
       }
     }
-  }, [activeUnit?.id, isSeatPass, selectedDate, minDurationMins, merchantBookings, schedule, dynamicSlots]);
+  }, [activeUnit?.id, isSeatPass, isLongTermRoomLease, roomPackage, selectedDate, minDurationMins, merchantBookings, schedule, dynamicSlots]);
+
+  const availableAddons: { name: string; price: number }[] = useMemo(() => {
+    const raw = Array.isArray(unitMeta.addons) ? unitMeta.addons : Array.isArray(activeUnit?.addons) ? activeUnit.addons : [];
+    return raw.filter((a: any) => a && a.name && Number(a.price) >= 0).map((a: any) => ({ name: String(a.name), price: Number(a.price) || 0 }));
+  }, [unitMeta.addons, activeUnit?.addons]);
+
+  const addonsTotal = useMemo(
+    () => selectedAddons.reduce((sum, a) => sum + (Number(a.price) || 0), 0),
+    [selectedAddons]
+  );
 
   const totalPrice = useMemo(() => {
+    let base = 0;
     if (isSeatPass) {
-      const unitRate = passPlan === 'MONTHLY' && monthlyRate > 0 ? monthlyRate : basePrice;
-      return Math.round(unitRate * seatsCount);
+      const unitRate =
+        passPlan === 'MONTHLY' && monthlyRate > 0
+          ? monthlyRate
+          : passPlan === 'WEEKLY' && weeklyRate > 0
+            ? weeklyRate
+            : basePrice;
+      base = Math.round(unitRate * seatsCount);
+    } else if (isCabinLease) {
+      if (passPlan === 'MONTHLY' && monthlyRate > 0) base = Math.round(monthlyRate);
+      else if (passPlan === 'WEEKLY' && weeklyRate > 0) base = Math.round(weeklyRate);
+      else base = Math.round(basePrice);
+    } else if (roomPackage === 'MONTHLY' && monthlyRate > 0) {
+      base = Math.round(monthlyRate);
+    } else if (roomPackage === 'WEEKLY' && weeklyRate > 0) {
+      base = Math.round(weeklyRate);
+    } else if (roomPackage === 'HALF_DAY' && halfDayRate > 0) {
+      base = Math.round(halfDayRate);
+    } else if (roomPackage === 'FULL_DAY' && fullDayRate > 0) {
+      base = Math.round(fullDayRate);
+    } else {
+      base = Math.round((hourlyRate || basePrice) * hours);
     }
-    if (roomPackage === 'HALF_DAY' && halfDayRate > 0) return Math.round(halfDayRate);
-    if (roomPackage === 'FULL_DAY' && fullDayRate > 0) return Math.round(fullDayRate);
-    return Math.round(basePrice * hours);
-  }, [isSeatPass, passPlan, monthlyRate, basePrice, seatsCount, roomPackage, halfDayRate, fullDayRate, hours]);
+    return base + addonsTotal;
+  }, [isSeatPass, isCabinLease, passPlan, weeklyRate, monthlyRate, basePrice, hourlyRate, seatsCount, roomPackage, halfDayRate, fullDayRate, hours, addonsTotal]);
 
   const handleConfirmBooking = (e: React.FormEvent) => {
     e.preventDefault();
@@ -355,15 +433,26 @@ export function WorkspaceBookingFlow({
       setFormError(`Only ${remainingSeats} seat(s) available on ${selectedDate}.`);
       return;
     }
+    if (isCabinLease && isCabinBookedOnDate) {
+      setFormError(`This cabin is already reserved on ${selectedDate}. Please pick another date.`);
+      return;
+    }
     if (!isSeatPass && seatsCount > maxCapacity) {
-      setFormError(`Maximum capacity for this room is ${maxCapacity} people.`);
+      setFormError(`Maximum capacity for this space is ${maxCapacity} people.`);
       return;
     }
 
     setFormError('');
     const unitTitle = activeUnit.title || activeUnit.name || 'Workspace';
+    const passName = passPlan === 'MONTHLY' ? 'Monthly' : passPlan === 'WEEKLY' ? 'Weekly' : 'Daily';
     const modeLabel = isSeatPass
-      ? `${passPlan === 'MONTHLY' ? 'Monthly Pass' : 'Day Pass'} (${seatsCount} Seat${seatsCount > 1 ? 's' : ''})`
+      ? `${passPlan === 'MONTHLY' ? 'Monthly Pass' : passPlan === 'WEEKLY' ? 'Weekly Pass' : 'Day Pass'} (${seatsCount} Seat${seatsCount > 1 ? 's' : ''})`
+      : isCabinLease
+        ? `${passName} Cabin Lease (${seatsCount} Seat${seatsCount > 1 ? 's' : ''})`
+      : roomPackage === 'MONTHLY'
+        ? 'Monthly Lease'
+        : roomPackage === 'WEEKLY'
+          ? 'Weekly Lease'
       : roomPackage === 'HALF_DAY'
         ? 'Half-Day (4h)'
         : roomPackage === 'FULL_DAY'
@@ -379,18 +468,24 @@ export function WorkspaceBookingFlow({
       merchantId,
       category,
       city,
+      gstEnabled: Boolean(activeUnit.gstEnabled ?? unitMeta.gstEnabled),
+      gstPercentage: Number(activeUnit.gstPercentage ?? unitMeta.gstPercentage ?? 0),
       metadata: {
+        addons: selectedAddons,
+        gstEnabled: Boolean(activeUnit.gstEnabled ?? unitMeta.gstEnabled),
+        gstPercentage: Number(activeUnit.gstPercentage ?? unitMeta.gstPercentage ?? 0),
         workspaceBooking: {
           unitId: activeUnit.id,
           unitName: unitTitle,
           workspaceType,
-          workspaceMode: isSeatPass ? 'SEAT_PASS' : 'ROOM_LEASE',
-          pricingMode: isSeatPass ? passPlan : roomPackage,
+          workspaceMode: isCabinLease ? 'CABIN_LEASE' : isSeatPass ? 'SEAT_PASS' : 'ROOM_LEASE',
+          pricingMode: (isSeatPass || isCabinLease) ? passPlan : roomPackage,
           date: selectedDate,
-          startTime: isSeatPass ? '09:00 AM' : selectedStartTime,
-          hours: isSeatPass ? 10 : hours,
+          startTime: (isSeatPass || isLongTermRoomLease) ? '09:00 AM' : selectedStartTime,
+          hours: (isSeatPass || isLongTermRoomLease) ? 10 : hours,
           seatsCount,
           selectedLayout: selectedLayout || undefined,
+          addons: selectedAddons.length > 0 ? selectedAddons : undefined,
           unitRate: basePrice,
           contactPhone: contactPhone.trim(),
           companyNotes: companyNotes.trim(),
@@ -403,10 +498,12 @@ export function WorkspaceBookingFlow({
     setSelectedSlot({
       id: `slot-ws-${Date.now()}`,
       timeStr: isSeatPass
-        ? `${selectedDate} • ${passPlan === 'MONTHLY' ? 'Monthly Flexi Pass' : 'Day Pass (09:00 AM – 08:00 PM)'}`
-        : `${selectedDate} • ${selectedStartTime} (${modeLabel})`,
+        ? `${selectedDate} • ${passPlan === 'MONTHLY' ? 'Monthly Flexi Pass' : passPlan === 'WEEKLY' ? 'Weekly (5-Day) Pass' : 'Day Pass (09:00 AM – 08:00 PM)'}`
+        : isLongTermRoomLease
+          ? `${selectedDate} • ${modeLabel}`
+          : `${selectedDate} • ${selectedStartTime} (${modeLabel})`,
       date: selectedDate,
-      time: isSeatPass ? '09:00 AM – 08:00 PM' : `${selectedStartTime} (${modeLabel})`,
+      time: (isSeatPass || isLongTermRoomLease) ? (modeLabel || '09:00 AM – 08:00 PM') : `${selectedStartTime} (${modeLabel})`,
     });
 
     setIsDetailsModalOpen(false);
@@ -501,7 +598,7 @@ export function WorkspaceBookingFlow({
                   <div className="flex flex-wrap items-center gap-1.5 mb-2">
                     <span className="px-2 py-0.5 rounded-full bg-[#0A3161]/10 text-[#0A3161] dark:text-sky-400 text-[10px] font-bold flex items-center gap-1">
                       <Building2 size={10} />
-                      {WORKSPACE_TYPE_LABELS[wType] || 'Workspace'}
+                      {WORKSPACE_TYPE_LABELS[wType] || (wType && wType !== 'CUSTOM' ? wType : m.customWorkspaceType) || 'Workspace'}
                     </span>
                     {m.floorSize && (
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 text-[10px] font-semibold flex items-center gap-1">
@@ -521,6 +618,20 @@ export function WorkspaceBookingFlow({
                   {u.description && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{u.description}</p>
                   )}
+                  {(m.includedGear || m.equipmentAddons) && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {String(m.includedGear || m.equipmentAddons)
+                        .split(',')
+                        .map((item: string) => item.trim())
+                        .filter(Boolean)
+                        .slice(0, 4)
+                        .map((item: string, idx: number) => (
+                          <span key={idx} className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 text-[10px] font-medium">
+                            {item}
+                          </span>
+                        ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-2.5 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-2">
@@ -529,7 +640,17 @@ export function WorkspaceBookingFlow({
                       ₹{Number(u.price || 599).toLocaleString()}
                     </span>
                     <span className="text-[11px] font-medium text-slate-500 ml-1">
-                      {uIsSeat ? '/ seat / day' : '/ hr'}
+                      {uIsSeat
+                        ? '/ seat / day'
+                        : (m.hourlyRate === 0 || (m.hourlyRate === undefined && Number(m.fullDayRate || 0) > 0 && Number(u.price) === Number(m.fullDayRate)))
+                          ? '/ day'
+                          : Number(m.hourlyRate ?? u.price) > 0
+                            ? '/ hr'
+                            : Number(m.weeklyRate || 0) > 0
+                              ? '/ wk'
+                              : Number(m.monthlyRate || 0) > 0
+                                ? '/ mo'
+                                : '/ day'}
                     </span>
                   </div>
                   <span className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${
@@ -572,47 +693,43 @@ export function WorkspaceBookingFlow({
       )}
 
       {/* Package Cards (for Room Lease with Half/Full-Day OR Seat Pass with Monthly Pass) */}
-      {activeUnit && ((isSeatPass && monthlyRate > 0) || (!isSeatPass && (halfDayRate > 0 || fullDayRate > 0))) && (
+      {activeUnit && (((isSeatPass || isCabinLease) && (weeklyRate > 0 || monthlyRate > 0)) || (!isSeatPass && !isCabinLease && (halfDayRate > 0 || fullDayRate > 0 || weeklyRate > 0 || monthlyRate > 0))) && (
         <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 space-y-3">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <Sparkles size={14} className="text-[#FF5201]" />
             Choose Pass / Booking Package
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {isSeatPass ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setPassPlan('DAY_PASS')}
-                  className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                    passPlan === 'DAY_PASS' ? 'border-[#0A3161] ring-1 ring-[#0A3161] bg-[#0A3161]/[0.04]' : 'border-slate-200 dark:border-white/10'
-                  }`}
-                >
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">Day Pass</p>
-                  <p className="text-base font-extrabold text-[#0A3161] dark:text-[#FF5201] mt-1">
-                    ₹{basePrice.toLocaleString()} <span className="text-[11px] font-medium text-slate-500">/ seat / day</span>
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{unitMeta.layouts || '09:00 AM – 08:00 PM access'}</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPassPlan('MONTHLY')}
-                  className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                    passPlan === 'MONTHLY' ? 'border-[#0A3161] ring-1 ring-[#0A3161] bg-[#0A3161]/[0.04]' : 'border-slate-200 dark:border-white/10'
-                  }`}
-                >
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">Monthly Flexi Pass</p>
-                  <p className="text-base font-extrabold text-[#0A3161] dark:text-[#FF5201] mt-1">
-                    ₹{monthlyRate.toLocaleString()} <span className="text-[11px] font-medium text-slate-500">/ seat / mo</span>
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Unlimited business-day access for 30 days</p>
-                </button>
-              </>
+            {(isSeatPass || isCabinLease) ? (
+              [
+                { id: 'DAY_PASS' as const, title: isCabinLease ? 'Daily Cabin Lease' : 'Day Pass', price: basePrice, unit: isCabinLease ? '/ cabin / day' : '/ seat / day', desc: unitMeta.layouts || '09:00 AM – 08:00 PM access', show: true },
+                { id: 'WEEKLY' as const, title: isCabinLease ? 'Weekly Cabin Lease' : 'Weekly (5-Day) Pass', price: weeklyRate, unit: isCabinLease ? '/ cabin / wk' : '/ seat / wk', desc: '5 consecutive business days', show: weeklyRate > 0 },
+                { id: 'MONTHLY' as const, title: isCabinLease ? 'Monthly Cabin Lease' : 'Monthly Flexi Pass', price: monthlyRate, unit: isCabinLease ? '/ cabin / mo' : '/ seat / mo', desc: 'Unlimited business-day access for 30 days', show: monthlyRate > 0 },
+              ]
+                .filter((p) => p.show)
+                .map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPassPlan(p.id)}
+                    className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                      passPlan === p.id ? 'border-[#0A3161] ring-1 ring-[#0A3161] bg-[#0A3161]/[0.04]' : 'border-slate-200 dark:border-white/10'
+                    }`}
+                  >
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">{p.title}</p>
+                    <p className="text-base font-extrabold text-[#0A3161] dark:text-[#FF5201] mt-1">
+                      ₹{p.price.toLocaleString()} <span className="text-[11px] font-medium text-slate-500">{p.unit}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">{p.desc}</p>
+                  </button>
+                ))
             ) : (
               [
-                { id: 'HOURLY' as const, title: 'Hourly Room Lease', price: basePrice, unit: '/ hr', desc: `Min ${minHours} hr`, show: true },
+                { id: 'HOURLY' as const, title: 'Hourly Room Lease', price: hourlyRate, unit: '/ hr', desc: `Min ${minHours} hr`, show: hourlyRate > 0 },
                 { id: 'HALF_DAY' as const, title: 'Half-Day Block', price: halfDayRate, unit: '/ 4 hrs', desc: '4-hour uninterrupted session', show: halfDayRate > 0 },
                 { id: 'FULL_DAY' as const, title: 'Full-Day Block', price: fullDayRate, unit: '/ 8 hrs', desc: 'Full business-day exclusive room', show: fullDayRate > 0 },
+                { id: 'WEEKLY' as const, title: 'Weekly Lease', price: weeklyRate, unit: '/ wk', desc: '5 consecutive business days', show: weeklyRate > 0 },
+                { id: 'MONTHLY' as const, title: 'Monthly Lease', price: monthlyRate, unit: '/ mo', desc: 'Dedicated monthly room access', show: monthlyRate > 0 },
               ]
                 .filter((p) => p.show)
                 .map((p) => (
@@ -642,7 +759,7 @@ export function WorkspaceBookingFlow({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
               <Clock size={15} className="text-[#FF5201]" />
-              <span>{isSeatPass ? 'Select Date & Number of Seats' : 'Select Date, Start Time & Duration'}</span>
+              <span>{isSeatPass ? 'Select Date & Number of Seats' : isLongTermRoomLease ? 'Select Start Date & Team Size' : 'Select Date, Start Time & Duration'}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-slate-500">Date:</span>
@@ -660,11 +777,15 @@ export function WorkspaceBookingFlow({
             </div>
           </div>
 
-          {isSeatPass ? (
+          {(isSeatPass || isLongTermRoomLease) ? (
             <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100 dark:border-white/10">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
-                  Seats Needed ({remainingSeats} of {maxCapacity} available on {selectedDate})
+                  {isLongTermRoomLease
+                    ? (isCabinBookedOnDate
+                        ? `Conflicts with existing booking on ${conflictingDate || selectedDate} (choose another start date)`
+                        : `Exclusive Space • Up to ${maxCapacity} Team Seats`)
+                    : `Seats Needed (${remainingSeats} of ${maxCapacity} available on ${selectedDate})`}
                 </span>
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
                   {unitMeta.layouts || 'Full Business Day Access (09:00 AM – 08:00 PM)'}
@@ -680,7 +801,7 @@ export function WorkspaceBookingFlow({
                   <Minus size={14} />
                 </button>
                 <span className="min-w-[78px] text-center text-xs font-black text-[#0A3161] dark:text-white px-2">
-                  {seatsCount} Seat{seatsCount > 1 ? 's' : ''}
+                  {seatsCount} {isLongTermRoomLease ? 'Member' : 'Seat'}{seatsCount > 1 ? 's' : ''}
                 </span>
                 <button
                   type="button"
@@ -808,17 +929,50 @@ export function WorkspaceBookingFlow({
             </>
           )}
 
+          {/* Optional Workspace Add-ons */}
+          {availableAddons.length > 0 && (
+            <div className="pt-3 border-t border-slate-100 dark:border-white/10 space-y-2">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                Optional Workspace Add-ons
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {availableAddons.map((addon) => {
+                  const isChecked = selectedAddons.some((a) => a.name === addon.name);
+                  return (
+                    <button
+                      key={addon.name}
+                      type="button"
+                      onClick={() =>
+                        setSelectedAddons((prev) =>
+                          isChecked ? prev.filter((a) => a.name !== addon.name) : [...prev, addon]
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                        isChecked
+                          ? 'bg-[#0A3161] text-white border-[#0A3161]'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
+                      }`}
+                    >
+                      {isChecked ? '✓ ' : '+ '}
+                      {addon.name} (₹{addon.price.toLocaleString()})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Footer CTA */}
           <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-white/10">
             <div className="text-xs text-slate-500 font-semibold">
-              {selectedDate} • {isSeatPass ? `${seatsCount} Seat${seatsCount > 1 ? 's' : ''} (${passPlan === 'MONTHLY' ? 'Monthly' : 'Day Pass'})` : `${selectedStartTime} (${hours} hr${hours > 1 ? 's' : ''})`} •{' '}
+              {selectedDate} • {(isSeatPass || isLongTermRoomLease) ? `${seatsCount} ${isLongTermRoomLease ? 'Team Member' : 'Seat'}${seatsCount > 1 ? 's' : ''} (${isSeatPass ? (passPlan === 'MONTHLY' ? 'Monthly' : passPlan === 'WEEKLY' ? 'Weekly' : 'Day Pass') : (roomPackage === 'MONTHLY' ? 'Monthly Lease' : roomPackage === 'WEEKLY' ? 'Weekly Lease' : 'Daily Cabin')})` : `${selectedStartTime} (${hours} hr${hours > 1 ? 's' : ''})`} •{' '}
               <strong className="text-[#0A3161] dark:text-[#FF5201] font-black">
                 ₹{totalPrice.toLocaleString()}
               </strong>
             </div>
             <button
               type="button"
-              disabled={isSeatPass ? remainingSeats <= 0 : endTimeOptions.length === 0}
+              disabled={(isSeatPass || isLongTermRoomLease) ? remainingSeats <= 0 : endTimeOptions.length === 0}
               onClick={() => setIsDetailsModalOpen(true)}
               className="px-5 py-2.5 rounded-xl bg-[#0A3161] hover:bg-[#072448] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
