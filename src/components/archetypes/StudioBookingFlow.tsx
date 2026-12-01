@@ -11,7 +11,9 @@ import {
   Camera,
   Music,
   Sparkles,
+  ChevronLeft,
   ChevronRight,
+  ChevronDown,
   ShieldCheck,
   X,
   FileText,
@@ -109,6 +111,11 @@ export function StudioBookingFlow({
 
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState<boolean>(false);
   const [modalStep, setModalStep] = useState<'ADDONS' | 'DETAILS'>('DETAILS');
+  const [showCalendar, setShowCalendar] = useState<boolean>(false);
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const base = dateParam ? new Date(`${dateParam}T00:00:00`) : new Date();
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
   const [crewSize, setCrewSize] = useState<number>(() => (crewParam > 0 ? crewParam : 4));
   const [contactPhone, setContactPhone] = useState<string>('');
   const [shootPurpose, setShootPurpose] = useState<string>('');
@@ -756,19 +763,99 @@ export function StudioBookingFlow({
               <Clock size={15} className="text-[#FF5201]" />
               <span>Select Date, Start &amp; End Time</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 relative">
               <span className="text-xs font-medium text-slate-500">Date:</span>
-              <div className="relative flex items-center rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 gap-2">
-                <Calendar size={14} className="text-[#0A3161] dark:text-[#FF5201] shrink-0 pointer-events-none" />
-                <input
-                  type="date"
-                  min={todayStr}
-                  value={selectedDate}
-                  onClick={(e) => (e.currentTarget as HTMLInputElement).showPicker?.()}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-slate-900 dark:text-white outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark] [&::-webkit-calendar-picker-indicator]:hidden"
-                />
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const d = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                  setCalendarMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+                  setShowCalendar((v) => !v);
+                }}
+                className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-slate-800 hover:border-[#FF5201] text-xs font-bold text-slate-900 dark:text-white cursor-pointer transition-colors"
+              >
+                <Calendar size={14} className="text-[#FF5201] shrink-0" />
+                <span>
+                  {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </span>
+                <ChevronDown size={13} className={`text-slate-400 transition-transform ${showCalendar ? 'rotate-180' : ''}`} />
+              </button>
+
+              {showCalendar && (() => {
+                const yr = calendarMonth.getFullYear();
+                const mo = calendarMonth.getMonth();
+                const firstDay = new Date(yr, mo, 1).getDay();
+                const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                const cells: (number | null)[] = [
+                  ...Array.from({ length: firstDay }, () => null),
+                  ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                ];
+                return (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setShowCalendar(false)} />
+                    <div className="absolute right-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                      <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                        <button
+                          type="button"
+                          onClick={() => setCalendarMonth(new Date(yr, mo - 1, 1))}
+                          className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                        >
+                          <ChevronLeft size={14} />
+                        </button>
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCalendarMonth(new Date(yr, mo + 1, 1))}
+                          className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                        >
+                          <ChevronRight size={14} />
+                        </button>
+                      </div>
+                      <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                        <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                            <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-7 gap-y-1 text-center">
+                          {cells.map((dayNum, idx) => {
+                            if (!dayNum) return <span key={`stf-empty-${idx}`} />;
+                            const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                            const isPast = iso < todayStr;
+                            const isSelectedDay = iso === selectedDate;
+                            return (
+                              <button
+                                key={iso}
+                                type="button"
+                                disabled={isPast}
+                                onClick={() => {
+                                  setSelectedDate(iso);
+                                  setShowCalendar(false);
+                                }}
+                                className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                  isSelectedDay
+                                    ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                    : isPast
+                                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                      : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                }`}
+                              >
+                                {dayNum}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 

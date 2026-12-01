@@ -72,44 +72,34 @@ export function BokspotFooter() {
               {/* ── 9 OFFICIAL CATEGORY NODES ── */}
               
               {/* Node 1: Stay & Accommodation */}
-              <div className="absolute top-2 left-4 flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#ff6325] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-[#ff6325]">hotel</span>
-                </div>
+              <Link href="/categories?group=Stay%20%26%20Accommodation" className="absolute top-2 left-4 flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/stay-accommodation.png" alt="Stays" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
                 <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Stays</span>
-              </div>
+              </Link>
 
               {/* Node 2: Travel & Transport */}
-              <div className="absolute top-0 left-[26%] flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#0A3161] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-[#0A3161] dark:text-blue-400">flight</span>
-                </div>
+              <Link href="/categories?group=Travel" className="absolute top-0 left-[26%] flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/travel-cabs.png" alt="Travel" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
                 <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Travel</span>
-              </div>
+              </Link>
 
               {/* Node 3: Religious & Darshan */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#ff6325] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-amber-500">temple_hindu</span>
-                </div>
+              <Link href="/categories?group=Religious%20Services" className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/darshan-pooja.png" alt="Darshan" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
                 <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Darshan</span>
-              </div>
+              </Link>
 
               {/* Node 4: Entertainment & Events */}
-              <div className="absolute top-0 right-[25%] flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#0A3161] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-indigo-500">movie</span>
-                </div>
+              <Link href="/categories?group=Entertainment" className="absolute top-0 right-[25%] flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/entertainment.png" alt="Movies" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
                 <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Movies</span>
-              </div>
+              </Link>
 
-              {/* Node 5: Dining & Restaurants */}
-              <div className="absolute top-2 right-4 flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#ff6325] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-[#ff6325]">restaurant</span>
-                </div>
-                <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Dining</span>
-              </div>
+              {/* Node 5: Business & Co-working */}
+              <Link href="/categories?group=Business" className="absolute top-2 right-4 flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/coworking-office.png" alt="Workspace" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
+                <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Workspace</span>
+              </Link>
 
               {/* Central BOKSPOT Hub Node: PURE CLEAN LOGO ONLY (NO BORDER, NO BOX CONTAINER) */}
               <div className="z-10 hover:scale-108 transition-transform cursor-pointer filter drop-shadow-sm flex items-center justify-center">
@@ -121,36 +111,28 @@ export function BokspotFooter() {
               </div>
 
               {/* Node 6: Sports & Turf */}
-              <div className="absolute bottom-1 left-5 flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#0A3161] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-[#0A3161] dark:text-blue-400">sports_soccer</span>
-                </div>
+              <Link href="/categories?group=Sports" className="absolute bottom-1 left-5 flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/sports-turfs.png" alt="Sports" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
                 <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Sports</span>
-              </div>
+              </Link>
 
               {/* Node 7: Lifestyle & Wellness */}
-              <div className="absolute bottom-0 left-[28%] flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#ff6325] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-emerald-500">spa</span>
-                </div>
-                <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Wellness</span>
-              </div>
+              <Link href="/categories?group=Lifestyle%20Services" className="absolute bottom-0 left-[28%] flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/lifestyle-spa.png" alt="Lifestyle" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
+                <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Lifestyle</span>
+              </Link>
 
               {/* Node 8: Equipment Rentals */}
-              <div className="absolute bottom-0 right-[27%] flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#0A3161] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-teal-600">pedal_bike</span>
-                </div>
+              <Link href="/categories?group=Equipment%20Rentals" className="absolute bottom-0 right-[27%] flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/equipment-rentals.png" alt="Rentals" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
                 <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Rentals</span>
-              </div>
+              </Link>
 
               {/* Node 9: Personal Services */}
-              <div className="absolute bottom-1 right-5 flex flex-col items-center group cursor-pointer">
-                <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 group-hover:border-[#ff6325] transition-all">
-                  <span className="material-symbols-outlined text-[15px] text-[#ff6325]">pets</span>
-                </div>
+              <Link href="/categories?group=Personal%20Services" className="absolute bottom-1 right-5 flex flex-col items-center group cursor-pointer">
+                <img src="/images/categories/footer/personal-services.png" alt="Personal" className="w-8 h-8 object-contain filter drop-shadow-sm group-hover:scale-110 transition-transform" />
                 <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Personal</span>
-              </div>
+              </Link>
 
             </div>
           </div>

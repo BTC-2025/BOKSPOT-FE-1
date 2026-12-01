@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { SERVICE_GROUPS, getHrefForCategoryItem, SERVICE_SYNONYMS } from '../../lib/searchData';
 
 function getGroupHref(title: string): string {
@@ -367,11 +367,28 @@ import {
   Sparkles, ArrowRight, Compass, Search, SlidersHorizontal, ChevronRight
 } from 'lucide-react';
 
-export default function CategoriesPage() {
+function CategoriesContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [activeGroup, setActiveGroup] = useState<string>('ALL');
   const [searchFilter, setSearchFilter] = useState<string>('');
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const groupParam = searchParams.get('group');
+    if (groupParam) {
+      const matched = SERVICE_GROUPS.find(
+        (g) => g.title.toLowerCase() === groupParam.toLowerCase()
+      );
+      if (matched) {
+        setActiveGroup(matched.title);
+        setSearchFilter('');
+        setTimeout(() => {
+          listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      }
+    }
+  }, [searchParams]);
 
   const handleSelectCategory = (tag: string) => {
     const nextGroup = activeGroup === tag && tag !== 'ALL' ? 'ALL' : tag;
@@ -774,5 +791,13 @@ export default function CategoriesPage() {
 
       </div>
     </main>
+  );
+}
+
+export default function CategoriesPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg-base)]" />}>
+      <CategoriesContent />
+    </Suspense>
   );
 }

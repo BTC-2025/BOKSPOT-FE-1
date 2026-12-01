@@ -4009,7 +4009,7 @@ export default function ProviderDiscoveryPage() {
                                 setSportsSlotDate(p.date);
                                 setIsSportsDatePickerOpen(false);
                               }}
-                              className={`py-1.5 px-2 rounded-xl text-center text-xs font-bold transition-all ${
+                              className={`py-1.5 px-2 rounded-xl text-center text-xs font-bold transition-all cursor-pointer ${
                                 sportsSlotDate === p.date
                                   ? 'bg-[#ff6325] text-white shadow-md shadow-[#ff6325]/25'
                                   : 'bg-slate-50 dark:bg-white/5 hover:bg-slate-100 text-slate-700 dark:text-slate-200'
@@ -4019,6 +4019,76 @@ export default function ProviderDiscoveryPage() {
                             </button>
                           ))}
                         </div>
+
+                        {/* Compact Custom Calendar */}
+                        {(() => {
+                          const yr = sportsCalDate.getFullYear();
+                          const mo = sportsCalDate.getMonth();
+                          const firstDay = new Date(yr, mo, 1).getDay();
+                          const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                          const cells: (number | null)[] = [
+                            ...Array.from({ length: firstDay }, () => null),
+                            ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                          ];
+                          return (
+                            <div className="space-y-2 pt-1">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between">
+                                <button
+                                  type="button"
+                                  onClick={() => setSportsCalDate(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {sportsCalDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSportsCalDate(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`din-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelected = iso === sportsSlotDate;
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSportsSlotDate(iso);
+                                          setIsSportsDatePickerOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                          isSelected
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                        }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </>
                   )}
@@ -4128,7 +4198,7 @@ export default function ProviderDiscoveryPage() {
                * ========================================================================= */
               <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
                 {/* 1. Doctor / Clinic / Hospital / Area */}
-                <div className="flex-[1.4] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors cursor-pointer group">
+                <div className="flex-[1.15] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors cursor-pointer group">
                   <div className="flex items-center gap-3">
                     <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
                       <Search size={18} />
@@ -4156,63 +4226,136 @@ export default function ProviderDiscoveryPage() {
                 </div>
 
                 {/* 2. Doctor Speciality / Department */}
-                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                <div className="flex-[1.15] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <div className="flex items-center gap-3 w-full text-left">
                     <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
                       <Award size={18} />
                     </div>
-                    <div className="flex flex-col min-w-0 flex-1">
+                    <div className="flex flex-col min-w-0 flex-1 relative group/docspec outline-none" tabIndex={0}>
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">SPECIALITY / FIELD</span>
-                      <select
-                        value={doctorSpecialityFilter}
-                        onChange={(e) => setDoctorSpecialityFilter(e.target.value)}
-                        className="bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white outline-none cursor-pointer"
-                      >
-                        <option value="ALL" className="dark:bg-slate-900">All Specialities</option>
-                        <option value="GENERAL" className="dark:bg-slate-900">General Physician / MD</option>
-                        <option value="DENTAL" className="dark:bg-slate-900">Dentist & Orthodontist</option>
-                        <option value="DERMA" className="dark:bg-slate-900">Dermatologist (Skin & Hair)</option>
-                        <option value="PEDIA" className="dark:bg-slate-900">Pediatrician (Child Care)</option>
-                        <option value="ORTHO" className="dark:bg-slate-900">Orthopedic (Bone & Joint)</option>
-                        <option value="ENT" className="dark:bg-slate-900">ENT Specialist (Ear Nose Throat)</option>
-                        <option value="GYNAEC" className="dark:bg-slate-900">Gynecologist & Obstetrician</option>
-                      </select>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer mt-0.5">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                          {doctorSpecialityFilter === 'GENERAL'
+                            ? 'General Physician / MD'
+                            : doctorSpecialityFilter === 'DENTAL'
+                            ? 'Dentist & Orthodontist'
+                            : doctorSpecialityFilter === 'DERMA'
+                            ? 'Dermatologist'
+                            : doctorSpecialityFilter === 'PEDIA'
+                            ? 'Pediatrician'
+                            : doctorSpecialityFilter === 'ORTHO'
+                            ? 'Orthopedic'
+                            : doctorSpecialityFilter === 'ENT'
+                            ? 'ENT Specialist'
+                            : doctorSpecialityFilter === 'GYNAEC'
+                            ? 'Gynecologist'
+                            : 'All Specialities'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/docspec:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/docspec:block absolute top-full left-0 mt-3 w-64 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'All Specialities' },
+                          { value: 'GENERAL', label: 'General Physician / MD' },
+                          { value: 'DENTAL', label: 'Dentist & Orthodontist' },
+                          { value: 'DERMA', label: 'Dermatologist (Skin & Hair)' },
+                          { value: 'PEDIA', label: 'Pediatrician (Child Care)' },
+                          { value: 'ORTHO', label: 'Orthopedic (Bone & Joint)' },
+                          { value: 'ENT', label: 'ENT Specialist (Ear Nose Throat)' },
+                          { value: 'GYNAEC', label: 'Gynecologist & Obstetrician' },
+                        ].map((opt) => {
+                          const isActive = doctorSpecialityFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setDoctorSpecialityFilter(opt.value);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* 3. Consultation Mode & Date */}
-                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                {/* 3. Consultation Mode */}
+                <div className="flex-[1.05] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <div className="flex items-center gap-3 w-full text-left">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Sparkles size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/docmode outline-none" tabIndex={0}>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CONSULTATION MODE</span>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer mt-0.5">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white whitespace-nowrap">
+                          {doctorModeFilter === 'IN_CLINIC'
+                            ? 'In-Clinic Visit'
+                            : doctorModeFilter === 'VIDEO_CALL'
+                            ? 'Video Consult'
+                            : 'In-Clinic / Video'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/docmode:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/docmode:block absolute top-full left-0 mt-3 w-52 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: '🏥 In-Clinic / Video' },
+                          { value: 'IN_CLINIC', label: '🏥 In-Clinic Visit' },
+                          { value: 'VIDEO_CALL', label: '📱 Video Consult' },
+                        ].map((opt) => {
+                          const isActive = doctorModeFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setDoctorModeFilter(opt.value as any);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Appointment Date */}
+                <div className="flex-[0.75] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCalendarViewDate(new Date(sportsSlotDate || todayStr));
+                      setIsSportsDatePickerOpen(!isSportsDatePickerOpen);
+                    }}
+                    className="flex items-center gap-3 w-full text-left cursor-pointer"
+                  >
                     <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
                       <Calendar size={18} />
                     </div>
                     <div className="flex flex-col min-w-0 flex-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">MODE & DATE</span>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <select
-                          value={doctorModeFilter}
-                          onChange={(e) => setDoctorModeFilter(e.target.value as any)}
-                          className="bg-transparent text-xs font-bold text-slate-800 dark:text-white outline-none cursor-pointer"
-                        >
-                          <option value="ALL" className="dark:bg-slate-900">🏥 In-Clinic / Video</option>
-                          <option value="IN_CLINIC" className="dark:bg-slate-900">🏥 In-Clinic Visit</option>
-                          <option value="VIDEO_CALL" className="dark:bg-slate-900">📱 Video Consult</option>
-                        </select>
-                        <span className="text-slate-300">•</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCalendarViewDate(new Date(sportsSlotDate || todayStr));
-                            setIsSportsDatePickerOpen(!isSportsDatePickerOpen);
-                          }}
-                          className="text-xs font-bold text-[#ff6325] hover:underline cursor-pointer"
-                        >
-                          {sportsSlotDate === todayStr ? 'Today' : sportsSlotDate}
-                        </button>
-                      </div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">APPOINTMENT DATE</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate mt-0.5">
+                        {sportsSlotDate === todayStr ? 'Today' : sportsSlotDate}
+                      </span>
                     </div>
-                  </div>
+                  </button>
 
                   {/* Clean Interactive Calendar Popover (Airbnb / Agoda Standard) */}
                   {isSportsDatePickerOpen && (
@@ -5440,6 +5583,78 @@ export default function ProviderDiscoveryPage() {
                       </span>
                     </div>
                   </button>
+
+                  {isSportsDatePickerOpen && (() => {
+                    const yr = sportsCalDate.getFullYear();
+                    const mo = sportsCalDate.getMonth();
+                    const firstDay = new Date(yr, mo, 1).getDay();
+                    const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                    const cells: (number | null)[] = [
+                      ...Array.from({ length: firstDay }, () => null),
+                      ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                    ];
+                    return (
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setIsSportsDatePickerOpen(false)} />
+                        <div className="absolute top-full left-0 mt-3 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-white/15 shadow-2xl z-50 space-y-2">
+                          <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between">
+                            <button
+                              type="button"
+                              onClick={() => setSportsCalDate(new Date(yr, mo - 1, 1))}
+                              className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                            >
+                              ‹
+                            </button>
+                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                              {sportsCalDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSportsCalDate(new Date(yr, mo + 1, 1))}
+                              className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                            >
+                              ›
+                            </button>
+                          </div>
+                          <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5">
+                            <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                              ))}
+                            </div>
+                            <div className="grid grid-cols-7 gap-y-1 text-center">
+                              {cells.map((dayNum, idx) => {
+                                if (!dayNum) return <span key={`st-empty-${idx}`} />;
+                                const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                const isPast = iso < todayStr;
+                                const isSelected = iso === sportsSlotDate;
+                                return (
+                                  <button
+                                    key={iso}
+                                    type="button"
+                                    disabled={isPast}
+                                    onClick={() => {
+                                      setSportsSlotDate(iso);
+                                      setIsSportsDatePickerOpen(false);
+                                    }}
+                                    className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                      isSelected
+                                        ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                        : isPast
+                                          ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                          : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                    }`}
+                                  >
+                                    {dayNum}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">

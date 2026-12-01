@@ -441,6 +441,9 @@ export default function VenueProfilePage() {
   const [isSaved, setIsSaved] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [isEditSearchOpen, setIsEditSearchOpen] = useState(false);
+  const [isStudioCalOpen, setIsStudioCalOpen] = useState(false);
+  const [isYogaCalOpen, setIsYogaCalOpen] = useState(false);
+  const [studioCalMonth, setStudioCalMonth] = useState<Date>(() => new Date());
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
   const [activeSubNavTab, setActiveSubNavTab] = useState<'overview' | 'facilities' | 'location' | 'policies' | 'mini-space'>('overview');
   // Mini Space (Luggage & Cloakroom Drop) booking state
@@ -1605,7 +1608,7 @@ export default function VenueProfilePage() {
                 /* ================= Dedicated Studio Date & Crew Editor ================= */
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                    <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         SHOOT / REHEARSAL DATE
                       </label>
@@ -1616,6 +1619,98 @@ export default function VenueProfilePage() {
                         onChange={(e) => setSelectedDate(e.target.value)}
                         className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
                       />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`st-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                     <div>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
@@ -1654,6 +1749,412 @@ export default function VenueProfilePage() {
                         newQuery.set('date', selectedDate || todayStr);
                         router.replace(`?${newQuery.toString()}`, { scroll: false });
                         const el = document.getElementById('studio-booking-section');
+                        el?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="px-6 py-2 bg-[#ff6325] text-white rounded-xl font-black text-xs hover:bg-[#e04e13] active:scale-95 transition-all cursor-pointer shadow-md"
+                    >
+                      Apply Search
+                    </button>
+                  </div>
+                </div>
+              ) : isWorkspace ? (
+                /* ================= Dedicated Workspace Date, Space Type & Seats Editor ================= */
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* 1. Work / Meeting Date */}
+                    <div className="relative">
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        WORK / MEETING DATE
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`ws-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                          isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                        }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 2. Space Type */}
+                    <div className="relative group/wsedtype outline-none" tabIndex={0}>
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        SPACE TYPE
+                      </label>
+                      {(() => {
+                        const curSpace = searchParams?.get('spaceType') || 'ALL';
+                        const spaceOpts = [
+                          { value: 'ALL', label: 'All Workspaces' },
+                          { value: 'HOT_DESK', label: 'Hot Desk (Day Pass)' },
+                          { value: 'DEDICATED_DESK', label: 'Dedicated Desk' },
+                          { value: 'PRIVATE_CABIN', label: 'Private Cabin' },
+                          { value: 'MEETING_ROOM', label: 'Meeting Room' },
+                          { value: 'CONFERENCE_HALL', label: 'Conference Hall' },
+                          { value: 'TRAINING_ROOM', label: 'Training Room' },
+                        ];
+                        const curLbl = spaceOpts.find((o) => o.value === curSpace)?.label || 'All Workspaces';
+                        return (
+                          <>
+                            <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                              <span className="truncate">{curLbl}</span>
+                              <ChevronDown size={13} className="text-slate-400 group-focus-within/wsedtype:rotate-180 transition-transform shrink-0" />
+                            </div>
+                            <div className="hidden group-focus-within/wsedtype:block absolute left-0 top-full mt-2 w-full min-w-[200px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                              {spaceOpts.map((opt) => {
+                                const isActive = curSpace === opt.value;
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      const newQuery = new URLSearchParams(window.location.search);
+                                      if (opt.value !== 'ALL') newQuery.set('spaceType', opt.value);
+                                      else newQuery.delete('spaceType');
+                                      router.replace(`?${newQuery.toString()}`, { scroll: false });
+                                      (document.activeElement as HTMLElement)?.blur();
+                                    }}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                      isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                  >
+                                    <span>{opt.label}</span>
+                                    {isActive && <Check size={13} />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 3. Seats Needed */}
+                    <div>
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        SEATS NEEDED
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={200}
+                        value={Number(searchParams?.get('seats') || 0) || ''}
+                        placeholder="Any (e.g. 4)"
+                        onChange={(e) => {
+                          const val = Math.max(0, Number(e.target.value) || 0);
+                          const newQuery = new URLSearchParams(window.location.search);
+                          if (val > 0) newQuery.set('seats', String(val));
+                          else newQuery.delete('seats');
+                          router.replace(`?${newQuery.toString()}`, { scroll: false });
+                        }}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditSearchOpen(false)}
+                      className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditSearchOpen(false);
+                        const newQuery = new URLSearchParams(window.location.search);
+                        newQuery.set('date', selectedDate || todayStr);
+                        router.replace(`?${newQuery.toString()}`, { scroll: false });
+                        const el = document.getElementById('workspace-booking-section');
+                        el?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="px-6 py-2 bg-[#ff6325] text-white rounded-xl font-black text-xs hover:bg-[#e04e13] active:scale-95 transition-all cursor-pointer shadow-md"
+                    >
+                      Apply Search
+                    </button>
+                  </div>
+                </div>
+              ) : isWorkspace ? (
+                /* ================= Dedicated Workspace Date, Space Type & Seats Editor ================= */
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* 1. Work / Meeting Date */}
+                    <div className="relative">
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        WORK / MEETING DATE
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`ws-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                          isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                        }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 2. Space Type */}
+                    <div className="relative group/wsedtype outline-none" tabIndex={0}>
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        SPACE TYPE
+                      </label>
+                      {(() => {
+                        const curSpace = searchParams?.get('spaceType') || 'ALL';
+                        const spaceOpts = [
+                          { value: 'ALL', label: 'All Workspaces' },
+                          { value: 'HOT_DESK', label: 'Hot Desk (Day Pass)' },
+                          { value: 'DEDICATED_DESK', label: 'Dedicated Desk' },
+                          { value: 'PRIVATE_CABIN', label: 'Private Cabin' },
+                          { value: 'MEETING_ROOM', label: 'Meeting Room' },
+                          { value: 'CONFERENCE_HALL', label: 'Conference Hall' },
+                          { value: 'TRAINING_ROOM', label: 'Training Room' },
+                        ];
+                        const curLbl = spaceOpts.find((o) => o.value === curSpace)?.label || 'All Workspaces';
+                        return (
+                          <>
+                            <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                              <span className="truncate">{curLbl}</span>
+                              <ChevronDown size={13} className="text-slate-400 group-focus-within/wsedtype:rotate-180 transition-transform shrink-0" />
+                            </div>
+                            <div className="hidden group-focus-within/wsedtype:block absolute left-0 top-full mt-2 w-full min-w-[200px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                              {spaceOpts.map((opt) => {
+                                const isActive = curSpace === opt.value;
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      const newQuery = new URLSearchParams(window.location.search);
+                                      if (opt.value !== 'ALL') newQuery.set('spaceType', opt.value);
+                                      else newQuery.delete('spaceType');
+                                      router.replace(`?${newQuery.toString()}`, { scroll: false });
+                                      (document.activeElement as HTMLElement)?.blur();
+                                    }}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                      isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                  >
+                                    <span>{opt.label}</span>
+                                    {isActive && <Check size={13} />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 3. Seats Needed */}
+                    <div>
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        SEATS NEEDED
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={200}
+                        value={Number(searchParams?.get('seats') || 0) || ''}
+                        placeholder="Any (e.g. 4)"
+                        onChange={(e) => {
+                          const val = Math.max(0, Number(e.target.value) || 0);
+                          const newQuery = new URLSearchParams(window.location.search);
+                          if (val > 0) newQuery.set('seats', String(val));
+                          else newQuery.delete('seats');
+                          router.replace(`?${newQuery.toString()}`, { scroll: false });
+                        }}
+                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditSearchOpen(false)}
+                      className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditSearchOpen(false);
+                        const newQuery = new URLSearchParams(window.location.search);
+                        newQuery.set('date', selectedDate || todayStr);
+                        router.replace(`?${newQuery.toString()}`, { scroll: false });
+                        const el = document.getElementById('workspace-booking-section');
                         el?.scrollIntoView({ behavior: 'smooth' });
                       }}
                       className="px-6 py-2 bg-[#ff6325] text-white rounded-xl font-black text-xs hover:bg-[#e04e13] active:scale-95 transition-all cursor-pointer shadow-md"
@@ -1948,20 +2449,104 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* 2. Play Date */}
-                    <div>
+                    <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         PLAY DATE
                       </label>
-                      <input
-                        type="date"
-                        value={sportsSlotDate}
-                        min={todayStr}
-                        onChange={(e) => {
-                          setSportsSlotDate(e.target.value);
-                          setSelectedDate(e.target.value);
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = sportsSlotDate ? new Date(`${sportsSlotDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
                         }}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
-                      />
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${sportsSlotDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`turf-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (sportsSlotDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSportsSlotDate(iso);
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                          isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                        }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* 3. Quick Date Shortcuts */}
@@ -2266,29 +2851,134 @@ export default function VenueProfilePage() {
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         Preferred Date
                       </label>
-                      <input
-                        type="date"
-                        min={todayStr}
-                        value={selectedDate || todayStr}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white text-xs outline-none"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`hc-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* 3. Arrival Window */}
-                    <div className="relative">
+                    <div className="relative group/hcwin outline-none" tabIndex={0}>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         Technician Arrival Window
                       </label>
-                      <select
-                        value={preferredHomeWindow}
-                        onChange={(e) => setPreferredHomeWindow(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        <option value="Morning (09:00 AM - 12:00 PM)">Morning (09:00 AM - 12:00 PM)</option>
-                        <option value="Afternoon (01:00 PM - 04:00 PM)">Afternoon (01:00 PM - 04:00 PM)</option>
-                        <option value="Evening (05:00 PM - 08:00 PM)">Evening (05:00 PM - 08:00 PM)</option>
-                      </select>
+                      <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                        <span className="truncate">{preferredHomeWindow}</span>
+                        <ChevronDown size={13} className="text-slate-400 group-focus-within/hcwin:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/hcwin:block absolute right-0 top-full mt-2 w-full min-w-[230px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          'Morning (09:00 AM - 12:00 PM)',
+                          'Afternoon (01:00 PM - 04:00 PM)',
+                          'Evening (05:00 PM - 08:00 PM)',
+                        ].map((win) => {
+                          const isActive = preferredHomeWindow === win;
+                          return (
+                            <button
+                              key={win}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setPreferredHomeWindow(win);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                            >
+                              <span className="truncate">{win}</span>
+                              {isActive && <Check size={13} className="shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
@@ -2322,69 +3012,234 @@ export default function VenueProfilePage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     {/* 1. Dining Date */}
-                    <div>
+                    <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">Dining Date</label>
-                      <input
-                        type="date"
-                        value={selectedDate || todayStr}
-                        min={todayStr}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`din-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                          isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                        }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* 2. Meal Session & Time */}
-                    <div>
-                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">Meal & Time</label>
-                      <select
-                        value={selectedDiningTime}
-                        onChange={(e) => setSelectedDiningTime(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        <optgroup label="Lunch Slots">
-                          <option value="12:30 PM">12:30 PM (Lunch)</option>
-                          <option value="01:00 PM">01:00 PM (Lunch)</option>
-                          <option value="01:30 PM">01:30 PM (Lunch)</option>
-                          <option value="02:00 PM">02:00 PM (Lunch)</option>
-                        </optgroup>
-                        <optgroup label="Dinner Slots">
-                          <option value="07:00 PM">07:00 PM (Dinner)</option>
-                          <option value="07:30 PM">07:30 PM (Dinner)</option>
-                          <option value="08:00 PM">08:00 PM (Dinner)</option>
-                          <option value="08:30 PM">08:30 PM (Dinner)</option>
-                          <option value="09:00 PM">09:00 PM (Dinner)</option>
-                        </optgroup>
-                      </select>
+                    <div className="relative group/dinmeal outline-none" tabIndex={0}>
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">Meal &amp; Time</label>
+                      <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                        <span className="truncate">
+                          {['12:30 PM', '01:00 PM', '01:30 PM', '02:00 PM'].includes(selectedDiningTime)
+                            ? `${selectedDiningTime} (Lunch)`
+                            : `${selectedDiningTime} (Dinner)`}
+                        </span>
+                        <ChevronDown size={13} className="text-slate-400 group-focus-within/dinmeal:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/dinmeal:block absolute left-0 top-full mt-2 w-full min-w-[200px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50 max-h-64 overflow-y-auto space-y-0.5">
+                        <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400">Lunch Slots</div>
+                        {['12:30 PM', '01:00 PM', '01:30 PM', '02:00 PM'].map((t) => {
+                          const isActive = selectedDiningTime === t;
+                          return (
+                            <button
+                              key={t}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setSelectedDiningTime(t);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{t} (Lunch)</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                        <div className="px-2.5 pt-2 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400 border-t border-slate-100 dark:border-white/10">Dinner Slots</div>
+                        {['07:00 PM', '07:30 PM', '08:00 PM', '08:30 PM', '09:00 PM'].map((t) => {
+                          const isActive = selectedDiningTime === t;
+                          return (
+                            <button
+                              key={t}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setSelectedDiningTime(t);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{t} (Dinner)</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* 3. Number of Guests */}
-                    <div>
+                    <div className="relative group/dinguest outline-none" tabIndex={0}>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">Guests / Party Size</label>
-                      <select
-                        value={diningGuestCount}
-                        onChange={(e) => setDiningGuestCount(Number(e.target.value))}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15].map(cnt => (
-                          <option key={cnt} value={cnt}>{cnt} Guest{cnt > 1 ? 's' : ''}</option>
-                        ))}
-                      </select>
+                      <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                        <span>{diningGuestCount} Guest{diningGuestCount > 1 ? 's' : ''}</span>
+                        <ChevronDown size={13} className="text-slate-400 group-focus-within/dinguest:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/dinguest:block absolute left-0 top-full mt-2 w-full min-w-[160px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50 max-h-60 overflow-y-auto">
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15].map((cnt) => {
+                          const isActive = diningGuestCount === cnt;
+                          return (
+                            <button
+                              key={cnt}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setDiningGuestCount(cnt);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{cnt} Guest{cnt > 1 ? 's' : ''}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* 4. Seating Zone */}
-                    <div>
+                    <div className="relative group/dinzone outline-none" tabIndex={0}>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">Seating Ambience</label>
-                      <select
-                        value={diningZoneTab}
-                        onChange={(e) => setDiningZoneTab(e.target.value as any)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        <option value="ALL">All Seating Zones</option>
-                        <option value="AC_INDOOR">🌟 AC Indoor Dining</option>
-                        <option value="ROOFTOP">🌆 Open-Air Rooftop</option>
-                        <option value="GARDEN_PATIO">🌿 Garden Patio</option>
-                        <option value="PRIVATE_DINING">👑 Private Dining Room</option>
-                      </select>
+                      {(() => {
+                        const zoneOpts = [
+                          { value: 'ALL', label: 'All Seating Zones' },
+                          { value: 'AC_INDOOR', label: '🌟 AC Indoor Dining' },
+                          { value: 'ROOFTOP', label: '🌆 Open-Air Rooftop' },
+                          { value: 'GARDEN_PATIO', label: '🌿 Garden Patio' },
+                          { value: 'PRIVATE_DINING', label: '👑 Private Dining Room' },
+                        ];
+                        const curLbl = zoneOpts.find((z) => z.value === diningZoneTab)?.label || 'All Seating Zones';
+                        return (
+                          <>
+                            <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                              <span className="truncate">{curLbl}</span>
+                              <ChevronDown size={13} className="text-slate-400 group-focus-within/dinzone:rotate-180 transition-transform shrink-0" />
+                            </div>
+                            <div className="hidden group-focus-within/dinzone:block absolute right-0 top-full mt-2 w-full min-w-[200px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                              {zoneOpts.map((opt) => {
+                                const isActive = diningZoneTab === opt.value;
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      setDiningZoneTab(opt.value as any);
+                                      (document.activeElement as HTMLElement)?.blur();
+                                    }}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                      isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                  >
+                                    <span className="truncate">{opt.label}</span>
+                                    {isActive && <Check size={13} className="shrink-0" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -2417,43 +3272,56 @@ export default function VenueProfilePage() {
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         {/* 1. Format / Plan Type */}
-                        <div className="relative">
+                        <div className="relative group/gymtype outline-none" tabIndex={0}>
                           <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                             {isYogaCategory ? 'Yoga Format' : 'Pass / Membership Type'}
                           </label>
-                          <select
-                            value={gymBookingType === 'MEMBERSHIP' ? 'MEMBERSHIP' : fitnessFormatFilter}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val === 'MEMBERSHIP') {
-                                setGymBookingType('MEMBERSHIP');
-                                setFitnessFormatFilter('ALL');
-                              } else {
-                                setGymBookingType('DAY_PASS');
-                                setFitnessFormatFilter(val as any);
-                              }
-                            }}
-                            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer focus:border-[#ff6325] transition-colors"
-                          >
-                            {isYogaCategory ? (
+                          {(() => {
+                            const curVal = gymBookingType === 'MEMBERSHIP' ? 'MEMBERSHIP' : fitnessFormatFilter;
+                            const labelMap: Record<string, string> = isYogaCategory
+                              ? { ALL: 'All Yoga Batches', YOGA_CLASS: 'Group Yoga Batch', PERSONAL_TRAINING: '1-on-1 Guru Session' }
+                              : {
+                                ALL: '1-Day Trial & Experience Pass',
+                                OPEN_GYM: 'Open Gym Floor Pass',
+                                PERSONAL_TRAINING: '1-on-1 Personal Trainer',
+                                MEMBERSHIP: 'Monthly Transformation Memberships',
+                              };
+                            return (
                               <>
-                                <option value="ALL">All Yoga Batches</option>
-                                <option value="YOGA_CLASS">Group Yoga Batch</option>
-                                <option value="PERSONAL_TRAINING">1-on-1 Guru Session</option>
+                                <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                                  <span className="truncate">{labelMap[curVal] || 'Select Pass'}</span>
+                                  <ChevronDown size={13} className="text-slate-400 group-focus-within/gymtype:rotate-180 transition-transform shrink-0" />
+                                </div>
+                                <div className="hidden group-focus-within/gymtype:block absolute left-0 top-full mt-2 w-full min-w-[260px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50 space-y-0.5">
+                                  {Object.entries(labelMap).map(([val, lbl]) => {
+                                    const isActive = curVal === val;
+                                    return (
+                                      <button
+                                        key={val}
+                                        type="button"
+                                        onMouseDown={(e) => {
+                                          e.preventDefault();
+                                          if (val === 'MEMBERSHIP') {
+                                            setGymBookingType('MEMBERSHIP');
+                                            setFitnessFormatFilter('ALL');
+                                          } else {
+                                            setGymBookingType('DAY_PASS');
+                                            setFitnessFormatFilter(val as any);
+                                          }
+                                          (document.activeElement as HTMLElement)?.blur();
+                                        }}
+                                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                          }`}
+                                      >
+                                        <span className="truncate">{lbl}</span>
+                                        {isActive && <Check size={13} className="shrink-0" />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               </>
-                            ) : (
-                              <>
-                                <optgroup label="Trials & Day Passes">
-                                  <option value="ALL">1-Day Trial & Experience Pass</option>
-                                  <option value="OPEN_GYM">Open Gym Floor Pass</option>
-                                  <option value="PERSONAL_TRAINING">1-on-1 Personal Trainer</option>
-                                </optgroup>
-                                <optgroup label="Memberships">
-                                  <option value="MEMBERSHIP">Monthly Transformation Memberships</option>
-                                </optgroup>
-                              </>
-                            )}
-                          </select>
+                            );
+                          })()}
                         </div>
 
                         {/* 2. Workout Date */}
@@ -2461,29 +3329,130 @@ export default function VenueProfilePage() {
                           <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                             {isYogaCategory ? 'Yoga Start Date' : 'Workout Start Date'}
                           </label>
-                          <input
-                            type="date"
-                            min={todayStr}
-                            value={selectedDate || todayStr}
-                            onChange={(e) => setSelectedDate(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white text-xs outline-none focus:border-[#ff6325] transition-colors cursor-pointer"
-                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                              setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                              setIsStudioCalOpen((v) => !v);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer transition-colors"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Calendar size={14} className="text-[#ff6325]" />
+                              <span>
+                                {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </span>
+                            </span>
+                            <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isStudioCalOpen && (() => {
+                            const yr = studioCalMonth.getFullYear();
+                            const mo = studioCalMonth.getMonth();
+                            const firstDay = new Date(yr, mo, 1).getDay();
+                            const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                            const cells: (number | null)[] = [
+                              ...Array.from({ length: firstDay }, () => null),
+                              ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                            ];
+                            return (
+                              <>
+                                <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                                <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                    <button
+                                      type="button"
+                                      onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                      className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                    >
+                                      ‹
+                                    </button>
+                                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                      {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                      className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                    >
+                                      ›
+                                    </button>
+                                  </div>
+                                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                    <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                      {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                        <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                      ))}
+                                    </div>
+                                    <div className="grid grid-cols-7 gap-y-1 text-center">
+                                      {cells.map((dayNum, idx) => {
+                                        if (!dayNum) return <span key={`gym-ed-empty-${idx}`} />;
+                                        const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                        const isPast = iso < todayStr;
+                                        const isSelectedDay = iso === (selectedDate || todayStr);
+                                        return (
+                                          <button
+                                            key={iso}
+                                            type="button"
+                                            disabled={isPast}
+                                            onClick={() => {
+                                              setSelectedDate(iso);
+                                              setIsStudioCalOpen(false);
+                                            }}
+                                            className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                                ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                                : isPast
+                                                  ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                                  : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                              }`}
+                                          >
+                                            {dayNum}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                </div>
+                              </>
+                            );
+                          })()}
                         </div>
 
                         {/* 3. Session Timing */}
-                        <div className="relative">
+                        <div className="relative group/gymshift outline-none" tabIndex={0}>
                           <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                             {isYogaCategory ? 'Yoga Batch Time' : 'Gym Shift / Batch'}
                           </label>
-                          <select
-                            value={selectedFitnessTimeSlot}
-                            onChange={(e) => setSelectedFitnessTimeSlot(e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer focus:border-[#ff6325] transition-colors"
-                          >
-                            {['05:30 AM', '06:45 AM', '08:00 AM', '09:30 AM', '05:00 PM', '06:15 PM', '07:30 PM', '08:45 PM'].map((s) => (
-                              <option key={s} value={s}>{s}</option>
-                            ))}
-                          </select>
+                          <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                            <span>{selectedFitnessTimeSlot}</span>
+                            <ChevronDown size={13} className="text-slate-400 group-focus-within/gymshift:rotate-180 transition-transform shrink-0" />
+                          </div>
+                          <div className="hidden group-focus-within/gymshift:block absolute right-0 top-full mt-2 w-full min-w-[160px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50 max-h-60 overflow-y-auto">
+                            {['05:30 AM', '06:45 AM', '08:00 AM', '09:30 AM', '05:00 PM', '06:15 PM', '07:30 PM', '08:45 PM'].map((s) => {
+                              const isActive = selectedFitnessTimeSlot === s;
+                              return (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    setSelectedFitnessTimeSlot(s);
+                                    (document.activeElement as HTMLElement)?.blur();
+                                  }}
+                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                  <span>{s}</span>
+                                  {isActive && <Check size={13} />}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
 
                         {/* 4. Quick Date Buttons */}
@@ -2548,48 +3517,176 @@ export default function VenueProfilePage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {/* 1. Category / Service Type (Salon vs Spa) */}
-                    <div>
+                    <div className="relative group/wellmode outline-none" tabIndex={0}>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         Service Type
                       </label>
-                      <select
-                        value={wellnessServiceMode === 'HOME_VISIT' ? 'HOME_VISIT' : 'IN_SALON'}
-                        onChange={(e) => setWellnessServiceMode(e.target.value as any)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        <option value="IN_SALON">In-Salon Visit</option>
-                        <option value="HOME_VISIT">Doorstep Home Service</option>
-                      </select>
+                      <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                        <span>{wellnessServiceMode === 'HOME_VISIT' ? 'Doorstep Home Service' : 'In-Salon Visit'}</span>
+                        <ChevronDown size={13} className="text-slate-400 group-focus-within/wellmode:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/wellmode:block absolute left-0 top-full mt-2 w-full min-w-[200px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'IN_SALON', label: 'In-Salon Visit' },
+                          { value: 'HOME_VISIT', label: 'Doorstep Home Service' },
+                        ].map((opt) => {
+                          const isActive = (wellnessServiceMode === 'HOME_VISIT' ? 'HOME_VISIT' : 'IN_SALON') === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setWellnessServiceMode(opt.value as any);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* 2. For Whom (Gender Target) */}
-                    <div>
+                    <div className="relative group/wellgen outline-none" tabIndex={0}>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         For Whom
                       </label>
-                      <select
-                        value={wellnessGenderFilter}
-                        onChange={(e) => setWellnessGenderFilter(e.target.value as any)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        <option value="ALL">All / Unisex</option>
-                        <option value="WOMEN">Women's Beauty & Spa</option>
-                        <option value="MEN">Men's Grooming</option>
-                      </select>
+                      <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                        <span>{wellnessGenderFilter === 'WOMEN' ? "Women's Beauty & Spa" : wellnessGenderFilter === 'MEN' ? "Men's Grooming" : 'All / Unisex'}</span>
+                        <ChevronDown size={13} className="text-slate-400 group-focus-within/wellgen:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/wellgen:block absolute left-0 top-full mt-2 w-full min-w-[200px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'All / Unisex' },
+                          { value: 'WOMEN', label: "Women's Beauty & Spa" },
+                          { value: 'MEN', label: "Men's Grooming" },
+                        ].map((opt) => {
+                          const isActive = wellnessGenderFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setWellnessGenderFilter(opt.value as any);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* 3. Appointment Date */}
-                    <div>
+                    <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         Appointment Date
                       </label>
-                      <input
-                        type="date"
-                        min={todayStr}
-                        value={selectedDate || todayStr}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white text-xs outline-none"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute right-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`well-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                          isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                        }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -2742,31 +3839,39 @@ export default function VenueProfilePage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {/* 1. Speciality / Service Title */}
-                    <div className="relative">
+                    <div className="relative group/docedspec outline-none" tabIndex={0}>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         {isDoctor ? 'Department / Field' : 'Specialist / Stylist'}
                       </label>
-                      <select
-                        value={isDoctor ? selectedPractitioner : selectedWellnessStylist}
-                        onChange={(e) => {
-                          if (isDoctor) setSelectedPractitioner(e.target.value);
-                          else setSelectedWellnessStylist(e.target.value);
-                        }}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        {isDoctor ? (
-                          <>
-                            <option value="Dr. Rajesh Kumar (Senior Consultant)">Dr. Rajesh Kumar (Senior Consultant)</option>
-                            <option value="Dr. Priya Sundaram (Associate Specialist)">Dr. Priya Sundaram (Associate Specialist)</option>
-                          </>
-                        ) : (
-                          <>
-                            <option value="Arun Varma (Creative Hair Director)">Arun Varma (Creative Hair Director)</option>
-                            <option value="Priya Sundaram (Senior Aesthetician)">Priya Sundaram (Senior Aesthetician)</option>
-                            <option value="Marcus D'Souza (Lead Spa Therapist)">Marcus D'Souza (Lead Spa Therapist)</option>
-                          </>
-                        )}
-                      </select>
+                      <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                        <span className="truncate">{isDoctor ? selectedPractitioner : selectedWellnessStylist}</span>
+                        <ChevronDown size={13} className="text-slate-400 group-focus-within/docedspec:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/docedspec:block absolute left-0 top-full mt-2 w-full min-w-[240px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {(isDoctor
+                          ? ['Dr. Rajesh Kumar (Senior Consultant)', 'Dr. Priya Sundaram (Associate Specialist)']
+                          : ['Arun Varma (Creative Hair Director)', 'Priya Sundaram (Senior Aesthetician)', "Marcus D'Souza (Lead Spa Therapist)"]
+                        ).map((opt) => {
+                          const isActive = (isDoctor ? selectedPractitioner : selectedWellnessStylist) === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                if (isDoctor) setSelectedPractitioner(opt);
+                                else setSelectedWellnessStylist(opt);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                            >
+                              <span className="truncate">{opt}</span>
+                              {isActive && <Check size={13} className="shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* 2. Appointment Date */}
@@ -2774,29 +3879,130 @@ export default function VenueProfilePage() {
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         Appointment Date
                       </label>
-                      <input
-                        type="date"
-                        min={todayStr}
-                        value={selectedDate || todayStr}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white text-xs outline-none"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ‹
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  ›
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((dayNum, idx) => {
+                                    if (!dayNum) return <span key={`doc-ed-empty-${idx}`} />;
+                                    const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                    const isPast = iso < todayStr;
+                                    const isSelectedDay = iso === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={iso}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(iso);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
+                                      >
+                                        {dayNum}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* 3. Slot / Time */}
-                    <div className="relative">
+                    <div className="relative group/docedslot outline-none" tabIndex={0}>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         Preferred Time Slot
                       </label>
-                      <select
-                        value={selectedApptSlot || '10:00 AM'}
-                        onChange={(e) => setSelectedApptSlot(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
-                      >
-                        {['10:00 AM', '11:30 AM', '02:00 PM', '04:30 PM', '06:00 PM'].map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
+                      <div className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer">
+                        <span>{selectedApptSlot || '10:00 AM'}</span>
+                        <ChevronDown size={13} className="text-slate-400 group-focus-within/docedslot:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/docedslot:block absolute right-0 top-full mt-2 w-full min-w-[180px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {['10:00 AM', '11:30 AM', '02:00 PM', '04:30 PM', '06:00 PM'].map((s) => {
+                          const isActive = (selectedApptSlot || '10:00 AM') === s;
+                          return (
+                            <button
+                              key={s}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setSelectedApptSlot(s);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                            >
+                              <span>{s}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
 
@@ -6052,15 +7258,98 @@ export default function VenueProfilePage() {
                             Select Practice Date &amp; Live Timetable
                           </h3>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 relative">
                           <span className="text-[11px] font-semibold text-slate-500">Date:</span>
-                          <input
-                            type="date"
-                            min={todayStr}
-                            value={selectedDate || todayStr}
-                            onChange={(e) => setSelectedDate(e.target.value)}
-                            className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
-                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                              setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                              setIsYogaCalOpen((v) => !v);
+                            }}
+                            className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/15 hover:border-[#ff6325] rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                          >
+                            <Calendar size={13} className="text-[#ff6325]" />
+                            <span>
+                              {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </span>
+                            <ChevronDown size={12} className={`text-slate-400 transition-transform ${isYogaCalOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isYogaCalOpen && (() => {
+                            const yr = studioCalMonth.getFullYear();
+                            const mo = studioCalMonth.getMonth();
+                            const firstDay = new Date(yr, mo, 1).getDay();
+                            const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                            const cells: (number | null)[] = [
+                              ...Array.from({ length: firstDay }, () => null),
+                              ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                            ];
+                            return (
+                              <>
+                                <div className="fixed inset-0 z-40" onClick={() => setIsYogaCalOpen(false)} />
+                                <div className="absolute right-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                    <button
+                                      type="button"
+                                      onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                      className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                    >
+                                      ‹
+                                    </button>
+                                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                      {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                      className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                    >
+                                      ›
+                                    </button>
+                                  </div>
+                                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                    <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                      {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                        <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                      ))}
+                                    </div>
+                                    <div className="grid grid-cols-7 gap-y-1 text-center">
+                                      {cells.map((dayNum, idx) => {
+                                        if (!dayNum) return <span key={`yoga-empty-${idx}`} />;
+                                        const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                        const isPast = iso < todayStr;
+                                        const isSelectedDay = iso === (selectedDate || todayStr);
+                                        return (
+                                          <button
+                                            key={iso}
+                                            type="button"
+                                            disabled={isPast}
+                                            onClick={() => {
+                                              setSelectedDate(iso);
+                                              setIsYogaCalOpen(false);
+                                            }}
+                                            className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                                ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                                : isPast
+                                                  ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                                  : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                              }`}
+                                          >
+                                            {dayNum}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                </div>
+                              </>
+                            );
+                          })()}
                         </div>
                       </div>
 
@@ -8120,6 +9409,7 @@ export default function VenueProfilePage() {
                       </p>
 
                       <div className="flex items-center gap-2 pt-1">
+                        ... [truncated for diff preview]
                         <span className="text-[11px] font-bold text-slate-400">At Theatre:</span>
                         <span className="text-xs font-black text-[#ff6325]">{venueName}</span>
                         <span className="text-slate-400 text-xs">•</span>

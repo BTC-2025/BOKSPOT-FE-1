@@ -573,6 +573,8 @@ export function WorkspaceBookingFlow({
       time: (isSeatPass || isLongTermRoomLease) ? (modeLabel || '09:00 AM – 08:00 PM') : `${selectedStartTime} (${modeLabel})`,
     });
 
+    const setNotes = useBookingFlowStore.getState().setNotes;
+    if (companyNotes.trim()) setNotes(companyNotes.trim());
     setIsDetailsModalOpen(false);
     router.push('/booking/checkout');
   };
