@@ -444,7 +444,7 @@ export function getHrefForCategoryItem(groupTitle: string, item: string): string
   
   // Travel & Transport
   if (itemLower.includes('flight')) slug = 'flights';
-  else if (itemLower.includes('train')) slug = 'trains';
+  else if (/\b(train|trains)\b/i.test(itemLower)) slug = 'trains';
   else if (itemLower.includes('bus')) slug = 'buses';
   else if (itemLower.includes('ferry') || itemLower.includes('boat')) slug = 'ferry';
   else if (itemLower.includes('shuttle') || itemLower.includes('van')) slug = 'shuttle';

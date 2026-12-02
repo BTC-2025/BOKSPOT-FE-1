@@ -1700,22 +1700,36 @@ export function WorkspaceBookingFlow({
                   ) : (
                     <div className="space-y-3 pt-2 border-t border-slate-200/60 dark:border-white/10">
                       {layoutOptions.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {layoutOptions.map((lay) => (
-                            <button
-                              key={lay}
-                              type="button"
-                              onClick={() => setSelectedLayout(lay)}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
-                                selectedLayout === lay ? 'bg-[#033266] text-white border-[#033266]' : 'bg-white dark:bg-slate-800 text-slate-600 border-slate-200 dark:border-white/10'
-                              }`}
-                            >
-                              {lay}
-                            </button>
-                          ))}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Seating Layout
+                            </span>
+                            <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                              • Choose room arrangement
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {layoutOptions.map((lay) => (
+                              <button
+                                key={lay}
+                                type="button"
+                                onClick={() => setSelectedLayout(lay)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                                  selectedLayout === lay ? 'bg-[#033266] text-white border-[#033266]' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#033266]/40'
+                                }`}
+                              >
+                                {lay}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       )}
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="space-y-1.5">
+                        <span className="block text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Start Time Window
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
                         {(['MORNING', 'AFTERNOON', 'EVENING'] as const).map((sh) => (
                           <button
                             key={sh}
@@ -1728,6 +1742,7 @@ export function WorkspaceBookingFlow({
                             {sh === 'MORNING' ? 'Morning' : sh === 'AFTERNOON' ? 'Afternoon' : 'Evening'}
                           </button>
                         ))}
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {dynamicSlots.filter((s) => s.shift === selectedShift).map(({ time }) => {

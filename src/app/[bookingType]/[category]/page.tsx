@@ -5577,7 +5577,9 @@ export default function ProviderDiscoveryPage() {
                       <Calendar size={18} />
                     </div>
                     <div className="flex flex-col min-w-0 flex-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">SHOOT / REHEARSAL DATE</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        {category.includes('podcast') ? 'RECORDING DATE' : 'SHOOT / REHEARSAL DATE'}
+                      </span>
                       <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
                         {sportsSlotDate === todayStr ? 'Today' : sportsSlotDate}
                       </span>
@@ -5663,19 +5665,30 @@ export default function ProviderDiscoveryPage() {
                       <Sparkles size={18} />
                     </div>
                     <div className="flex flex-col min-w-0 flex-1 relative group/sttype outline-none" tabIndex={0}>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">STUDIO TYPE</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        {category.includes('podcast') ? 'RECORDING ROOM' : 'STUDIO TYPE'}
+                      </span>
                       <div className="flex items-center justify-between gap-2 cursor-pointer">
                         <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                          {studioTypeFilter === 'PHOTOGRAPHY' ? '📸 Photography Floor' : studioTypeFilter === 'DANCE' ? '💃 Dance Floor' : 'All Studio Floors'}
+                          {category.includes('podcast')
+                            ? (studioTypeFilter === 'PHOTOGRAPHY' ? '🎙️ Audio Booth' : studioTypeFilter === 'DANCE' ? '🎬 Video Podcast Room' : 'All Recording Rooms')
+                            : (studioTypeFilter === 'PHOTOGRAPHY' ? '📸 Photography Floor' : studioTypeFilter === 'DANCE' ? '💃 Dance Floor' : 'All Studio Floors')}
                         </span>
                         <ChevronDown size={14} className="text-slate-400 group-focus-within/sttype:rotate-180 transition-transform shrink-0" />
                       </div>
                       <div className="hidden group-focus-within/sttype:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
-                        {[
-                          { value: 'ALL', label: 'All Studio Floors' },
-                          { value: 'PHOTOGRAPHY', label: '📸 Photography Floor' },
-                          { value: 'DANCE', label: '💃 Dance / Rehearsal Floor' },
-                        ].map((opt) => {
+                        {(category.includes('podcast')
+                          ? [
+                              { value: 'ALL', label: 'All Recording Rooms' },
+                              { value: 'PHOTOGRAPHY', label: '🎙️ Audio Podcast Booth' },
+                              { value: 'DANCE', label: '🎬 Video Podcast Studio' },
+                            ]
+                          : [
+                              { value: 'ALL', label: 'All Studio Floors' },
+                              { value: 'PHOTOGRAPHY', label: '📸 Photography Floor' },
+                              { value: 'DANCE', label: '💃 Dance / Rehearsal Floor' },
+                            ]
+                        ).map((opt) => {
                           const isActive = studioTypeFilter === opt.value;
                           return (
                             <button
@@ -5707,14 +5720,16 @@ export default function ProviderDiscoveryPage() {
                       <Users size={18} />
                     </div>
                     <div className="flex flex-col min-w-0 flex-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CREW SIZE</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        {category.includes('podcast') ? 'SPEAKERS / GUESTS' : 'CREW SIZE'}
+                      </span>
                       <input
                         type="number"
                         min={0}
                         max={200}
                         value={studioCrewFilter || ''}
                         onChange={(e) => setStudioCrewFilter(Math.max(0, Number(e.target.value) || 0))}
-                        placeholder="Any (e.g. 10)"
+                        placeholder={category.includes('podcast') ? 'Any (e.g. 4)' : 'Any (e.g. 10)'}
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                     </div>
@@ -7694,9 +7709,13 @@ export default function ProviderDiscoveryPage() {
                                 <img
                                   src={
                                     group.listings?.[0]?.imageUrl ||
+                                    group.listings?.[0]?.coverImage ||
+                                    group.listings?.[0]?.image ||
                                     group.listings?.[0]?.metadata?.gallery?.[0] ||
                                     group.listings?.[0]?.images?.[0] ||
                                     s?.metadata?.listings?.[0]?.imageUrl ||
+                                    s?.metadata?.listings?.[0]?.coverImage ||
+                                    s?.metadata?.listings?.[0]?.image ||
                                     s?.metadata?.listings?.[0]?.metadata?.gallery?.[0] ||
                                     s?.metadata?.mainImageUrl ||
                                     s?.images?.[0] ||
@@ -7704,14 +7723,18 @@ export default function ProviderDiscoveryPage() {
                                     group.groupImageUrl ||
                                     (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
                                       ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
-                                      : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))
+                                      : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
+                                        ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
+                                        : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))
                                   }
                                   alt={s?.metadata?.facilityName || s?.metadata?.branchName || m.name}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                                   onError={(e) => {
                                     e.currentTarget.src = (category.includes('turf') || category.includes('football'))
                                       ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
-                                      : 'https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80';
+                                      : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
+                                        ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
+                                        : 'https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80';
                                   }}
                                 />
 

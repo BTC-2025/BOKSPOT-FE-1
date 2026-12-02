@@ -556,7 +556,7 @@ export function StudioBookingFlow({
       {/* Studio Floors */}
       <div className="space-y-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-          Choose Studio Floor
+          {(category || '').toLowerCase().includes('podcast') ? 'Choose Soundproof Recording Room' : 'Choose Studio Floor'}
         </span>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -564,8 +564,10 @@ export function StudioBookingFlow({
             const isSelected = fl.id === activeFloor?.id;
             const m = fl.metadata || {};
             const sType = m.studioType || 'PHOTOGRAPHY';
-            const typeLabel =
-              sType === 'DANCE' ? 'Dance / Rehearsal Floor' : sType === 'MULTIPURPOSE' ? 'Multipurpose Floor' : 'Photography Floor';
+            const isPod = (category || '').toLowerCase().includes('podcast');
+            const typeLabel = isPod
+              ? (sType === 'DANCE' ? 'Video Podcast Suite' : 'Soundproof Audio Room')
+              : (sType === 'DANCE' ? 'Dance / Rehearsal Floor' : sType === 'MULTIPURPOSE' ? 'Multipurpose Floor' : 'Photography Floor');
             const floorMaxCap = Number(m.maxCapacity || 12);
             const exceedsCrew = crewParam > 0 && crewParam > floorMaxCap;
 
