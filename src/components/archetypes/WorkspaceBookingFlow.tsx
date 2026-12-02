@@ -329,9 +329,11 @@ export function WorkspaceBookingFlow({
   const remainingSeats = isLongTermRoomLease ? (isCabinBookedOnDate ? 0 : maxCapacity) : Math.max(0, maxCapacity - bookedSeatsForUnitDate);
 
   const schedule = useMemo(() => {
+    const unitSched = unitMeta.salonSchedule || activeUnit?.rawConfig?.metadata?.salonSchedule;
+    if (unitSched) return unitSched;
     const found = liveServices.find((s) => s.metadata?.salonSchedule || s.rawConfig?.metadata?.salonSchedule);
-    return found?.metadata?.salonSchedule || found?.rawConfig?.metadata?.salonSchedule || unitMeta.salonSchedule || null;
-  }, [liveServices, unitMeta.salonSchedule]);
+    return found?.metadata?.salonSchedule || found?.rawConfig?.metadata?.salonSchedule || null;
+  }, [liveServices, unitMeta.salonSchedule, activeUnit]);
 
   const dynamicSlots = useMemo(() => {
     if (!schedule) return DEFAULT_SLOTS;

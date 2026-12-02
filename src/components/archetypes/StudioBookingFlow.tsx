@@ -299,14 +299,12 @@ export function StudioBookingFlow({
   const totalPrice = Math.round(basePackagePrice + cleaningFee + addonsTotal);
 
   const schedule = useMemo(() => {
+    const floorSched = activeFloor?.metadata?.salonSchedule || activeFloor?.rawConfig?.metadata?.salonSchedule;
+    if (floorSched) return floorSched;
     const found = liveServices.find(
       (s) => s.metadata?.salonSchedule || s.rawConfig?.metadata?.salonSchedule
     );
-    const raw =
-      found?.metadata?.salonSchedule ||
-      found?.rawConfig?.metadata?.salonSchedule ||
-      activeFloor?.metadata?.salonSchedule;
-    return raw || null;
+    return found?.metadata?.salonSchedule || found?.rawConfig?.metadata?.salonSchedule || null;
   }, [liveServices, activeFloor]);
 
   const dynamicSlots = useMemo(() => {
