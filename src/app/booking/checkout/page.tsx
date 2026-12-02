@@ -1182,9 +1182,12 @@ export default function CheckoutPage() {
                       <input
                         required
                         type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={12}
                         value={phone}
-                        onChange={e => setPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
+                        onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                        placeholder="e.g. 9876543210"
                         className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#033266] focus:bg-white focus:ring-2 focus:ring-[#033266]/15 transition-all"
                       />
                     </div>
