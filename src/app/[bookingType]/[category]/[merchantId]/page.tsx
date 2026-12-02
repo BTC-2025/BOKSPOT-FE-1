@@ -56,8 +56,9 @@ export default function VenueProfilePage() {
   const searchParams = useSearchParams();
   const isEntertainment = (bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'exhibitions', 'workshops'].includes((category || '').toLowerCase());
   const isPgStay = !isEntertainment && (category === 'pg-hostels' || category === 'hostels' || (bookingType === 'stay-accommodation' && (rawCategory?.includes('pg') || rawCategory?.includes('hostel'))));
-  const isStudio = category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || category === 'podcast' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording');
-  const isWorkspace = !isStudio && (['coworking', 'meeting-room', 'conference', 'training'].some((k) => cleanCat.includes(k)));
+  const isPodcast = category === 'podcast' || category === 'podcast-studio' || cleanCat.includes('podcast');
+  const isStudio = !isPodcast && (category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording'));
+  const isWorkspace = isPodcast || (!isStudio && (['coworking', 'meeting-room', 'conference', 'training'].some((k) => cleanCat.includes(k))));
   const isFacility = !isEntertainment && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || category === 'gaming' || bookingType === 'sports-turf');
   const isDoctor = category === 'doctor' || category === 'clinic' || cleanCat.includes('doctor') || cleanCat.includes('clinic');
   const isWellness = category === 'salons' || category === 'spa' || category === 'wellness' || (cleanCat.includes('salon') || cleanCat.includes('spa'));
@@ -1591,7 +1592,7 @@ export default function VenueProfilePage() {
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>

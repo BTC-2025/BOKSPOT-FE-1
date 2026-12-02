@@ -112,6 +112,8 @@ export function WorkspaceBookingFlow({
 }: WorkspaceBookingFlowProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const catLower = (category || '').toLowerCase();
+  const isPodcast = catLower.includes('podcast') || catLower.includes('recording');
   const seatsParam = Number(searchParams?.get('seats') || searchParams?.get('crew') || 0);
   const dateParam = searchParams?.get('date') || '';
   const spaceTypeParam = searchParams?.get('spaceType') || '';
@@ -149,6 +151,7 @@ export function WorkspaceBookingFlow({
 
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState<boolean>(false);
   const [bookingModalStep, setBookingModalStep] = useState<'CONFIGURE' | 'ADDONS'>('CONFIGURE');
+  const [showParticipantsPicker, setShowParticipantsPicker] = useState<boolean>(false);
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
   const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
     const base = dateParam ? new Date(`${dateParam}T00:00:00`) : new Date();
@@ -180,8 +183,11 @@ export function WorkspaceBookingFlow({
 
   useEffect(() => {
     if (seatsParam > 0) {
-      setSeatsCount(seatsParam);
-      if (activeUnit && seatsParam > Number(activeUnit?.metadata?.maxCapacity || 25)) {
+      const includedCrew = Number(activeUnit?.metadata?.baseIncludedCrew || 0);
+      const unitCap = Math.max(1, Number(activeUnit?.metadata?.maxCapacity || 25));
+      const targetSeats = includedCrew > 0 ? Math.min(unitCap, Math.max(seatsParam, includedCrew)) : seatsParam;
+      setSeatsCount(targetSeats);
+      if (activeUnit && seatsParam > unitCap) {
         setSelectedUnitId('');
       }
     }
@@ -226,14 +232,16 @@ export function WorkspaceBookingFlow({
 
   const unitMeta = activeUnit?.metadata || {};
   const workspaceType = unitMeta.workspaceType || 'HOT_DESK';
-  const isCabinLease = unitMeta.workspaceMode === 'CABIN_LEASE';
+  const isActivePodcast = isPodcast || ['AUDIO_PODCAST', 'VIDEO_PODCAST', 'RECORDING_BOOTH', 'MIXING_SUITE'].includes(unitMeta.studioType);
+  const isCabinLease = !isActivePodcast && unitMeta.workspaceMode === 'CABIN_LEASE';
   const isSeatPass =
+    !isActivePodcast &&
     !isCabinLease &&
     (unitMeta.workspaceMode === 'SEAT_PASS' ||
       (!unitMeta.workspaceMode && (workspaceType === 'HOT_DESK' || workspaceType === 'DEDICATED_DESK')));
 
   const minHours = Number(unitMeta.minHours || 1);
-  const maxCapacity = Number(unitMeta.maxCapacity || (isSeatPass ? 25 : isCabinLease ? 6 : 10));
+  const maxCapacity = Number(unitMeta.maxCapacity || (isSeatPass ? 25 : (isCabinLease || isActivePodcast) ? 6 : 10));
   const resolvePkgOffer = (stdRaw: any, offerRaw: any, origRaw: any) => {
     const std = Number(stdRaw || 0);
     const off = Number(offerRaw || 0);
@@ -244,8 +252,8 @@ export function WorkspaceBookingFlow({
   };
   const rawBasePrice = Number(activeUnit?.price || (isSeatPass ? 599 : isCabinLease ? 2999 : 800));
   const rawHourlyRate = unitMeta.hourlyRate !== undefined ? Number(unitMeta.hourlyRate) : (isCabinLease ? 0 : rawBasePrice);
-  const basePkg = resolvePkgOffer(rawBasePrice, unitMeta.dayOfferRate, unitMeta.originalPrice || activeUnit?.originalPrice);
-  const hourlyPkg = resolvePkgOffer(rawHourlyRate, unitMeta.dayOfferRate, unitMeta.originalPrice || activeUnit?.originalPrice);
+  const basePkg = resolvePkgOffer(rawBasePrice, unitMeta.hourlyOfferRate ?? unitMeta.dayOfferRate, unitMeta.originalPrice || activeUnit?.originalPrice);
+  const hourlyPkg = resolvePkgOffer(rawHourlyRate, unitMeta.hourlyOfferRate ?? unitMeta.dayOfferRate, unitMeta.originalPrice || activeUnit?.originalPrice);
   const basePrice = basePkg.price;
   const hourlyRate = hourlyPkg.price;
   const halfDayPkg = resolvePkgOffer(unitMeta.halfDayRate, unitMeta.halfDayOfferRate, unitMeta.halfDayOriginalRate);
@@ -256,6 +264,16 @@ export function WorkspaceBookingFlow({
   const fullDayRate = fullDayPkg.price;
   const weeklyRate = weeklyPkg.price;
   const monthlyRate = monthlyPkg.price;
+  const cleaningFee = Number(unitMeta.cleaningFee || 0);
+  const baseIncludedCrew = unitMeta.baseIncludedCrew !== undefined && unitMeta.baseIncludedCrew !== ''
+    ? Number(unitMeta.baseIncludedCrew || 0)
+    : (isActivePodcast ? Math.min(maxCapacity, 4) : 0);
+  const extraCrewFeePerHr = Number(unitMeta.extraCrewFeePerHr || 0);
+  const effectiveHoursForGuestFee = roomPackage === 'FULL_DAY' ? 8 : roomPackage === 'HALF_DAY' ? 4 : hours;
+  const extraGuestFee =
+    !isSeatPass && baseIncludedCrew > 0 && extraCrewFeePerHr > 0 && seatsCount > baseIncludedCrew
+      ? Math.round((seatsCount - baseIncludedCrew) * extraCrewFeePerHr * effectiveHoursForGuestFee)
+      : 0;
   const isLongTermRoomLease = !isSeatPass && (isCabinLease || roomPackage === 'WEEKLY' || roomPackage === 'MONTHLY');
   const layoutOptions = useMemo(() => {
     const raw = String(unitMeta.layouts || '').trim();
@@ -282,6 +300,13 @@ export function WorkspaceBookingFlow({
                   : 'MONTHLY';
       setRoomPackage(defaultPkg);
       setHours(Math.max(1, Number(uMeta.minHours || 1)));
+      const includedCrew = Number(uMeta.baseIncludedCrew || 0);
+      const unitCap = Math.max(1, Number(uMeta.maxCapacity || 25));
+      if (seatsParam > 0) {
+        setSeatsCount(includedCrew > 0 ? Math.min(unitCap, Math.max(seatsParam, includedCrew)) : seatsParam);
+      } else {
+        setSeatsCount(includedCrew > 0 ? Math.min(unitCap, includedCrew) : 1);
+      }
       setSelectedLayout(layoutOptions[0] || '');
       setSelectedAddons([]);
     }
@@ -377,7 +402,8 @@ export function WorkspaceBookingFlow({
 
     if (activeUnit && !isSeatPass) {
       const uTitleLower = (activeUnit.title || activeUnit.name || '').toLowerCase().trim();
-      const hasBooking = merchantBookings.some((b) => {
+      const slotRoomCapacity = Math.max(1, Number(schedule?.capacity || 1));
+      const overlappingCount = merchantBookings.filter((b) => {
         let meta = b.metadata;
         if (typeof meta === 'string') {
           try { meta = JSON.parse(meta); } catch { meta = {}; }
@@ -395,8 +421,8 @@ export function WorkspaceBookingFlow({
         const bStart = toMinutes(rawTime);
         const bEnd = bStart + (Number(ws?.hours) || 1) * 60;
         return sStart < bEnd && bStart < sEnd;
-      });
-      if (hasBooking) return 'Booked';
+      }).length;
+      if (overlappingCount >= slotRoomCapacity) return 'Booked';
     }
     return null;
   };
@@ -473,8 +499,8 @@ export function WorkspaceBookingFlow({
     } else {
       base = Math.round((hourlyRate || basePrice) * hours);
     }
-    return base + addonsTotal;
-  }, [isSeatPass, isCabinLease, passPlan, weeklyRate, monthlyRate, basePrice, hourlyRate, seatsCount, roomPackage, halfDayRate, fullDayRate, hours, addonsTotal]);
+    return base + cleaningFee + extraGuestFee + addonsTotal;
+  }, [isSeatPass, isCabinLease, passPlan, weeklyRate, monthlyRate, basePrice, hourlyRate, seatsCount, roomPackage, halfDayRate, fullDayRate, hours, cleaningFee, extraGuestFee, addonsTotal]);
 
   const validateStepOne = (): boolean => {
     if (!contactPhone.trim()) {
@@ -553,6 +579,8 @@ export function WorkspaceBookingFlow({
           startTime: (isSeatPass || isLongTermRoomLease) ? '09:00 AM' : selectedStartTime,
           hours: (isSeatPass || isLongTermRoomLease) ? 10 : hours,
           seatsCount,
+          extraGuestFee: extraGuestFee > 0 ? extraGuestFee : undefined,
+          cleaningFee: cleaningFee > 0 ? cleaningFee : undefined,
           selectedLayout: selectedLayout || undefined,
           addons: finalAddons.length > 0 ? finalAddons : undefined,
           unitRate: basePrice,
@@ -601,8 +629,9 @@ export function WorkspaceBookingFlow({
     );
   }
 
-  const catLower = (category || '').toLowerCase();
-  const headerTitle = catLower.includes('conference')
+  const headerTitle = isPodcast
+    ? 'Soundproof Podcast & Recording Suites'
+    : catLower.includes('conference')
     ? 'Conference & Townhall Spaces'
     : catLower.includes('training')
       ? 'Training Rooms & Classrooms'
@@ -621,12 +650,14 @@ export function WorkspaceBookingFlow({
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">{headerTitle}</h2>
             <p className="text-xs text-slate-500">
-              Instant QR reception pass • High-speed Wi-Fi &amp; verified workspace amenities.
+              {isPodcast
+                ? 'Acoustically treated recording rooms • Broadcast mics, 4K cameras & instant slot lock.'
+                : 'Instant QR reception pass • High-speed Wi-Fi & verified workspace amenities.'}
             </p>
           </div>
         </div>
         <span className="px-3 py-1 rounded-full bg-[#0A3161]/10 text-[#0A3161] dark:text-sky-400 text-[11px] font-semibold">
-          Instant Desk &amp; Room Lock
+          {isPodcast ? 'Instant Studio Slot Lock' : 'Instant Desk & Room Lock'}
         </span>
       </div>
 
@@ -635,14 +666,16 @@ export function WorkspaceBookingFlow({
         <div className="flex items-center justify-between gap-2">
           <div>
             <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white block">
-              Select Your Space or Room
+              {isPodcast ? 'Select Your Recording Room' : 'Select Your Space or Room'}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Choose a desk pass, private cabin, or meeting room and proceed to booking.
+              {isPodcast
+                ? 'Choose a soundproof audio booth or 4K video podcast suite and proceed to booking.'
+                : 'Choose a desk pass, private cabin, or meeting room and proceed to booking.'}
             </span>
           </div>
           <span className="px-3 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-white/10">
-            {resolvedUnits.length} {resolvedUnits.length === 1 ? 'Space' : 'Spaces'} Available
+            {resolvedUnits.length} {resolvedUnits.length === 1 ? (isPodcast ? 'Room' : 'Space') : (isPodcast ? 'Rooms' : 'Spaces')} Available
           </span>
         </div>
 
@@ -650,8 +683,9 @@ export function WorkspaceBookingFlow({
           {resolvedUnits.map((u) => {
             const m = u.metadata || {};
             const wType = m.workspaceType || 'HOT_DESK';
-            const uIsSeat = m.workspaceMode === 'SEAT_PASS' || (!m.workspaceMode && (wType === 'HOT_DESK' || wType === 'DEDICATED_DESK'));
-            const cap = Number(m.maxCapacity || (uIsSeat ? 25 : 10));
+            const uIsPodcast = isPodcast || ['AUDIO_PODCAST', 'VIDEO_PODCAST', 'RECORDING_BOOTH', 'MIXING_SUITE'].includes(m.studioType);
+            const uIsSeat = !uIsPodcast && (m.workspaceMode === 'SEAT_PASS' || (!m.workspaceMode && (wType === 'HOT_DESK' || wType === 'DEDICATED_DESK')));
+            const cap = Number(m.maxCapacity || (uIsSeat ? 25 : uIsPodcast ? 6 : 10));
             const exceedsCap = seatsParam > 0 && seatsParam > cap;
             const isSelected = u.id === activeUnit?.id;
             const galleryList: string[] = Array.isArray(m.gallery) && m.gallery.length > 0
@@ -659,12 +693,22 @@ export function WorkspaceBookingFlow({
               : Array.isArray(u.images) && u.images.length > 0
                 ? u.images
                 : (u.imageUrl ? [u.imageUrl] : []);
-            const defaultImg = uIsSeat
+            const defaultImg = uIsPodcast
+              ? 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop&q=80'
+              : uIsSeat
               ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop&q=80'
               : 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=800&auto=format&fit=crop&q=80';
             const primaryImg = galleryList[0] || defaultImg;
             const thumbList = galleryList.length > 1 ? galleryList.slice(0, 5) : [primaryImg];
-            const typeLabel = WORKSPACE_TYPE_LABELS[wType] || (wType && wType !== 'CUSTOM' ? wType : m.customWorkspaceType) || 'Workspace';
+            const podTypeLabels: Record<string, string> = {
+              AUDIO_PODCAST: 'Audio Podcast Room',
+              VIDEO_PODCAST: 'Video Podcast Suite',
+              RECORDING_BOOTH: 'Recording Booth',
+              MIXING_SUITE: 'Mixing Suite',
+            };
+            const typeLabel = uIsPodcast
+              ? (podTypeLabels[m.studioType] || (m.studioType === 'CUSTOM' ? m.customStudioType : '') || 'Podcast Suite')
+              : (WORKSPACE_TYPE_LABELS[wType] || (wType && wType !== 'CUSTOM' ? wType : m.customWorkspaceType) || 'Workspace');
             const priceUnitLabel = uIsSeat
               ? '/ seat / day'
               : (m.hourlyRate === 0 || (m.hourlyRate === undefined && Number(m.fullDayRate || 0) > 0 && Number(u.price) === Number(m.fullDayRate)))
@@ -687,7 +731,7 @@ export function WorkspaceBookingFlow({
               .filter(Boolean)
               .slice(0, 3);
             const rawCardPrice = Number(u.price || 599);
-            const dayOfferVal = Number(m.dayOfferRate || 0);
+            const dayOfferVal = Number(m.hourlyOfferRate || m.dayOfferRate || 0);
             const rawOrigVal = Number(m.originalPrice || u.originalPrice || 0);
             const curPrice = dayOfferVal > 0 && dayOfferVal < rawCardPrice ? dayOfferVal : rawCardPrice;
             const origPrice = dayOfferVal > 0 && dayOfferVal < rawCardPrice ? rawCardPrice : (rawOrigVal > rawCardPrice ? rawOrigVal : 0);
@@ -743,7 +787,7 @@ export function WorkspaceBookingFlow({
                         exceedsCap ? 'bg-rose-600/90' : 'bg-[#033266]/90 dark:bg-[#ff6325]/90'
                       }`}>
                         <Users size={11} />
-                        <span>{exceedsCap ? `Max ${cap} (Need ${seatsParam})` : uIsSeat ? `${cap} Seats Available` : `Up to ${cap} Seats`}</span>
+                        <span>{exceedsCap ? `Max ${cap} (Need ${seatsParam})` : uIsSeat ? `${cap} Seats Available` : uIsPodcast ? `Up to ${cap} Guests` : `Up to ${cap} Seats`}</span>
                       </div>
                       <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-xs text-[10px] text-white font-semibold flex items-center gap-1.5">
                         <span>📷 {galleryList.length > 0 ? `See Photos (${galleryList.length})` : 'Verified Space'}</span>
@@ -811,7 +855,7 @@ export function WorkspaceBookingFlow({
                       <div className="space-y-2">
                         <div className="flex items-center gap-1.5">
                           <Users size={13} className="text-[#033266] dark:text-[#ff6325] shrink-0" />
-                          <span>{uIsSeat ? `${cap} Seats / Day` : `Max ${cap} Seats`}</span>
+                          <span>{uIsSeat ? `${cap} Seats / Day` : uIsPodcast ? `Max ${cap} Guests` : `Max ${cap} Seats`}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <Building2 size={13} className="text-[#033266] dark:text-[#ff6325] shrink-0" />
@@ -823,7 +867,11 @@ export function WorkspaceBookingFlow({
                         </div>
                         <div className="flex items-center gap-1.5">
                           <Wifi size={13} className="text-[#033266] dark:text-[#ff6325] shrink-0" />
-                          <span className="truncate">{uIsSeat ? 'Day / Wk / Mo Pass' : 'Hr / Day / Lease'}</span>
+                          <span className="truncate">
+                            {uIsPodcast
+                              ? (m.technicianMode === 'SELF_SERVICE' ? 'Self-Operated' : m.technicianMode === 'ADDON' ? 'Tech Optional' : 'Tech Included')
+                              : (uIsSeat ? 'Day / Wk / Mo Pass' : 'Hr / Day / Lease')}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -882,7 +930,7 @@ export function WorkspaceBookingFlow({
                           : 'bg-[#033266] hover:bg-[#02254d] text-white'
                       }`}
                     >
-                      <span>{exceedsCap ? 'Exceeds Capacity' : uIsSeat ? 'Book Desk Pass →' : 'Book Space →'}</span>
+                      <span>{exceedsCap ? 'Exceeds Capacity' : uIsSeat ? 'Book Desk Pass →' : uIsPodcast ? 'Book Room →' : 'Book Space →'}</span>
                     </button>
 
                     <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 text-center">
@@ -1237,20 +1285,31 @@ export function WorkspaceBookingFlow({
       {previewUnit && (() => {
         const pm = previewUnit.metadata || {};
         const pType = pm.workspaceType || 'HOT_DESK';
-        const pIsSeat = pm.workspaceMode === 'SEAT_PASS' || (!pm.workspaceMode && (pType === 'HOT_DESK' || pType === 'DEDICATED_DESK'));
-        const pCap = Number(pm.maxCapacity || (pIsSeat ? 25 : 10));
+        const pIsPodcast = isPodcast || ['AUDIO_PODCAST', 'VIDEO_PODCAST', 'RECORDING_BOOTH', 'MIXING_SUITE'].includes(pm.studioType);
+        const pIsSeat = !pIsPodcast && (pm.workspaceMode === 'SEAT_PASS' || (!pm.workspaceMode && (pType === 'HOT_DESK' || pType === 'DEDICATED_DESK')));
+        const pCap = Number(pm.maxCapacity || (pIsSeat ? 25 : pIsPodcast ? 6 : 10));
         const pGallery: string[] = Array.isArray(pm.gallery) && pm.gallery.length > 0
           ? pm.gallery
           : Array.isArray(previewUnit.images) && previewUnit.images.length > 0
             ? previewUnit.images
             : (previewUnit.imageUrl ? [previewUnit.imageUrl] : []);
-        const pDefaultImg = pIsSeat
+        const pDefaultImg = pIsPodcast
+          ? 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop&q=80'
+          : pIsSeat
           ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop&q=80'
           : 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=800&auto=format&fit=crop&q=80';
         const pPhotos = pGallery.length > 0 ? pGallery : [pDefaultImg];
         const activePhoto = pPhotos[previewPhotoIdx] || pPhotos[0];
-        const pTypeLabel = WORKSPACE_TYPE_LABELS[pType] || (pType && pType !== 'CUSTOM' ? pType : pm.customWorkspaceType) || 'Workspace';
-        const pBasePkg = resolvePkgOffer(previewUnit.price || 599, pm.dayOfferRate, pm.originalPrice || previewUnit.originalPrice);
+        const pPodLabels: Record<string, string> = {
+          AUDIO_PODCAST: 'Audio Podcast Room',
+          VIDEO_PODCAST: 'Video Podcast Suite',
+          RECORDING_BOOTH: 'Recording Booth',
+          MIXING_SUITE: 'Mixing Suite',
+        };
+        const pTypeLabel = pIsPodcast
+          ? (pPodLabels[pm.studioType] || (pm.studioType === 'CUSTOM' ? pm.customStudioType : '') || 'Podcast Suite')
+          : (WORKSPACE_TYPE_LABELS[pType] || (pType && pType !== 'CUSTOM' ? pType : pm.customWorkspaceType) || 'Workspace');
+        const pBasePkg = resolvePkgOffer(previewUnit.price || 599, pm.hourlyOfferRate ?? pm.dayOfferRate, pm.originalPrice || previewUnit.originalPrice);
         const pHalfPkg = resolvePkgOffer(pm.halfDayRate, pm.halfDayOfferRate, pm.halfDayOriginalRate);
         const pFullPkg = resolvePkgOffer(pm.fullDayRate, pm.fullDayOfferRate, pm.fullDayOriginalRate);
         const pWeekPkg = resolvePkgOffer(pm.weeklyRate, pm.weeklyOfferRate, pm.weeklyOriginalRate);
@@ -1373,7 +1432,7 @@ export function WorkspaceBookingFlow({
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-1.5">
                           <Users size={13} className="text-[#033266] dark:text-[#ff6325] shrink-0" />
-                          <span>{pIsSeat ? `${pCap} Seats / Day` : `Max ${pCap} Seats`}</span>
+                          <span>{pIsSeat ? `${pCap} Seats / Day` : pIsPodcast ? `Max ${pCap} Guests` : `Max ${pCap} Seats`}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <Building2 size={13} className="text-[#033266] dark:text-[#ff6325] shrink-0" />
@@ -1385,7 +1444,7 @@ export function WorkspaceBookingFlow({
                         </div>
                         <div className="flex items-center gap-1.5">
                           <Wifi size={13} className="text-[#033266] dark:text-[#ff6325] shrink-0" />
-                          <span className="truncate">{pm.layouts || (pIsSeat ? 'Day / Wk / Mo Pass' : 'Hr / Day / Lease')}</span>
+                          <span className="truncate">{pm.acousticSpecs || pm.layouts || (pIsSeat ? 'Day / Wk / Mo Pass' : 'Hr / Day / Lease')}</span>
                         </div>
                       </div>
                     </div>
@@ -1396,7 +1455,7 @@ export function WorkspaceBookingFlow({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">Capacity</span>
-                  <span className="text-sm font-black text-slate-900 dark:text-white mt-0.5 block">{pIsSeat ? `${pCap} Seats / Day` : `Up to ${pCap} Seats`}</span>
+                  <span className="text-sm font-black text-slate-900 dark:text-white mt-0.5 block">{pIsSeat ? `${pCap} Seats / Day` : pIsPodcast ? `Up to ${pCap} Guests` : `Up to ${pCap} Seats`}</span>
                 </div>
                 {renderPreviewRateCard(pIsSeat ? 'Day Pass' : (pm.hourlyRate === 0 ? 'Starting Rate' : 'Hourly Rate'), pBasePkg, true)}
                 {pHalfPkg.price > 0 && renderPreviewRateCard('Half-Day (4h)', pHalfPkg)}
@@ -1405,22 +1464,34 @@ export function WorkspaceBookingFlow({
                 {pMonthPkg.price > 0 && renderPreviewRateCard('Monthly', pMonthPkg)}
               </div>
 
-              {(pm.includedGear || pm.equipmentAddons || pm.studioRules) && (
+              {(pm.includedGear || pm.equipmentAddons || pm.studioRules || pm.fileDeliveryPolicy) && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {(pm.includedGear || pm.equipmentAddons) && (
                     <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/40">
                       <p className="font-black text-emerald-700 dark:text-emerald-400 uppercase text-[10px] tracking-wider mb-1">
-                        ✓ Included Amenities &amp; AV Tech
+                        ✓ {pIsPodcast ? 'Included Mics, Mixers & Gear' : 'Included Amenities & AV Tech'}
                       </p>
                       <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{pm.includedGear || pm.equipmentAddons}</p>
                     </div>
                   )}
-                  {pm.studioRules && (
-                    <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/40">
-                      <p className="font-black text-amber-700 dark:text-amber-400 uppercase text-[10px] tracking-wider mb-1">
-                        ⚠️ Workspace Rules &amp; Check-in
-                      </p>
-                      <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{pm.studioRules}</p>
+                  {(pm.studioRules || pm.fileDeliveryPolicy) && (
+                    <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/40 space-y-2">
+                      {pm.fileDeliveryPolicy && (
+                        <div>
+                          <p className="font-black text-[#033266] dark:text-sky-400 uppercase text-[10px] tracking-wider mb-0.5">
+                            💾 File Delivery &amp; Turnaround
+                          </p>
+                          <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{pm.fileDeliveryPolicy}</p>
+                        </div>
+                      )}
+                      {pm.studioRules && (
+                        <div>
+                          <p className="font-black text-amber-700 dark:text-amber-400 uppercase text-[10px] tracking-wider mb-0.5">
+                            ⚠️ {pIsPodcast ? 'Studio Rules & Overtime Policy' : 'Workspace Rules & Check-in'}
+                          </p>
+                          <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{pm.studioRules}</p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1446,7 +1517,7 @@ export function WorkspaceBookingFlow({
                   }}
                   className="px-6 py-2.5 rounded-xl bg-[#033266] hover:bg-[#02254d] text-white text-xs font-black uppercase tracking-wider shadow-md cursor-pointer"
                 >
-                  {pIsSeat ? 'Book Desk Pass →' : 'Book Space →'}
+                  {pIsSeat ? 'Book Desk Pass →' : pIsPodcast ? 'Book Room →' : 'Book Space →'}
                 </button>
               </div>
             </div>
@@ -1796,6 +1867,65 @@ export function WorkspaceBookingFlow({
                   )}
                 </div>
 
+                {isActivePodcast && !isSeatPass && !isLongTermRoomLease && (
+                  <div className="space-y-2.5">
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => setShowParticipantsPicker((v) => !v)}
+                        className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200 dark:border-white/10 hover:border-slate-300 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer transition-all"
+                      >
+                        <span>
+                          {seatsCount > (baseIncludedCrew || 0) && extraGuestFee > 0
+                            ? `Guests: ${seatsCount} People (+₹${extraGuestFee.toLocaleString()})`
+                            : `Need Extra Guests? (${baseIncludedCrew > 0 ? `${baseIncludedCrew} Included` : `Max ${maxCapacity}`})`}
+                        </span>
+                        <span className="text-[#FF5201] font-extrabold">
+                          {showParticipantsPicker ? 'Hide ›' : seatsCount > (baseIncludedCrew || 0) && extraGuestFee > 0 ? 'Edit ›' : '+ Add Guests ›'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {showParticipantsPicker && (
+                      <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                            <Users size={14} className="text-[#FF5201]" />
+                            Total Guests &amp; Crew
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                            {baseIncludedCrew > 0 && extraCrewFeePerHr > 0
+                              ? `${baseIncludedCrew} included • +₹${extraCrewFeePerHr}/hr per extra guest (Max ${maxCapacity})`
+                              : `Up to ${maxCapacity} participants`}
+                            {cleaningFee > 0 ? ` • +₹${cleaningFee} setup fee` : ''}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-1">
+                          <button
+                            type="button"
+                            disabled={seatsCount <= 1}
+                            onClick={() => setSeatsCount((c) => Math.max(1, c - 1))}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/10 disabled:opacity-40 cursor-pointer"
+                          >
+                            <Minus size={13} />
+                          </button>
+                          <span className="min-w-[74px] text-center text-xs font-black text-[#033266] dark:text-white">
+                            {seatsCount} {seatsCount === 1 ? 'Person' : 'People'}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={seatsCount >= maxCapacity}
+                            onClick={() => setSeatsCount((c) => Math.min(maxCapacity, c + 1))}
+                            className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#033266] text-white disabled:opacity-40 cursor-pointer"
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1">
@@ -1812,11 +1942,11 @@ export function WorkspaceBookingFlow({
                   </div>
                   <div>
                     <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1">
-                      <FileText size={13} /> Company / Setup Notes (Optional)
+                      <FileText size={13} /> {isPodcast ? 'Show / Episode Notes (Optional)' : 'Company / Setup Notes (Optional)'}
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Acme Tech • Need whiteboard markers"
+                      placeholder={isPodcast ? 'e.g. Tech Talk Ep 12 • Need 4 mics & SSD offload' : 'e.g. Acme Tech • Need whiteboard markers'}
                       value={companyNotes}
                       onChange={(e) => setCompanyNotes(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white outline-none"
@@ -1827,9 +1957,19 @@ export function WorkspaceBookingFlow({
                 <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">
                   <div>
                     <span className="text-[10px] font-black uppercase text-slate-400 block">Base Total</span>
-                    <span className="text-xl font-black text-[#033266] dark:text-white">
-                      ₹{(totalPrice - addonsTotal).toLocaleString()}
-                    </span>
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-xl font-black text-[#033266] dark:text-white">
+                        ₹{(totalPrice - addonsTotal).toLocaleString()}
+                      </span>
+                      {(extraGuestFee > 0 || cleaningFee > 0) && (
+                        <span className="text-[11px] font-bold text-[#FF5201]">
+                          ({[
+                            extraGuestFee > 0 ? `+₹${extraGuestFee.toLocaleString()} extra guest` : '',
+                            cleaningFee > 0 ? `+₹${cleaningFee.toLocaleString()} setup` : '',
+                          ].filter(Boolean).join(' • ')})
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <button
                     type="submit"
