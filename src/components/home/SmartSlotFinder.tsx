@@ -283,26 +283,28 @@ export function SmartSlotFinder() {
                   <button
                     type="button"
                     onClick={() => setIsCategoryModalOpen(true)}
-                    className={`h-9 px-2.5 rounded-xl border flex items-center justify-between transition-all cursor-pointer group min-w-0 ${
+                    className={`h-[48px] px-2.5 rounded-xl border flex items-center justify-between transition-all cursor-pointer group min-w-0 ${
                       activeCategory
                         ? 'border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] hover:border-[#0A3161]/50'
                         : 'border-dashed border-[#0A3161]/40 bg-[#0A3161]/5 hover:bg-[#0A3161]/10 text-[#0A3161] dark:text-blue-300'
                     }`}
                     title={activeCategory ? `${activeCategory.label} - Click to switch category` : 'Choose booking category'}
                   >
-                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       {active3DIcon ? (
-                        <img 
-                          src={active3DIcon} 
-                          alt={activeCategory?.label || 'Category'} 
-                          className="w-4 h-4 object-contain shrink-0 drop-shadow-xs" 
-                        />
+                        <div className="w-[32px] flex justify-center items-center shrink-0">
+                          <img 
+                            src={active3DIcon} 
+                            alt={activeCategory?.label || 'Category'} 
+                            className="h-[28px] w-auto max-w-[32px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]" 
+                          />
+                        </div>
                       ) : (
                         <span className="material-symbols-outlined text-[15px] text-[#0A3161] dark:text-blue-300 shrink-0">
                           category
                         </span>
                       )}
-                      <span className={`text-xs font-semibold truncate ${activeCategory ? 'text-[#0A3161] dark:text-white' : 'text-[#0A3161] dark:text-blue-300'}`}>
+                      <span className={`text-[13px] font-semibold leading-tight line-clamp-2 min-w-0 flex-1 text-left ${activeCategory ? 'text-[#0A3161] dark:text-white' : 'text-[#0A3161] dark:text-blue-300'}`}>
                         {activeCategory ? activeCategory.label : 'Select Category'}
                       </span>
                     </div>
@@ -324,21 +326,23 @@ export function SmartSlotFinder() {
                     }
                     setIsServiceDropdownOpen(!isServiceDropdownOpen);
                   }}
-                  className={`w-full h-9 px-3 rounded-xl border flex items-center justify-between transition-all cursor-pointer shadow-xs min-w-0 ${
+                  className={`w-full h-[48px] px-3 rounded-xl border flex items-center justify-between transition-all cursor-pointer shadow-xs min-w-0 ${
                     activeService
                       ? 'border-black/10 dark:border-white/10 bg-white dark:bg-[#1a202c] text-slate-800 dark:text-white hover:border-[#0A3161]/50'
                       : 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-400 hover:border-slate-400'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0 truncate">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     {activeService?.image && (
-                      <img src={activeService.image} alt={activeService.label} className="w-5 h-5 object-contain shrink-0" />
+                      <div className="w-[32px] flex justify-center items-center shrink-0">
+                        <img src={activeService.image} alt={activeService.label} className="h-[28px] w-auto max-w-[32px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]" />
+                      </div>
                     )}
-                    <span className={`truncate text-xs ${activeService ? 'font-semibold text-slate-800 dark:text-white' : 'font-medium text-slate-400'}`}>
+                    <span className={`text-[13px] font-semibold leading-tight line-clamp-2 min-w-0 flex-1 text-left ${activeService ? 'text-slate-800 dark:text-white' : 'text-slate-400'}`}>
                       {activeService ? activeService.label : (selectedCatId ? 'Select Service' : 'Choose Category First')}
                     </span>
                   </div>
-                  <span className={`material-symbols-outlined text-[16px] text-slate-400 shrink-0 ml-1 transition-transform duration-200 ${isServiceDropdownOpen ? 'rotate-180 text-[#0A3161]' : ''}`}>
+                  <span className={`material-symbols-outlined text-[16px] w-4 text-slate-400 shrink-0 ml-1 transition-transform duration-200 ${isServiceDropdownOpen ? 'rotate-180 text-[#0A3161]' : ''}`}>
                     arrow_drop_down
                   </span>
                 </button>
@@ -364,15 +368,17 @@ export function SmartSlotFinder() {
                               setSelectedServiceId(service.id);
                               setIsServiceDropdownOpen(false);
                             }}
-                            className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            className={`w-full text-left h-[46px] px-3 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                               isSelected
                                 ? 'bg-[#0A3161]/10 text-[#0A3161] font-bold'
                                 : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0 truncate">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
                               {service.image && (
-                                <img src={service.image} alt={service.label} className="w-5 h-5 object-contain shrink-0" />
+                                <div className="w-[36px] flex justify-center items-center shrink-0">
+                                  <img src={service.image} alt={service.label} className="h-[32px] w-auto max-w-[36px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]" />
+                                </div>
                               )}
                               <span className="truncate">{service.label}</span>
                             </div>
