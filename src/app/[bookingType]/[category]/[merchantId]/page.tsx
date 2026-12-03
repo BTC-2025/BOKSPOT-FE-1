@@ -12,6 +12,7 @@ import { DoctorBookingFlow } from '@/components/archetypes/doctor/DoctorBookingF
 import { HomeServiceBookingFlow } from '@/components/archetypes/HomeServiceBookingFlow';
 import { StudioBookingFlow } from '@/components/archetypes/StudioBookingFlow';
 import { WorkspaceBookingFlow } from '@/components/archetypes/WorkspaceBookingFlow';
+import { PetGroomingBookingFlow } from '@/components/archetypes/PetGroomingBookingFlow';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
 // import { getEntertainmentCategoryConfig, getMovieBySlugOrId, NOW_SHOWING_MOVIES, MovieListingItem } from '@/lib/entertainmentData';
 // import { getDiningConfig } from '@/lib/diningData';
@@ -60,8 +61,9 @@ export default function VenueProfilePage() {
   const isStudio = !isPodcast && (category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording'));
   const isWorkspace = isPodcast || (!isStudio && (['coworking', 'meeting-room', 'conference', 'training'].some((k) => cleanCat.includes(k))));
   const isFacility = !isEntertainment && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || category === 'gaming' || bookingType === 'sports-turf');
+  const isPetGrooming = cleanCat.includes('pet-groom') || cleanCat.includes('pet-spa') || /pet[\s-]?groom/i.test(cleanCat);
   const isDoctor = category === 'doctor' || category === 'clinic' || cleanCat.includes('doctor') || cleanCat.includes('clinic');
-  const isWellness = category === 'salons' || category === 'spa' || category === 'wellness' || (cleanCat.includes('salon') || cleanCat.includes('spa'));
+  const isWellness = !isPetGrooming && (category === 'salons' || category === 'spa' || category === 'wellness' || (cleanCat.includes('salon') || cleanCat.includes('spa')));
   const isFitness = (category === 'gym' || category === 'gym-yoga' || cleanCat.includes('gym') || (cleanCat.includes('fitness') && !cleanCat.includes('yoga')));
   const isYoga = (category === 'yoga' || category === 'yoga-meditation' || cleanCat.includes('yoga') || cleanCat.includes('meditation'));
   const isDining = category === 'dining' || category === 'restaurants' || cleanCat.includes('dine') || cleanCat.includes('restaurant') || cleanCat.includes('food');
@@ -69,7 +71,7 @@ export default function VenueProfilePage() {
   const isRental = category === 'sports-bike' || category === 'car-rental' || category === 'bike-rental' || category === 'camera' || category === 'cycle-rental' || category === 'sound-system' || category === 'event-equip' || bookingType === 'rental-equipment';
   const isPass = category === 'movies' || category === 'concerts' || category === 'theatre' || category === 'events' || category === 'exhibitions' || category === 'darshan';
   const isHomeCall = category === 'electrician' || category === 'plumber' || category === 'cleaning' || category === 'technician' || category === 'babysitting' || category === 'elder-care';
-  const isHotel = !isEntertainment && !isFacility && !isAppointment && !isWellness && !isFitness && !isYoga && !isStudio && !isWorkspace && !isDining && !isRental && !isPass && !isHomeCall && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || (bookingType === 'home' && !category.includes('turf') && !category.includes('movie')));
+  const isHotel = !isEntertainment && !isFacility && !isAppointment && !isWellness && !isPetGrooming && !isFitness && !isYoga && !isStudio && !isWorkspace && !isDining && !isRental && !isPass && !isHomeCall && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || (bookingType === 'home' && !category.includes('turf') && !category.includes('movie')));
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [visitMode, setVisitMode] = useState<'IN_PERSON' | 'LIVE_VIDEO'>('IN_PERSON');
   const [videoPlatform, setVideoPlatform] = useState<'WHATSAPP' | 'GOOGLE_MEET'>('WHATSAPP');
@@ -1479,6 +1481,38 @@ export default function VenueProfilePage() {
                   </div>
                 </div>
               </div>
+            ) : isPetGrooming ? (
+              <div className="flex flex-wrap items-center gap-6 text-xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#033266]/10 dark:bg-[#ff6325]/15 text-[#033266] dark:text-[#ff6325] flex items-center justify-center font-bold shrink-0">
+                    <Calendar size={18} />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
+                      Grooming Date
+                    </span>
+                    <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
+                      {searchParams?.get('date') || selectedDate || todayStr}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="h-8 w-px bg-slate-200 dark:bg-white/10 hidden lg:block" />
+
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#033266]/10 dark:bg-[#ff6325]/15 text-[#033266] dark:text-[#ff6325] flex items-center justify-center font-bold shrink-0">
+                    <Sparkles size={18} />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
+                      Pet Care &amp; Visit Mode
+                    </span>
+                    <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
+                      Dogs &amp; Cats • In-Salon &amp; Home Visit
+                    </span>
+                  </div>
+                </div>
+              </div>
             ) : isStudio ? (
               /* Dedicated Creative Studio Floors Summary Bar */
               <div className="flex flex-wrap items-center gap-6 text-xs">
@@ -1586,13 +1620,13 @@ export default function VenueProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetId = isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
+                  const targetId = isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
                   const el = document.getElementById(targetId);
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -4789,6 +4823,20 @@ export default function VenueProfilePage() {
         {/* ============================================================
          * SECTION D4: SPORTS, TURF & COURT HOURLY SLOTS BOOKING (PLAYO STYLE)
          * ============================================================ */}
+        {isPetGrooming && (
+          <div className="mb-12">
+            <PetGroomingBookingFlow
+              venueName={venueName}
+              merchantId={merchantId}
+              category={category}
+              city={city}
+              liveServices={liveServices}
+              setSelectedService={setSelectedService}
+              setSelectedSlot={setSelectedSlot}
+            />
+          </div>
+        )}
+
         {isWorkspace && (
           <div className="mb-12">
             <WorkspaceBookingFlow

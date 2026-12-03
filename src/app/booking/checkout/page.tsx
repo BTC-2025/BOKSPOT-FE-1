@@ -143,7 +143,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (user) {
       setName(user.fullName || '');
-      setPhone(user.phone || '');
+      setPhone(String(user.phone || '').replace(/\D/g, '').slice(-10));
       setEmail(user.email || '');
     }
   }, [user]);
@@ -368,7 +368,7 @@ export default function CheckoutPage() {
         city: selectedService.city,
         durationMinutes: selectedService.duration,
         customerName: name,
-        customerPhone: phone || selectedService.metadata?.homeService?.contactPhone || selectedService.metadata?.studioBooking?.contactPhone || selectedService.metadata?.workspaceBooking?.contactPhone || '',
+        customerPhone: phone || selectedService.metadata?.homeService?.contactPhone || selectedService.metadata?.studioBooking?.contactPhone || selectedService.metadata?.workspaceBooking?.contactPhone || selectedService.metadata?.petGrooming?.contactPhone || '',
         customerEmail: email,
         notes: selectedService.metadata?.miniSpace
           ? `[Mini Space Cloakroom] ${selectedService.metadata.miniSpace.bagCount} Bags • ${selectedService.metadata.miniSpace.durationHours}h Storage | Desc: ${selectedService.metadata.miniSpace.bagDesc || 'None'} | ${notes || ''}`
@@ -1183,7 +1183,6 @@ export default function CheckoutPage() {
                         required
                         type="tel"
                         inputMode="numeric"
-                        pattern="[0-9]*"
                         maxLength={12}
                         value={phone}
                         onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 12))}
