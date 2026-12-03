@@ -5994,7 +5994,7 @@ export default function ProviderDiscoveryPage() {
                     </div>
                     <div className="flex flex-col min-w-0 flex-1">
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                        {isHomeServicesCategory ? 'SERVICE, ISSUE OR AREA' : 'CLINIC / SALON / AREA'}
+                        {category.includes('pet-groom') ? 'PET SPA OR AREA' : isHomeServicesCategory ? 'SERVICE, ISSUE OR AREA' : 'CLINIC / SALON / AREA'}
                       </span>
                       <input
                         type="text"
@@ -6007,7 +6007,7 @@ export default function ProviderDiscoveryPage() {
                           setSearchQuery(e.target.value);
                           setShowAutocomplete(true);
                         }}
-                        placeholder={isHomeServicesCategory ? `Search MCB check, repair, or ${city || 'Chennai'}...` : `Search ${categoryName} in ${city || 'Chennai'}...`}
+                        placeholder={category.includes('pet-groom') ? `Search dog/cat grooming, spa, or ${city || 'Chennai'}...` : isHomeServicesCategory ? `Search MCB check, repair, or ${city || 'Chennai'}...` : `Search ${categoryName} in ${city || 'Chennai'}...`}
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
                       />
                     </div>
@@ -6146,7 +6146,7 @@ export default function ProviderDiscoveryPage() {
                       <div className="hidden group-focus-within/slot:block absolute top-full left-0 mt-3 w-64 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
                         {[
                           { value: 'ALL', label: 'Any Time Slot' },
-                          { value: 'EXPRESS', label: '⚡ Express (Within 90 mins)' },
+                          ...(!category.includes('pet-groom') ? [{ value: 'EXPRESS', label: '⚡ Express (Within 90 mins)' }] : []),
                           { value: 'MORNING', label: 'Morning (09 AM – 12 PM)' },
                           { value: 'AFTERNOON', label: 'Afternoon (12 PM – 04 PM)' },
                           { value: 'EVENING', label: 'Evening (04 PM – 08 PM)' },
@@ -6202,7 +6202,7 @@ export default function ProviderDiscoveryPage() {
                     className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
                   >
                     <Search size={17} className="group-hover:scale-110 transition-transform" />
-                    <span>{isHomeServicesCategory ? 'Book Expert' : 'Book Specialist'}</span>
+                    <span>{category.includes('pet-groom') ? 'Book Grooming' : isHomeServicesCategory ? 'Book Expert' : 'Book Specialist'}</span>
                   </button>
                 </div>
               </div>
@@ -7129,7 +7129,7 @@ export default function ProviderDiscoveryPage() {
               )}
 
               {/* Contextual Pills for Home Services (Electrician, Plumber, Cleaning, Technician) */}
-              {isHomeServicesCategory && (
+              {isHomeServicesCategory && !category.includes('pet-groom') && (
                 <>
                   <button
                     type="button"
@@ -7717,24 +7717,28 @@ export default function ProviderDiscoveryPage() {
                                     s?.metadata?.listings?.[0]?.coverImage ||
                                     s?.metadata?.listings?.[0]?.image ||
                                     s?.metadata?.listings?.[0]?.metadata?.gallery?.[0] ||
-                                    s?.metadata?.mainImageUrl ||
-                                    s?.images?.[0] ||
-                                    s?.imageUrl ||
-                                    group.groupImageUrl ||
-                                    (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
-                                      ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
-                                      : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
-                                        ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
-                                        : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))
+                                    (category.includes('pet-groom') || category.includes('pet-spa')
+                                      ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
+                                      : (s?.metadata?.mainImageUrl ||
+                                        s?.images?.[0] ||
+                                        s?.imageUrl ||
+                                        group.groupImageUrl ||
+                                        (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
+                                          ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
+                                          : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
+                                            ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
+                                            : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))))
                                   }
                                   alt={s?.metadata?.facilityName || s?.metadata?.branchName || m.name}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                                   onError={(e) => {
-                                    e.currentTarget.src = (category.includes('turf') || category.includes('football'))
-                                      ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
-                                      : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
-                                        ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
-                                        : 'https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80';
+                                    e.currentTarget.src = (category.includes('pet-groom') || category.includes('pet-spa'))
+                                      ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
+                                      : (category.includes('turf') || category.includes('football'))
+                                        ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
+                                        : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
+                                          ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
+                                          : 'https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80';
                                   }}
                                 />
 
