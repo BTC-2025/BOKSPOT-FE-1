@@ -1842,6 +1842,7 @@ export default function ProviderDiscoveryPage() {
   const isHostelOrPg = category === 'hostels' || category === 'pg-hostels' || (categoryName || '').toLowerCase().includes('hostel') || (categoryName || '').toLowerCase().includes('pg');
   const isPgCategory = category === 'pg-hostels';
   const isDoctorCategory = category === 'doctor' || (bookingType === 'lifestyle_local' && category.includes('doctor'));
+  const isPetGroomingCategory = category === 'pet-grooming' || category.includes('pet-groom');
   const isHomeServicesCategory = ['plumber', 'electrician', 'cleaning', 'technician', 'babysitting', 'elder-care', 'event-organizer', 'pet-grooming'].includes(category);
   const isStudioCategory = ['studio', 'photo-studios', 'dance-studio', 'podcast'].includes(category) || category.includes('studio');
   const isWorkspaceCategory = !isStudioCategory && (['coworking', 'meeting-room', 'conference', 'training'].includes(category) || category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'));
@@ -1857,6 +1858,8 @@ export default function ProviderDiscoveryPage() {
   const [workspaceTypeFilter, setWorkspaceTypeFilter] = useState<'ALL' | 'HOT_DESK' | 'DEDICATED_DESK' | 'PRIVATE_CABIN' | 'MEETING_ROOM' | 'CONFERENCE_HALL' | 'TRAINING_ROOM'>('ALL');
   const [workspaceSeatsFilter, setWorkspaceSeatsFilter] = useState<number>(0);
   const [homeServiceTimeWindow, setHomeServiceTimeWindow] = useState<string>('ALL');
+  const [petSpeciesFilter, setPetSpeciesFilter] = useState<'ALL' | 'DOG' | 'CAT'>('ALL');
+  const [petVisitModeFilter, setPetVisitModeFilter] = useState<'ALL' | 'IN_SALON' | 'HOME_VISIT'>('ALL');
   const [doctorSpecialityFilter, setDoctorSpecialityFilter] = useState<string>('ALL');
   const [doctorModeFilter, setDoctorModeFilter] = useState<'ALL' | 'IN_CLINIC' | 'VIDEO_CALL'>('ALL');
 
@@ -2660,6 +2663,35 @@ export default function ProviderDiscoveryPage() {
       if (!hasExpress) return false;
     }
 
+    // Pet Grooming Species & Visit Mode Filters
+    if (isPetGroomingCategory) {
+      const listingsArr = Array.isArray(s.listings) ? s.listings : [];
+      if (petSpeciesFilter !== 'ALL') {
+        const matchesPet = listingsArr.length > 0
+          ? listingsArr.some((l: any) => {
+              const pType = String(l.metadata?.petType || s.metadata?.petType || 'BOTH').toUpperCase();
+              return pType === 'BOTH' || pType === petSpeciesFilter;
+            })
+          : (() => {
+              const pType = String(s.metadata?.petType || 'BOTH').toUpperCase();
+              return pType === 'BOTH' || pType === petSpeciesFilter;
+            })();
+        if (!matchesPet) return false;
+      }
+      if (petVisitModeFilter !== 'ALL') {
+        const matchesVisit = listingsArr.length > 0
+          ? listingsArr.some((l: any) => {
+              const vMode = String(l.metadata?.visitMode || s.metadata?.visitMode || 'BOTH').toUpperCase();
+              return vMode === 'BOTH' || vMode === petVisitModeFilter;
+            })
+          : (() => {
+              const vMode = String(s.metadata?.visitMode || 'BOTH').toUpperCase();
+              return vMode === 'BOTH' || vMode === petVisitModeFilter;
+            })();
+        if (!matchesVisit) return false;
+      }
+    }
+
     // Unified Intelligent Search Query (Matches Venue, Merchant, City, Address, Description, Amenities, Tags)
     const query = searchQuery.toLowerCase().trim();
     if (!query) return true;
@@ -2703,6 +2735,120 @@ export default function ProviderDiscoveryPage() {
 
   // Dynamic Category Theme Config for Hero Banner and Search Dock
   const categoryHeroTheme = getCategoryHeroTheme(category, bookingType, city, categoryName);
+
+  // Shared Autocomplete Dropdown for category search docks (location, venue & service suggestions)
+  const renderSearchAutocompleteDropdown = (
+    headerLabel: string,
+    itemTypeFallback: string,
+    itemIcon?: React.ReactNode
+  ) => {
+    const q = searchQuery.toLowerCase().trim();
+    const matchingCities = q
+      ? ALL_CITIES.filter((c) => c.toLowerCase().includes(q)).slice(0, 4).map((c) => ({
+          label: c,
+          type: 'City Destination',
+          isCity: true,
+        }))
+      : [
+          { label: city || 'Chennai', type: 'Current City', isCity: true },
+          ...POPULAR_CITIES.filter((p) => p.name !== city).slice(0, 3).map((p) => ({
+            label: p.name,
+            type: 'Popular City',
+            isCity: true,
+          })),
+        ];
+
+    const matchingVenues = (servicesList || [])
+      .filter((s: any) => {
+        if (!q) return true;
+        const sName = (s.name || '').toLowerCase();
+        const mName = (s.merchant?.name || s.branchName || s.merchantName || '').toLowerCase();
+        const sCity = (s.city || s.merchant?.city || '').toLowerCase();
+        const sAddress = (s.address || s.merchant?.address || '').toLowerCase();
+        const listingsMatch = Array.isArray(s.listings)
+          ? s.listings.some((l: any) => (l.name || l.title || '').toLowerCase().includes(q))
+          : false;
+        return sName.includes(q) || mName.includes(q) || sCity.includes(q) || sAddress.includes(q) || listingsMatch;
+      })
+      .slice(0, 4)
+      .map((s: any) => ({
+        label: s.branchName || s.merchant?.name || s.merchantName || s.name,
+        type: s.name || itemTypeFallback,
+        isCity: false,
+      }));
+
+    const matchingPackages: { label: string; type: string; isCity: boolean }[] = [];
+    if (q) {
+      const seenLabels = new Set(matchingVenues.map((v) => v.label.toLowerCase()));
+      for (const s of servicesList || []) {
+        if (!Array.isArray(s.listings)) continue;
+        const parentName = s.branchName || s.merchant?.name || s.merchantName || s.name || itemTypeFallback;
+        for (const l of s.listings) {
+          const pkgTitle = (l.name || l.title || '').trim();
+          if (pkgTitle && pkgTitle.toLowerCase().includes(q) && !seenLabels.has(pkgTitle.toLowerCase())) {
+            seenLabels.add(pkgTitle.toLowerCase());
+            matchingPackages.push({
+              label: pkgTitle,
+              type: parentName,
+              isCity: false,
+            });
+            if (matchingPackages.length >= 3) break;
+          }
+        }
+        if (matchingPackages.length >= 3) break;
+      }
+    }
+
+    const combinedMatches = [...matchingCities, ...matchingVenues, ...matchingPackages];
+
+    return (
+      <>
+        <div className="fixed inset-0 z-40" onClick={() => setShowAutocomplete(false)} />
+        <div className="absolute top-full left-0 mt-3 w-80 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-2 z-50 max-h-72 overflow-y-auto">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 py-1.5 flex items-center justify-between">
+            <span>{searchQuery ? `Matching "${searchQuery}"` : headerLabel}</span>
+            <span className="text-[9px] text-[#ff6325]">{city || 'All India'}</span>
+          </div>
+          {combinedMatches.length === 0 ? (
+            <div className="px-3 py-3 text-center text-xs text-slate-400">
+              No direct match. Press Enter to filter for &ldquo;{searchQuery}&rdquo;.
+            </div>
+          ) : (
+            combinedMatches.map((item, idx) => (
+              <button
+                key={`${item.label}-${idx}`}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (item.isCity) {
+                    const popMatch = POPULAR_CITIES.find((p) => p.name.toLowerCase() === item.label.toLowerCase());
+                    if (popMatch) {
+                      setLocation(popMatch.lat, popMatch.lng, popMatch.name);
+                    } else {
+                      setCity(item.label);
+                    }
+                  }
+                  setSearchQuery(item.label);
+                  setShowAutocomplete(false);
+                }}
+                className="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+              >
+                <span className="flex items-center gap-2 font-semibold truncate">
+                  {item.isCity ? (
+                    <MapPin size={13} className="text-[#ff6325] shrink-0" />
+                  ) : (
+                    itemIcon || <Sparkles size={13} className="text-amber-500 shrink-0" />
+                  )}
+                  <span className="truncate">{item.label}</span>
+                </span>
+                <span className="text-[10px] text-slate-400 shrink-0 font-medium ml-2 truncate max-w-[120px]">{item.type}</span>
+              </button>
+            ))
+          )}
+        </div>
+      </>
+    );
+  };
 
   return (
     <main className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors duration-300 relative overflow-hidden pt-[98px] lg:pt-[104px]">
@@ -3941,7 +4087,21 @@ export default function ProviderDiscoveryPage() {
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
                       />
                     </div>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        title="Clear"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Popular Restaurants & Areas', 'Verified Restaurant', <Utensils size={13} className="text-amber-500 shrink-0" />)}
                 </div>
 
                 {/* 2. Dining Date & Meal Session (Today Lunch / Dinner) */}
@@ -4222,7 +4382,21 @@ export default function ProviderDiscoveryPage() {
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
                       />
                     </div>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        title="Clear"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Clinics, Doctors & Areas', 'Verified Clinic / Doctor', <Activity size={13} className="text-amber-500 shrink-0" />)}
                 </div>
 
                 {/* 2. Doctor Speciality / Department */}
@@ -5106,6 +5280,7 @@ export default function ProviderDiscoveryPage() {
                       </button>
                     )}
                   </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Popular Gyms, Yoga & Areas', 'Fitness Studio', <Flame size={13} className="text-amber-500 shrink-0" />)}
                 </div>
 
                 {/* 2. Membership Duration / Plan Type */}
@@ -5564,7 +5739,21 @@ export default function ProviderDiscoveryPage() {
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
                       />
                     </div>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        title="Clear"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Studios, Floors & Areas', 'Creative Studio', <Clapperboard size={13} className="text-amber-500 shrink-0" />)}
                 </div>
 
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
@@ -5792,7 +5981,21 @@ export default function ProviderDiscoveryPage() {
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
                       />
                     </div>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        title="Clear"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Workspaces, Hubs & Areas', 'Verified Workspace', <Sparkles size={13} className="text-amber-500 shrink-0" />)}
                 </div>
 
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
@@ -5980,6 +6183,283 @@ export default function ProviderDiscoveryPage() {
                   </button>
                 </div>
               </div>
+            ) : isPetGroomingCategory ? (
+              /* =========================================================================
+               * DEDICATED PET GROOMING SEARCH DOCK (Rover / Wag! / Zigly Style)
+               * PET SPA OR AREA | PET TYPE | VISIT MODE | PREFERRED DATE | BOOK GROOMING
+               * ========================================================================= */
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                {/* 1. Pet Spa / Service / Area */}
+                <div className="flex-[1.35] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors cursor-pointer group">
+                  <div className="flex items-center gap-3">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Search size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        PET SPA OR AREA
+                      </span>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onFocus={(e) => {
+                          setShowAutocomplete(true);
+                          e.target.select();
+                        }}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setShowAutocomplete(true);
+                        }}
+                        placeholder={`Search dog/cat spa, bath, or ${city || 'Chennai'}...`}
+                        className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
+                      />
+                    </div>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        title="Clear"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Pet Spas, Services & Areas', 'Pet Grooming Spa', <Heart size={13} className="text-amber-500 shrink-0" />)}
+                </div>
+
+                {/* 2. Pet Type (Dog / Cat) */}
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-3 w-full text-left">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Heart size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/pettype outline-none" tabIndex={0}>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">PET TYPE</span>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer mt-0.5">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                          {petSpeciesFilter === 'DOG'
+                            ? 'Dog Grooming'
+                            : petSpeciesFilter === 'CAT'
+                            ? 'Cat Grooming'
+                            : 'All Pets (Dog & Cat)'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/pettype:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/pettype:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'All Pets (Dog & Cat)' },
+                          { value: 'DOG', label: 'Dog Grooming' },
+                          { value: 'CAT', label: 'Cat Grooming' },
+                        ].map((opt) => {
+                          const isActive = petSpeciesFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setPetSpeciesFilter(opt.value as 'ALL' | 'DOG' | 'CAT');
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Visit Mode (In-Salon / Home Visit) */}
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-3 w-full text-left">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Sparkles size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/petvisit outline-none" tabIndex={0}>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">VISIT MODE</span>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer mt-0.5">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                          {petVisitModeFilter === 'IN_SALON'
+                            ? 'In-Salon Spa'
+                            : petVisitModeFilter === 'HOME_VISIT'
+                            ? 'Home Visit'
+                            : 'In-Salon / Home'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/petvisit:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/petvisit:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'In-Salon & Home Visit' },
+                          { value: 'IN_SALON', label: 'In-Salon Spa' },
+                          { value: 'HOME_VISIT', label: 'Doorstep Home Visit' },
+                        ].map((opt) => {
+                          const isActive = petVisitModeFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setPetVisitModeFilter(opt.value as 'ALL' | 'IN_SALON' | 'HOME_VISIT');
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Preferred Date */}
+                <div className="flex-[0.95] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <button
+                    type="button"
+                    onClick={() => setIsSportsDatePickerOpen(!isSportsDatePickerOpen)}
+                    className="flex items-center gap-3 w-full text-left cursor-pointer"
+                  >
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Calendar size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">PREFERRED DATE</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                        {sportsSlotDate === todayStr ? 'Today' : sportsSlotDate}
+                      </span>
+                    </div>
+                  </button>
+
+                  {isSportsDatePickerOpen && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setIsSportsDatePickerOpen(false)} />
+                      <div className="absolute top-full right-0 mt-3 w-80 bg-white dark:bg-[#0f172a] rounded-3xl border border-slate-200 dark:border-white/15 shadow-2xl p-4 z-50 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-150">
+                        <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-2 mb-3 border border-slate-150/60 dark:border-white/5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newD = new Date(calendarViewDate);
+                              newD.setMonth(newD.getMonth() - 1);
+                              setCalendarViewDate(newD);
+                            }}
+                            className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-xs transition-all cursor-pointer"
+                          >
+                            <ChevronLeft size={16} />
+                          </button>
+                          <span className="font-extrabold text-xs sm:text-sm tracking-tight text-slate-900 dark:text-white">
+                            {calendarViewDate.toLocaleString('default', { month: 'long' })} {calendarViewDate.getFullYear()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newD = new Date(calendarViewDate);
+                              newD.setMonth(newD.getMonth() + 1);
+                              setCalendarViewDate(newD);
+                            }}
+                            className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-xs transition-all cursor-pointer"
+                          >
+                            <ChevronRight size={16} />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 mb-2">
+                          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                            <div key={day} className="py-1">{day}</div>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-7 gap-1 text-center">
+                          {(() => {
+                            const year = calendarViewDate.getFullYear();
+                            const month = calendarViewDate.getMonth();
+                            const firstDayIndex = new Date(year, month, 1).getDay();
+                            const totalDays = new Date(year, month + 1, 0).getDate();
+
+                            const cells = [];
+                            for (let i = 0; i < firstDayIndex; i++) {
+                              cells.push(<div key={`empty-pet-${i}`} className="h-9 w-9" />);
+                            }
+
+                            for (let day = 1; day <= totalDays; day++) {
+                              const monthStr = String(month + 1).padStart(2, '0');
+                              const dayStr = String(day).padStart(2, '0');
+                              const dateStr = `${year}-${monthStr}-${dayStr}`;
+                              const isSelected = dateStr === sportsSlotDate;
+                              const isPast = dateStr < todayStr;
+
+                              cells.push(
+                                <button
+                                  key={`day-pet-${day}`}
+                                  type="button"
+                                  disabled={isPast}
+                                  onClick={() => {
+                                    setSportsSlotDate(dateStr);
+                                    setIsSportsDatePickerOpen(false);
+                                  }}
+                                  className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer mx-auto ${
+                                    isSelected
+                                      ? 'bg-[#ff6325] text-white shadow-md shadow-[#ff6325]/30 scale-105'
+                                      : isPast
+                                        ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
+                                        : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
+                                  }`}
+                                >
+                                  {day}
+                                </button>
+                              );
+                            }
+                            return cells;
+                          })()}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* 5. Book Grooming CTA */}
+                <div className="p-1 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = searchQuery.trim().toLowerCase();
+                      if (q) {
+                        const matchedCity = ALL_CITIES.find(c => c.toLowerCase() === q);
+                        if (matchedCity) {
+                          const popMatch = POPULAR_CITIES.find(p => p.name.toLowerCase() === matchedCity.toLowerCase());
+                          if (popMatch) {
+                            setLocation(popMatch.lat, popMatch.lng, popMatch.name);
+                          } else {
+                            setCity(matchedCity);
+                          }
+                        }
+                      }
+                      setShowAutocomplete(false);
+                      setIsSportsDatePickerOpen(false);
+                      const el = document.getElementById('hotel-results-anchor');
+                      el?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
+                  >
+                    <Search size={17} className="group-hover:scale-110 transition-transform" />
+                    <span>Book Grooming</span>
+                  </button>
+                </div>
+              </div>
             ) : (isHomeServicesCategory || isAppointmentCategory) ? (
               /* =========================================================================
                * DEDICATED HOME SERVICES & APPOINTMENT SEARCH DOCK (Urban Company Style)
@@ -6011,7 +6491,25 @@ export default function ProviderDiscoveryPage() {
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
                       />
                     </div>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        title="Clear"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown(
+                    category.includes('pet-groom') ? 'Pet Spas, Services & Areas' : 'Services, Experts & Areas',
+                    category.includes('pet-groom') ? 'Pet Grooming Spa' : `${categoryName} Expert`,
+                    <Sparkles size={13} className="text-amber-500 shrink-0" />
+                  )}
                 </div>
 
                 {/* 2. Service Date */}

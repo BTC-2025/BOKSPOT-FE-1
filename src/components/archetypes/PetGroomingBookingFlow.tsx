@@ -20,6 +20,10 @@ import {
   Home,
   Building2,
   AlertCircle,
+  Heart,
+  Camera,
+  Scissors,
+  Zap,
 } from 'lucide-react';
 import { useBookingFlowStore } from '@/lib/store';
 
@@ -444,10 +448,10 @@ export function PetGroomingBookingFlow({
         <div className="flex items-center gap-2 flex-wrap">
           {[
             { id: 'ALL', label: 'All Packages' },
-            { id: 'DOG', label: '🐶 Dogs' },
-            { id: 'CAT', label: '🐱 Cats' },
-            { id: 'IN_SALON', label: '🏥 In-Salon' },
-            { id: 'HOME_VISIT', label: '🏠 Home Visit' },
+            { id: 'DOG', label: 'Dogs' },
+            { id: 'CAT', label: 'Cats' },
+            { id: 'IN_SALON', label: 'In-Salon' },
+            { id: 'HOME_VISIT', label: 'Home Visit' },
           ].map((chip) => (
             <button
               key={chip.id}
@@ -530,10 +534,10 @@ export function PetGroomingBookingFlow({
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25" />
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#033266]/90 text-white text-[10px] font-black uppercase tracking-wider">
-                      {pType === 'DOG' ? '🐶 DOGS ONLY' : pType === 'CAT' ? '🐱 CATS ONLY' : '🐾 DOGS & CATS'}
+                      {pType === 'DOG' ? 'DOGS ONLY' : pType === 'CAT' ? 'CATS ONLY' : 'DOGS & CATS'}
                     </span>
-                    <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-lg bg-black/70 text-white text-[10px] font-bold">
-                      📷 View Details &amp; Photos
+                    <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-lg bg-black/70 text-white text-[10px] font-bold inline-flex items-center gap-1.5">
+                      <Camera size={11} /> View Details &amp; Photos
                     </span>
                   </div>
                   <div>
@@ -579,19 +583,19 @@ export function PetGroomingBookingFlow({
 
                     <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10 text-xs">
                       <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                        <span>🐾</span>
+                        <Heart size={13} className="text-[#FF5201] shrink-0" />
                         <span>{pType === 'DOG' ? 'Dogs Only' : pType === 'CAT' ? 'Cats Only' : 'Dogs & Cats'}</span>
                       </div>
                       <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                        <span>🏥</span>
+                        <Building2 size={13} className="text-[#033266] dark:text-sky-400 shrink-0" />
                         <span>{vMode === 'HOME_VISIT' ? 'Home Visit' : vMode === 'BOTH' ? 'In-Salon & Home' : 'In-Salon Visit'}</span>
                       </div>
                       <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                        <span>⏱️</span>
+                        <Clock size={13} className="text-slate-500 shrink-0" />
                         <span>{dur} Mins Session</span>
                       </div>
                       <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                        <span>✂️</span>
+                        <Scissors size={13} className="text-slate-500 shrink-0" />
                         <span>{Number(m.mediumFee || 0) > 0 ? 'Size Tiers Ready' : 'All Sizes'}</span>
                       </div>
                     </div>
@@ -661,8 +665,9 @@ export function PetGroomingBookingFlow({
                   </div>
 
                   {(pkg.offerBadge || m.offerBadge) && (
-                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 text-[11px] font-bold text-[#033266] dark:text-amber-300">
-                      ⚡ {pkg.offerBadge || m.offerBadge}
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 text-[11px] font-bold text-[#033266] dark:text-amber-300 flex items-center gap-1.5">
+                      <Zap size={12} className="shrink-0" />
+                      <span>{pkg.offerBadge || m.offerBadge}</span>
                     </div>
                   )}
 
@@ -753,8 +758,8 @@ export function PetGroomingBookingFlow({
                     </p>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-500/20 space-y-1">
-                    <span className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase block">
-                      ⚠️ Coat &amp; Safety Policy
+                    <span className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase flex items-center gap-1">
+                      <AlertCircle size={11} /> Coat &amp; Safety Policy
                     </span>
                     <p className="text-slate-700 dark:text-slate-200 font-medium leading-relaxed">
                       {m.coatRules || 'Up-to-date anti-rabies vaccination required for salon and home visits.'}
@@ -864,7 +869,7 @@ export function PetGroomingBookingFlow({
                                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
                             }`}
                           >
-                            {pt === 'DOG' ? '🐶 Dog' : pt === 'CAT' ? '🐱 Cat' : '🐾 Dog & Cat'}
+                            {pt === 'DOG' ? 'Dog' : pt === 'CAT' ? 'Cat' : 'Dog & Cat'}
                           </button>
                         );
                       })}
@@ -900,7 +905,7 @@ export function PetGroomingBookingFlow({
                       {/* Dog Count & Size */}
                       <div className="p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-slate-900 dark:text-white">🐶 Dogs</span>
+                          <span className="text-xs font-black text-slate-900 dark:text-white">Dogs</span>
                           <div className="flex items-center gap-1.5">
                             <button type="button" disabled={dogCount <= 1} onClick={() => setDogCount((c) => Math.max(1, c - 1))} className="w-6 h-6 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/10 disabled:opacity-40 cursor-pointer"><Minus size={12} /></button>
                             <span className="min-w-[44px] text-center text-xs font-black">{dogCount} {dogCount === 1 ? 'Dog' : 'Dogs'}</span>
@@ -932,7 +937,7 @@ export function PetGroomingBookingFlow({
                       {/* Cat Count & Size */}
                       <div className="p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-slate-900 dark:text-white">🐱 Cats</span>
+                          <span className="text-xs font-black text-slate-900 dark:text-white">Cats</span>
                           <div className="flex items-center gap-1.5">
                             <button type="button" disabled={catCount <= 1} onClick={() => setCatCount((c) => Math.max(1, c - 1))} className="w-6 h-6 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/10 disabled:opacity-40 cursor-pointer"><Minus size={12} /></button>
                             <span className="min-w-[44px] text-center text-xs font-black">{catCount} {catCount === 1 ? 'Cat' : 'Cats'}</span>
