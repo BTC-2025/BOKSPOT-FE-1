@@ -5,82 +5,83 @@ export interface Shortcut {
   id: string;
   label: string;
   icon: string;
+  image?: string;
   actionType: 'modal' | 'link';
   actionTarget: string; // URL for link, modal ID for modal
 }
 
 export const AVAILABLE_SHORTCUTS: Shortcut[] = [
   // Travel & Transport
-  { id: 'buses', label: 'Bus Booking', icon: 'directions_bus', actionType: 'link', actionTarget: '/travel-transport/buses' },
-  { id: 'trains', label: 'Train Booking', icon: 'train', actionType: 'link', actionTarget: '/travel-transport/trains' },
-  { id: 'flights', label: 'Flight Booking', icon: 'flight', actionType: 'link', actionTarget: '/travel-transport/flights' },
-  { id: 'ferry', label: 'Ferry / Boat Booking', icon: 'directions_boat', actionType: 'link', actionTarget: '/travel-transport/ferry' },
-  { id: 'shuttle', label: 'Shuttle / Van Booking', icon: 'airport_shuttle', actionType: 'link', actionTarget: '/travel-transport/shuttle' },
-  { id: 'helicopter', label: 'Helicopter Booking', icon: 'flight_takeoff', actionType: 'link', actionTarget: '/travel-transport/helicopter' },
-  { id: 'cabs', label: 'Cab / Taxi Booking', icon: 'local_taxi', actionType: 'link', actionTarget: '/travel-transport/cabs' },
-  { id: 'bike-rental', label: 'Bike Rental', icon: 'two_wheeler', actionType: 'link', actionTarget: '/travel-transport/bike-rental' },
-  { id: 'car-rental', label: 'Self-Drive Car Rental', icon: 'directions_car', actionType: 'link', actionTarget: '/travel-transport/car-rental' },
+  { id: 'buses', label: 'Bus Booking', icon: 'directions_bus', image: '/images/travel_icons/bus.png', actionType: 'link', actionTarget: '/travel-transport/buses' },
+  { id: 'trains', label: 'Train Booking', icon: 'train', image: '/images/travel_icons/train.png', actionType: 'link', actionTarget: '/travel-transport/trains' },
+  { id: 'flights', label: 'Flight Booking', icon: 'flight', image: '/images/travel_icons/flight.png', actionType: 'link', actionTarget: '/travel-transport/flights' },
+  { id: 'ferry', label: 'Ferry / Boat Booking', icon: 'directions_boat', image: '/images/travel_icons/ferry.png', actionType: 'link', actionTarget: '/travel-transport/ferry' },
+  { id: 'shuttle', label: 'Shuttle / Van Booking', icon: 'airport_shuttle', image: '/images/travel_icons/shuttle.png', actionType: 'link', actionTarget: '/travel-transport/shuttle' },
+  { id: 'helicopter', label: 'Helicopter Booking', icon: 'flight_takeoff', image: '/images/travel_icons/helicopter.png', actionType: 'link', actionTarget: '/travel-transport/helicopter' },
+  { id: 'cabs', label: 'Cab / Taxi Booking', icon: 'local_taxi', image: '/images/travel_icons/cab.png', actionType: 'link', actionTarget: '/travel-transport/cabs' },
+  { id: 'bike-rental', label: 'Bike Rental', icon: 'two_wheeler', image: '/images/travel_icons/bike.png', actionType: 'link', actionTarget: '/travel-transport/bike-rental' },
+  { id: 'car-rental', label: 'Self-Drive Car Rental', icon: 'directions_car', image: '/images/travel_icons/car.png', actionType: 'link', actionTarget: '/travel-transport/car-rental' },
 
   // Stay & Accommodation
-  { id: 'hotels', label: 'Hotel Booking', icon: 'hotel', actionType: 'link', actionTarget: '/home/hotels' },
-  { id: 'resorts', label: 'Resort Booking', icon: 'beach_access', actionType: 'link', actionTarget: '/stay-accommodation/resorts' },
-  { id: 'villas', label: 'Homestay / Villa', icon: 'home', actionType: 'link', actionTarget: '/stay-accommodation/villas' },
-  { id: 'hostels', label: 'Hostel Booking', icon: 'bed', actionType: 'link', actionTarget: '/stay-accommodation/hostels' },
-  { id: 'camping', label: 'Camping Booking', icon: 'camping', actionType: 'link', actionTarget: '/stay-accommodation/camping' },
+  { id: 'hotels', label: 'Hotel Booking', icon: 'hotel', image: '/images/stay_icons/hotel.png?v=5', actionType: 'link', actionTarget: '/home/hotels' },
+  { id: 'resorts', label: 'Resort Booking', icon: 'beach_access', image: '/images/stay_icons/resort.png?v=5', actionType: 'link', actionTarget: '/stay-accommodation/resorts' },
+  { id: 'villas', label: 'Homestay / Villa', icon: 'home', image: '/images/stay_icons/villa.png?v=5', actionType: 'link', actionTarget: '/stay-accommodation/villas' },
+  { id: 'hostels', label: 'Hostel Booking', icon: 'bed', image: '/images/stay_icons/hostel.png?v=5', actionType: 'link', actionTarget: '/stay-accommodation/hostels' },
+  { id: 'camping', label: 'Camping Booking', icon: 'camping', image: '/images/stay_icons/camping.png?v=5', actionType: 'link', actionTarget: '/stay-accommodation/camping' },
 
   // Entertainment & Events
-  { id: 'movies', label: 'Cinema / Movie Tickets', icon: 'movie', actionType: 'link', actionTarget: '/entertainment-events/movies' },
-  { id: 'theatre', label: 'Theatre Shows', icon: 'theater_comedy', actionType: 'link', actionTarget: '/entertainment-events/theatre' },
-  { id: 'concerts', label: 'Concert Tickets', icon: 'music_note', actionType: 'link', actionTarget: '/entertainment-events/concerts' },
-  { id: 'events', label: 'Events & Festivals', icon: 'festival', actionType: 'link', actionTarget: '/entertainment-events/events' },
-  { id: 'exhibitions', label: 'Exhibition Entry', icon: 'local_activity', actionType: 'link', actionTarget: '/entertainment-events/exhibitions' },
-  { id: 'workshops', label: 'Workshops / Classes', icon: 'palette', actionType: 'link', actionTarget: '/entertainment-events/workshops' },
-  { id: 'gaming', label: 'Gaming Arena Booking', icon: 'sports_esports', actionType: 'link', actionTarget: '/entertainment-events/gaming' },
+  { id: 'movies', label: 'Cinema / Movie Tickets', icon: 'movie', image: '/images/entertainment_icons/cinema.png?v=2', actionType: 'link', actionTarget: '/entertainment-events/movies' },
+  { id: 'theatre', label: 'Theatre Shows', icon: 'theater_comedy', image: '/images/entertainment_icons/theatre.png?v=2', actionType: 'link', actionTarget: '/entertainment-events/theatre' },
+  { id: 'concerts', label: 'Concert Tickets', icon: 'music_note', image: '/images/entertainment_icons/concert.png?v=2', actionType: 'link', actionTarget: '/entertainment-events/concerts' },
+  { id: 'events', label: 'Events & Festivals', icon: 'festival', image: '/images/entertainment_icons/events.png?v=2', actionType: 'link', actionTarget: '/entertainment-events/events' },
+  { id: 'exhibitions', label: 'Exhibition Entry', icon: 'local_activity', image: '/images/entertainment_icons/exhibition.png?v=2', actionType: 'link', actionTarget: '/entertainment-events/exhibitions' },
+  { id: 'workshops', label: 'Workshops / Classes', icon: 'palette', image: '/images/entertainment_icons/workshops.png?v=2', actionType: 'link', actionTarget: '/entertainment-events/workshops' },
+  { id: 'gaming', label: 'Gaming Arena Booking', icon: 'sports_esports', image: '/images/entertainment_icons/gaming.png?v=2', actionType: 'link', actionTarget: '/entertainment-events/gaming' },
 
   // Sports & Turf
-  { id: 'football-turf', label: 'Football Turf', icon: 'sports_soccer', actionType: 'link', actionTarget: '/sports-turf/football-turf' },
-  { id: 'cricket-ground', label: 'Cricket Ground', icon: 'sports_cricket', actionType: 'link', actionTarget: '/sports-turf/cricket-ground' },
-  { id: 'badminton', label: 'Badminton Court', icon: 'sports_tennis', actionType: 'link', actionTarget: '/sports-turf/badminton' },
-  { id: 'tennis', label: 'Tennis Court', icon: 'sports_tennis', actionType: 'link', actionTarget: '/sports-turf/tennis' },
-  { id: 'basketball', label: 'Basketball Court', icon: 'sports_basketball', actionType: 'link', actionTarget: '/sports-turf/basketball' },
-  { id: 'swimming', label: 'Swimming Pool Slots', icon: 'pool', actionType: 'link', actionTarget: '/sports-turf/swimming' },
-  { id: 'play-arena', label: 'Indoor Play Arena', icon: 'toys', actionType: 'link', actionTarget: '/sports-turf/play-arena' },
+  { id: 'football-turf', label: 'Football Turf', icon: 'sports_soccer', image: '/images/sports_icons/football.png', actionType: 'link', actionTarget: '/sports-turf/football-turf' },
+  { id: 'cricket-ground', label: 'Cricket Ground', icon: 'sports_cricket', image: '/images/sports_icons/cricket.png', actionType: 'link', actionTarget: '/sports-turf/cricket-ground' },
+  { id: 'badminton', label: 'Badminton Court', icon: 'sports_tennis', image: '/images/sports_icons/badminton.png', actionType: 'link', actionTarget: '/sports-turf/badminton' },
+  { id: 'tennis', label: 'Tennis Court', icon: 'sports_tennis', image: '/images/sports_icons/tennis.png', actionType: 'link', actionTarget: '/sports-turf/tennis' },
+  { id: 'basketball', label: 'Basketball Court', icon: 'sports_basketball', image: '/images/sports_icons/basketball.png', actionType: 'link', actionTarget: '/sports-turf/basketball' },
+  { id: 'swimming', label: 'Swimming Pool Slots', icon: 'pool', image: '/images/sports_icons/swimming.png', actionType: 'link', actionTarget: '/sports-turf/swimming' },
+  { id: 'play-arena', label: 'Indoor Play Arena', icon: 'toys', image: '/images/sports_icons/play-arena.png', actionType: 'link', actionTarget: '/sports-turf/play-arena' },
 
   // Lifestyle & Local Services
-  { id: 'dining', label: 'Restaurant Table Reservation', icon: 'restaurant', actionType: 'link', actionTarget: '/lifestyle-local/dining' },
-  { id: 'salons', label: 'Salon / Spa Appointment', icon: 'content_cut', actionType: 'link', actionTarget: '/lifestyle-local/salons' },
-  { id: 'gym-yoga', label: 'Gym / Yoga Slot Booking', icon: 'fitness_center', actionType: 'link', actionTarget: '/lifestyle-local/gym-yoga' },
-  { id: 'doctor', label: 'Doctor Appointment', icon: 'medical_services', actionType: 'link', actionTarget: '/lifestyle-local/doctor' },
-  { id: 'electrician', label: 'Electrician Booking', icon: 'bolt', actionType: 'link', actionTarget: '/lifestyle-local/electrician' },
-  { id: 'plumber', label: 'Plumber Booking', icon: 'plumbing', actionType: 'link', actionTarget: '/lifestyle-local/plumber' },
-  { id: 'cleaning', label: 'Cleaning Service', icon: 'mop', actionType: 'link', actionTarget: '/lifestyle-local/cleaning' },
-  { id: 'technician', label: 'Technician Service', icon: 'build', actionType: 'link', actionTarget: '/lifestyle-local/technician' },
-  { id: 'studio', label: 'Studio Booking', icon: 'photo_camera', actionType: 'link', actionTarget: '/lifestyle-local/studio' },
+  { id: 'dining', label: 'Restaurant Table Reservation', icon: 'restaurant', image: '/images/lifestyle_icons/dining.png', actionType: 'link', actionTarget: '/lifestyle-local/dining' },
+  { id: 'salons', label: 'Salon / Spa Appointment', icon: 'content_cut', image: '/images/lifestyle_icons/salon.png', actionType: 'link', actionTarget: '/lifestyle-local/salons' },
+  { id: 'gym-yoga', label: 'Gym / Yoga Slot Booking', icon: 'fitness_center', image: '/images/lifestyle_icons/yoga.png', actionType: 'link', actionTarget: '/lifestyle-local/gym-yoga' },
+  { id: 'doctor', label: 'Doctor Appointment', icon: 'medical_services', image: '/images/lifestyle_icons/doctor.png', actionType: 'link', actionTarget: '/lifestyle-local/doctor' },
+  { id: 'electrician', label: 'Electrician Booking', icon: 'bolt', image: '/images/lifestyle_icons/electrician.png', actionType: 'link', actionTarget: '/lifestyle-local/electrician' },
+  { id: 'plumber', label: 'Plumber Booking', icon: 'plumbing', image: '/images/lifestyle_icons/plumber.png', actionType: 'link', actionTarget: '/lifestyle-local/plumber' },
+  { id: 'cleaning', label: 'Cleaning Service', icon: 'mop', image: '/images/lifestyle_icons/cleaning.png', actionType: 'link', actionTarget: '/lifestyle-local/cleaning' },
+  { id: 'technician', label: 'Technician Service', icon: 'build', image: '/images/lifestyle_icons/technician.png', actionType: 'link', actionTarget: '/lifestyle-local/technician' },
+  { id: 'studio', label: 'Studio Booking', icon: 'photo_camera', image: '/images/lifestyle_icons/studio.png', actionType: 'link', actionTarget: '/lifestyle-local/studio' },
 
   // Business & Professional
-  { id: 'coworking', label: 'Co-working Space', icon: 'laptop_mac', actionType: 'link', actionTarget: '/business-professional/coworking' },
-  { id: 'meeting-room', label: 'Meeting Room', icon: 'groups', actionType: 'link', actionTarget: '/business-professional/meeting-room' },
-  { id: 'podcast', label: 'Podcast Studio', icon: 'mic', actionType: 'link', actionTarget: '/business-professional/podcast' },
-  { id: 'conference', label: 'Conference Hall', icon: 'co_present', actionType: 'link', actionTarget: '/business-professional/conference' },
-  { id: 'training', label: 'Training Sessions', icon: 'school', actionType: 'link', actionTarget: '/business-professional/training' },
+  { id: 'coworking', label: 'Co-working Space', icon: 'laptop_mac', image: '/images/workspace_icons/coworking.png', actionType: 'link', actionTarget: '/business-professional/coworking' },
+  { id: 'meeting-room', label: 'Meeting Room', icon: 'groups', image: '/images/workspace_icons/meeting.png', actionType: 'link', actionTarget: '/business-professional/meeting-room' },
+  { id: 'podcast', label: 'Podcast Studio', icon: 'mic', image: '/images/workspace_icons/podcast.png', actionType: 'link', actionTarget: '/business-professional/podcast' },
+  { id: 'conference', label: 'Conference Hall', icon: 'co_present', image: '/images/workspace_icons/conference.png', actionType: 'link', actionTarget: '/business-professional/conference' },
+  { id: 'training', label: 'Training Sessions', icon: 'school', image: '/images/workspace_icons/training.png', actionType: 'link', actionTarget: '/business-professional/training' },
 
   // Religious Services
-  { id: 'darshan', label: 'Temple Darshan Booking', icon: 'temple_hindu', actionType: 'link', actionTarget: '/religious-government/darshan' },
-  { id: 'pooja', label: 'Pooja Slot Booking', icon: 'self_care', actionType: 'link', actionTarget: '/religious-government/pooja' },
-  { id: 'pilgrimage', label: 'Pilgrimage Packages', icon: 'map', actionType: 'link', actionTarget: '/religious-government/pilgrimage' },
+  { id: 'darshan', label: 'Temple Darshan Booking', icon: 'temple_hindu', image: '/images/religious_icons/temple-darshan.png', actionType: 'link', actionTarget: '/religious-government/darshan' },
+  { id: 'pooja', label: 'Pooja Slot Booking', icon: 'self_care', image: '/images/religious_icons/pooja-slot.png', actionType: 'link', actionTarget: '/religious-government/pooja' },
+  { id: 'pilgrimage', label: 'Pilgrimage Packages', icon: 'map', image: '/images/religious_icons/pilgrimage.png', actionType: 'link', actionTarget: '/religious-government/pilgrimage' },
 
   // Rental & Equipment Booking
-  { id: 'cycle-rental', label: 'Cycle Rental', icon: 'pedal_bike', actionType: 'link', actionTarget: '/rental-equipment/cycle-rental' },
-  { id: 'sports-bike', label: 'Sports Bike Rental', icon: 'motorcycle', actionType: 'link', actionTarget: '/rental-equipment/sports-bike' },
-  { id: 'camera', label: 'Camera Rental', icon: 'photo_camera', actionType: 'link', actionTarget: '/rental-equipment/camera' },
-  { id: 'sound-system', label: 'Sound System Rental', icon: 'volume_up', actionType: 'link', actionTarget: '/rental-equipment/sound-system' },
-  { id: 'event-equip', label: 'Event Equipment Rental', icon: 'chair', actionType: 'link', actionTarget: '/rental-equipment/event-equip' },
+  { id: 'cycle-rental', label: 'Cycle Rental', icon: 'pedal_bike', image: '/images/equipment_icons/cycle.png', actionType: 'link', actionTarget: '/rental-equipment/cycle-rental' },
+  { id: 'sports-bike', label: 'Sports Bike Rental', icon: 'motorcycle', image: '/images/equipment_icons/sports-bike.png', actionType: 'link', actionTarget: '/rental-equipment/sports-bike' },
+  { id: 'camera', label: 'Camera Rental', icon: 'photo_camera', image: '/images/equipment_icons/camera.png', actionType: 'link', actionTarget: '/rental-equipment/camera' },
+  { id: 'sound-system', label: 'Sound System Rental', icon: 'volume_up', image: '/images/equipment_icons/sound-system.png', actionType: 'link', actionTarget: '/rental-equipment/sound-system' },
+  { id: 'event-equip', label: 'Event Equipment Rental', icon: 'chair', image: '/images/equipment_icons/event-equipment.png', actionType: 'link', actionTarget: '/rental-equipment/event-equip' },
 
   // Personal & Miscellaneous Services
-  { id: 'pet-grooming', label: 'Pet Grooming Appointment', icon: 'pets', actionType: 'link', actionTarget: '/personal-misc/pet-grooming' },
-  { id: 'babysitting', label: 'Babysitting Service', icon: 'baby_changing_station', actionType: 'link', actionTarget: '/personal-misc/babysitting' },
-  { id: 'elder-care', label: 'Elder Care Service', icon: 'elderly', actionType: 'link', actionTarget: '/personal-misc/elder-care' },
-  { id: 'event-organizer', label: 'Event Organizer Booking', icon: 'cake', actionType: 'link', actionTarget: '/personal-misc/event-organizer' },
+  { id: 'pet-grooming', label: 'Pet Grooming Appointment', icon: 'pets', image: '/images/personal_icons/pet-grooming.png', actionType: 'link', actionTarget: '/personal-misc/pet-grooming' },
+  { id: 'babysitting', label: 'Babysitting Service', icon: 'baby_changing_station', image: '/images/personal_icons/babysitting.png', actionType: 'link', actionTarget: '/personal-misc/babysitting' },
+  { id: 'elder-care', label: 'Elder Care Service', icon: 'elderly', image: '/images/personal_icons/elder-care.png', actionType: 'link', actionTarget: '/personal-misc/elder-care' },
+  { id: 'event-organizer', label: 'Event Organizer Booking', icon: 'cake', image: '/images/personal_icons/event-organizer.png', actionType: 'link', actionTarget: '/personal-misc/event-organizer' },
 ];
 
 export const DEFAULT_8_SHORTCUTS = [

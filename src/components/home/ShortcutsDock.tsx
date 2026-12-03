@@ -28,7 +28,11 @@ export function ShortcutsDock() {
                 onClick={handleAction}
                 className="h-10 px-5 rounded-2xl border border-[color:var(--color-outline-variant)]/20 bg-[color:var(--color-surface-container)]/40 hover:border-[color:var(--color-primary)]/30 hover:bg-[color:var(--color-surface-container-high)]/60 hover:scale-[1.03] transition-all flex items-center gap-2 cursor-pointer text-xs font-extrabold text-[color:var(--color-on-surface-variant)] hover:text-[color:var(--color-on-surface)] shadow-sm backdrop-blur-md"
               >
-                <span className="material-symbols-outlined text-[16px] text-[color:var(--color-primary)]">{shortcut.icon}</span>
+                {shortcut.image ? (
+                  <img src={shortcut.image} alt={shortcut.label} className="w-6 h-6 object-contain shrink-0" />
+                ) : (
+                  <span className="material-symbols-outlined text-[16px] text-[color:var(--color-primary)]">{shortcut.icon}</span>
+                )}
                 <span>{shortcut.label}</span>
               </motion.button>
             );

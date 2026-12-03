@@ -283,7 +283,11 @@ export default function HomePage() {
                         onClick={handleAction}
                         className="h-10 px-3 rounded-xl border border-[color:var(--color-outline-variant)]/20 bg-[color:var(--color-surface-dim)]/50 hover:border-[color:var(--color-primary)]/45 hover:bg-[color:var(--color-surface-container-high)]/60 transition-all flex items-center gap-2 cursor-pointer text-xs font-semibold text-[color:var(--color-on-surface-variant)] hover:text-[color:var(--color-on-surface)] text-left truncate"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-[color:var(--color-primary)]">{shortcut.icon}</span>
+                        {shortcut.image ? (
+                          <img src={shortcut.image} alt={shortcut.label} className="w-6 h-6 object-contain shrink-0" />
+                        ) : (
+                          <span className="material-symbols-outlined text-[15px] text-[color:var(--color-primary)]">{shortcut.icon}</span>
+                        )}
                         <span className="truncate">{shortcut.label}</span>
                       </button>
                     );

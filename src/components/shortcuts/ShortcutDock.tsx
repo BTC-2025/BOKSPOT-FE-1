@@ -31,20 +31,26 @@ export function ShortcutDock() {
 
         const inner = (
           <>
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center
-                         bg-[color:var(--color-primary)]/10
-                         group-hover:bg-[color:var(--color-primary)]/20
-                         group-hover:scale-110 transition-all duration-300"
-              style={{ boxShadow: 'inset 0 0 0 1px rgba(255,215,0,0.08)' }}
-            >
-              <span
-                className="material-symbols-outlined text-[color:var(--color-primary)] text-[21px]"
-                style={{ fontVariationSettings: "'wght' 400" }}
+            {shortcut.image ? (
+              <div className="w-10 h-10 flex items-center justify-center group-hover:scale-110 transition-all duration-300">
+                <img src={shortcut.image} alt={shortcut.label} className="w-10 h-10 object-contain" />
+              </div>
+            ) : (
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center
+                           bg-[color:var(--color-primary)]/10
+                           group-hover:bg-[color:var(--color-primary)]/20
+                           group-hover:scale-110 transition-all duration-300"
+                style={{ boxShadow: 'inset 0 0 0 1px rgba(255,215,0,0.08)' }}
               >
-                {shortcut.icon}
-              </span>
-            </div>
+                <span
+                  className="material-symbols-outlined text-[color:var(--color-primary)] text-[21px]"
+                  style={{ fontVariationSettings: "'wght' 400" }}
+                >
+                  {shortcut.icon}
+                </span>
+              </div>
+            )}
             <span
               className="text-[11px] font-semibold text-center leading-tight
                          text-[color:var(--color-on-surface-variant)]

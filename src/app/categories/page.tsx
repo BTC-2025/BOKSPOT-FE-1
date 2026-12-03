@@ -40,78 +40,78 @@ const ALL_SEARCHABLE_SERVICES: SearchableService[] = SERVICE_GROUPS.flatMap((gro
 
 const SERVICE_IMAGE_MAP: Record<string, string> = {
   // Travel
-  'Bus Booking': 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600&auto=format&fit=crop&q=80',
-  'Train Booking': 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=600&auto=format&fit=crop&q=80',
-  'Flight Booking': 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=600&auto=format&fit=crop&q=80',
-  'Ferry / Boat Booking': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&auto=format&fit=crop&q=80',
-  'Shuttle / Van Booking': 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=600&auto=format&fit=crop&q=80',
-  'Helicopter Booking (Premium)': 'https://images.unsplash.com/photo-1540866225557-9e4c58100c67?w=600&auto=format&fit=crop&q=80',
-  'Cab / Taxi Booking': '/images/taxi_booking.jpg',
-  'Bike Rental': 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=600&auto=format&fit=crop&q=80',
-  'Self-Drive Car Rental': 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&auto=format&fit=crop&q=80',
+  'Bus Booking': '/images/travel_icons/bus.png',
+  'Train Booking': '/images/travel_icons/train.png',
+  'Flight Booking': '/images/travel_icons/flight.png',
+  'Ferry / Boat Booking': '/images/travel_icons/ferry.png',
+  'Shuttle / Van Booking': '/images/travel_icons/shuttle.png',
+  'Helicopter Booking (Premium)': '/images/travel_icons/helicopter.png',
+  'Cab / Taxi Booking': '/images/travel_icons/cab.png',
+  'Bike Rental': '/images/travel_icons/bike.png',
+  'Self-Drive Car Rental': '/images/travel_icons/car.png',
 
   // Stay
-  'Hotel Booking': 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&auto=format&fit=crop&q=80',
-  'Resort Booking': 'https://images.unsplash.com/photo-1540553016722-983e48a2cd10?w=600&auto=format&fit=crop&q=80',
-  'Homestay / Villa': 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=600&auto=format&fit=crop&q=80',
-  'Hostel Booking': 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600&auto=format&fit=crop&q=80',
-  'Camping Booking': 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=600&auto=format&fit=crop&q=80',
+  'Hotel Booking': '/images/stay_icons/hotel.png?v=5',
+  'Resort Booking': '/images/stay_icons/resort.png?v=5',
+  'Homestay / Villa': '/images/stay_icons/villa.png?v=5',
+  'Hostel Booking': '/images/stay_icons/hostel.png?v=5',
+  'Camping Booking': '/images/stay_icons/camping.png?v=5',
 
   // Entertainment
-  'Cinema / Movie Tickets': 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&auto=format&fit=crop&q=80',
-  'Theatre Shows': 'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=600&auto=format&fit=crop&q=80',
-  'Concert Tickets': 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80',
-  'Events & Festivals': 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&auto=format&fit=crop&q=80',
-  'Exhibition Entry': '/images/exhibition.jpg',
-  'Workshops / Classes': 'https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=80',
-  'Gaming Arena Booking': 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&auto=format&fit=crop&q=80',
+  'Cinema / Movie Tickets': '/images/entertainment_icons/cinema.png?v=2',
+  'Theatre Shows': '/images/entertainment_icons/theatre.png?v=2',
+  'Concert Tickets': '/images/entertainment_icons/concert.png?v=2',
+  'Events & Festivals': '/images/entertainment_icons/events.png?v=2',
+  'Exhibition Entry': '/images/entertainment_icons/exhibition.png?v=2',
+  'Workshops / Classes': '/images/entertainment_icons/workshops.png?v=2',
+  'Gaming Arena Booking': '/images/entertainment_icons/gaming.png?v=2',
 
   // Sports
-  'Football Turf': '/images/football.jpg',
-  'Cricket Ground': 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=600&auto=format&fit=crop&q=80',
-  'Badminton Court': 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=600&auto=format&fit=crop&q=80',
-  'Tennis Court': 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=600&auto=format&fit=crop&q=80',
-  'Basketball Court': 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=600&auto=format&fit=crop&q=80',
-  'Swimming Pool Slots': '/images/swimming.jpg',
-  'Indoor Play Arena': 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?w=600&auto=format&fit=crop&q=80',
+  'Football Turf': '/images/sports_icons/football.png',
+  'Cricket Ground': '/images/sports_icons/cricket.png',
+  'Badminton Court': '/images/sports_icons/badminton.png',
+  'Tennis Court': '/images/sports_icons/tennis.png',
+  'Basketball Court': '/images/sports_icons/basketball.png',
+  'Swimming Pool Slots': '/images/sports_icons/swimming.png',
+  'Indoor Play Arena': '/images/sports_icons/play-arena.png',
 
   // Lifestyle
-  'Restaurant Table Reservation': 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&auto=format&fit=crop&q=80',
-  'Salon / Spa Appointment': 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=600&auto=format&fit=crop&q=80',
-  'Gym Booking': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&auto=format&fit=crop&q=80',
-  'Yoga Booking': 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&auto=format&fit=crop&q=80',
-  'Gym / Yoga Slot Booking': 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&auto=format&fit=crop&q=80',
-  'Doctor Appointment': 'https://images.unsplash.com/photo-1638202993928-7267aad84c31?w=600&auto=format&fit=crop&q=80',
-  'Electrician Booking': 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=600&auto=format&fit=crop&q=80',
-  'Plumber Booking': '/images/plumbing_category.jpg',
-  'Cleaning Service': 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600&auto=format&fit=crop&q=80',
-  'Technician Service': 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?w=600&auto=format&fit=crop&q=80',
-  'Studio Booking': 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&auto=format&fit=crop&q=80',
+  'Restaurant Table Reservation': '/images/lifestyle_icons/dining.png',
+  'Salon / Spa Appointment': '/images/lifestyle_icons/salon.png',
+  'Gym Booking': '/images/lifestyle_icons/gym.png',
+  'Yoga Booking': '/images/lifestyle_icons/yoga.png',
+  'Gym / Yoga Slot Booking': '/images/lifestyle_icons/yoga.png',
+  'Doctor Appointment': '/images/lifestyle_icons/doctor.png',
+  'Electrician Booking': '/images/lifestyle_icons/electrician.png',
+  'Plumber Booking': '/images/lifestyle_icons/plumber.png',
+  'Cleaning Service': '/images/lifestyle_icons/cleaning.png',
+  'Technician Service': '/images/lifestyle_icons/technician.png',
+  'Studio Booking': '/images/lifestyle_icons/studio.png',
 
   // Business
-  'Co-working Space': 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&auto=format&fit=crop&q=80',
-  'Meeting Room': 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=600&auto=format&fit=crop&q=80',
-  'Podcast Studio': 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80',
-  'Conference Hall': 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80',
-  'Training Sessions': 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=600&auto=format&fit=crop&q=80',
+  'Co-working Space': '/images/workspace_icons/coworking.png',
+  'Meeting Room': '/images/workspace_icons/meeting.png',
+  'Podcast Studio': '/images/workspace_icons/podcast.png',
+  'Conference Hall': '/images/workspace_icons/conference.png',
+  'Training Sessions': '/images/workspace_icons/training.png',
 
   // Religious
-  'Temple Darshan Booking': 'https://images.unsplash.com/photo-1561361058-c24cecae35ca?w=600&auto=format&fit=crop&q=80',
-  'Pooja Slot Booking': '/images/pooja_category.jpg',
-  'Pilgrimage Packages': 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=600&auto=format&fit=crop&q=80',
+  'Temple Darshan Booking': '/images/religious_icons/temple-darshan.png',
+  'Pooja Slot Booking': '/images/religious_icons/pooja-slot.png',
+  'Pilgrimage Packages': '/images/religious_icons/pilgrimage.png',
 
   // Equipment Rentals
-  'Cycle Rental': 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=600&auto=format&fit=crop&q=80',
-  'Sports Bike Rental': 'https://images.unsplash.com/photo-1558981285-6f0c94958bb6?w=600&auto=format&fit=crop&q=80',
-  'Camera Rental': 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&auto=format&fit=crop&q=80',
-  'Sound System Rental': 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600&auto=format&fit=crop&q=80',
-  'Event Equipment Rental': 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=600&auto=format&fit=crop&q=80',
+  'Cycle Rental': '/images/equipment_icons/cycle.png',
+  'Sports Bike Rental': '/images/equipment_icons/sports-bike.png',
+  'Camera Rental': '/images/equipment_icons/camera.png',
+  'Sound System Rental': '/images/equipment_icons/sound-system.png',
+  'Event Equipment Rental': '/images/equipment_icons/event-equipment.png',
 
   // Personal Services
-  'Pet Grooming Appointment': 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=600&auto=format&fit=crop&q=80',
-  'Babysitting Service': 'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?w=600&auto=format&fit=crop&q=80',
-  'Elder Care Service': 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?w=600&auto=format&fit=crop&q=80',
-  'Event Organizer Booking': 'https://images.unsplash.com/photo-1469371670807-013ccf25f16a?w=600&auto=format&fit=crop&q=80'
+  'Pet Grooming Appointment': '/images/personal_icons/pet-grooming.png',
+  'Babysitting Service': '/images/personal_icons/babysitting.png',
+  'Elder Care Service': '/images/personal_icons/elder-care.png',
+  'Event Organizer Booking': '/images/personal_icons/event-organizer.png'
 };
 
 function getServiceImage(name: string): string {
@@ -731,22 +731,39 @@ function CategoriesContent() {
                 const price = getServicePrice(item.name);
                 const subtitle = getServiceSubtitle(item.name);
 
+                const imgSrc = getServiceImage(item.name);
+                const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/');
+
                 return (
                   <div
                     key={`${item.groupTitle}-${item.name}`}
-                    className="flex flex-col md:grid md:grid-cols-12 gap-3 px-6 py-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors items-center group"
+                    style={{ height: 80 }}
+                    className="flex flex-col md:grid md:grid-cols-12 gap-3 px-6 py-0 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors items-center group"
                   >
                     {/* Col 1: Icon + Name + Group */}
-                    <div className="w-full md:col-span-5 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-slate-900 border border-black/5 dark:border-white/10 relative shadow-2xs">
-                        <img
-                          src={getServiceImage(item.name)}
-                          alt={item.name}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
-                          loading="lazy"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-                      </div>
+                    <div className="w-full md:col-span-5 flex items-center gap-4">
+                      {is3dIcon ? (
+                        <div className="w-[72px] flex justify-start items-center shrink-0">
+                          <img
+                            src={imgSrc}
+                            alt={item.name}
+                            className="h-[58px] w-auto max-w-[72px] object-contain block transition-transform duration-200 ease-in-out group-hover:scale-[1.06] group-hover:-translate-y-[2px] drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]"
+                            loading="lazy"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-[72px] flex justify-start items-center shrink-0">
+                          <div className="w-[58px] h-[58px] rounded-[18px] overflow-hidden shrink-0 bg-slate-900 border border-black/5 dark:border-white/10 relative shadow-2xs">
+                            <img
+                              src={imgSrc}
+                              alt={item.name}
+                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
+                              loading="lazy"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                          </div>
+                        </div>
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <h3 className="font-extrabold text-xs text-[color:var(--color-on-surface)] group-hover:text-[color:var(--color-primary)] transition-colors truncate">

@@ -298,7 +298,9 @@ export function SmartSlotFinder() {
                           className="w-4 h-4 object-contain shrink-0 drop-shadow-xs" 
                         />
                       ) : (
-                        <span className="text-sm shrink-0">{activeCategory ? activeCategory.emoji : '🎯'}</span>
+                        <span className="material-symbols-outlined text-[15px] text-[#0A3161] dark:text-blue-300 shrink-0">
+                          category
+                        </span>
                       )}
                       <span className={`text-xs font-semibold truncate ${activeCategory ? 'text-[#0A3161] dark:text-white' : 'text-[#0A3161] dark:text-blue-300'}`}>
                         {activeCategory ? activeCategory.label : 'Select Category'}
@@ -328,9 +330,14 @@ export function SmartSlotFinder() {
                       : 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-400 hover:border-slate-400'
                   }`}
                 >
-                  <span className={`truncate text-xs ${activeService ? 'font-semibold text-slate-800 dark:text-white' : 'font-medium text-slate-400'}`}>
-                    {activeService ? activeService.label : (selectedCatId ? 'Select Service' : 'Choose Category First')}
-                  </span>
+                  <div className="flex items-center gap-2 min-w-0 truncate">
+                    {activeService?.image && (
+                      <img src={activeService.image} alt={activeService.label} className="w-5 h-5 object-contain shrink-0" />
+                    )}
+                    <span className={`truncate text-xs ${activeService ? 'font-semibold text-slate-800 dark:text-white' : 'font-medium text-slate-400'}`}>
+                      {activeService ? activeService.label : (selectedCatId ? 'Select Service' : 'Choose Category First')}
+                    </span>
+                  </div>
                   <span className={`material-symbols-outlined text-[16px] text-slate-400 shrink-0 ml-1 transition-transform duration-200 ${isServiceDropdownOpen ? 'rotate-180 text-[#0A3161]' : ''}`}>
                     arrow_drop_down
                   </span>
@@ -343,7 +350,7 @@ export function SmartSlotFinder() {
                       className="fixed inset-0 z-40"
                       onClick={() => setIsServiceDropdownOpen(false)}
                     />
-                    <div className="absolute right-0 top-full mt-1.5 w-56 max-h-56 overflow-y-auto z-50 bg-white dark:bg-[#1a202c] border border-black/10 dark:border-white/10 rounded-2xl shadow-xl p-1.5 animate-in fade-in zoom-in-95 duration-150 custom-scrollbar">
+                    <div className="absolute right-0 top-full mt-1.5 w-64 max-h-60 overflow-y-auto z-50 bg-white dark:bg-[#1a202c] border border-black/10 dark:border-white/10 rounded-2xl shadow-xl p-1.5 animate-in fade-in zoom-in-95 duration-150 custom-scrollbar">
                       <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
                         {activeCategory ? activeCategory.label : 'Select'} Services
                       </div>
@@ -363,7 +370,12 @@ export function SmartSlotFinder() {
                                 : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                             }`}
                           >
-                            <span className="truncate">{service.label}</span>
+                            <div className="flex items-center gap-2 min-w-0 truncate">
+                              {service.image && (
+                                <img src={service.image} alt={service.label} className="w-5 h-5 object-contain shrink-0" />
+                              )}
+                              <span className="truncate">{service.label}</span>
+                            </div>
                             {isSelected && (
                               <span className="material-symbols-outlined text-[14px] text-[#0A3161] shrink-0">
                                 check

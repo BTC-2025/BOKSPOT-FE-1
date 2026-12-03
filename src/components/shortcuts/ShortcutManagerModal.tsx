@@ -81,22 +81,28 @@ export function ShortcutManagerModal() {
                   }
                   toggleShortcut(item.id);
                 }}
-                className={`flex items-center justify-between p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
+                className={`flex items-center justify-between h-[76px] px-3 rounded-xl text-left border transition-all cursor-pointer ${
                   isSelected 
                     ? 'bg-[#0A3161]/10 border-[#0A3161] text-[#0A3161] dark:text-blue-400 shadow-xs' 
                     : 'bg-slate-50/80 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800/80 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                    isSelected ? 'bg-[#0A3161] text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500'
-                  }`}>
-                    <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
-                  </div>
-                  <span className="text-xs font-semibold truncate">{item.label}</span>
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  {item.image ? (
+                    <div className="w-[50px] flex justify-center items-center shrink-0">
+                      <img src={item.image} alt={item.label} className="h-[48px] w-auto max-w-[50px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]" />
+                    </div>
+                  ) : (
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      isSelected ? 'bg-[#0A3161] text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500'
+                    }`}>
+                      <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
+                    </div>
+                  )}
+                  <span className="text-[13px] font-semibold leading-tight line-clamp-2 break-words min-w-0 flex-1">{item.label}</span>
                 </div>
 
-                <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ml-2 transition-all ${
+                <div className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ml-2 transition-all ${
                   isSelected 
                     ? 'border-[#0A3161] bg-[#0A3161] text-white shadow-2xs' 
                     : 'border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50'

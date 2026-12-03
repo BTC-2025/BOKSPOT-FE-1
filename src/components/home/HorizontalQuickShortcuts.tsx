@@ -56,16 +56,26 @@ export function HorizontalQuickShortcuts() {
 
           const buttonContent = (
             <>
-              <span className="material-symbols-outlined text-[18px] text-[#0A3161] dark:text-blue-400 group-hover:text-[#0A3161] dark:group-hover:text-blue-300 group-active:text-white transition-colors">
-                {shortcut.icon}
-              </span>
+              {shortcut.image ? (
+                <div className="w-[48px] flex justify-center items-center shrink-0">
+                  <img
+                    src={shortcut.image}
+                    alt={shortcut.label}
+                    className="h-[40px] w-auto max-w-[48px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)] transition-transform duration-200 ease-in-out group-hover:scale-[1.06] group-hover:-translate-y-[2px]"
+                  />
+                </div>
+              ) : (
+                <span className="material-symbols-outlined text-[18px] text-[#0A3161] dark:text-blue-400 group-hover:text-[#0A3161] dark:group-hover:text-blue-300 group-active:text-white transition-colors">
+                  {shortcut.icon}
+                </span>
+              )}
               <span className="text-xs font-bold text-slate-800 dark:text-white group-active:text-white tracking-tight whitespace-nowrap transition-colors">
                 {shortcut.label}
               </span>
             </>
           );
 
-          const baseBtnClasses = "group h-11 px-4 rounded-xl md:rounded-2xl border border-black/10 dark:border-white/[0.04] bg-white dark:bg-[#1a2232] hover:bg-[#0A3161]/[0.06] dark:hover:bg-[#0A3161]/30 hover:border-[#0A3161]/50 active:bg-[#0A3161] active:text-white active:border-[#0A3161] active:shadow-[0_4px_16px_rgba(10,49,97,0.3)] text-slate-800 dark:text-white flex items-center gap-2.5 shrink-0 transition-all duration-150 hover:scale-[1.02] active:scale-[0.97] cursor-pointer shadow-xs focus:outline-hidden";
+          const baseBtnClasses = "group h-[58px] pl-[14px] pr-[20px] rounded-xl md:rounded-2xl border border-black/10 dark:border-white/[0.04] bg-white dark:bg-[#1a2232] hover:bg-[#0A3161]/[0.06] dark:hover:bg-[#0A3161]/30 hover:border-[#0A3161]/50 active:bg-[#0A3161] active:text-white active:border-[#0A3161] active:shadow-[0_4px_16px_rgba(10,49,97,0.3)] text-slate-800 dark:text-white flex items-center gap-2.5 shrink-0 transition-all duration-150 hover:scale-[1.02] active:scale-[0.97] cursor-pointer shadow-xs focus:outline-hidden";
 
           if (shortcut.actionType === 'modal') {
             return (
