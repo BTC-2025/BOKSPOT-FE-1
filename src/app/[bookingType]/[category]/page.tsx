@@ -22,7 +22,7 @@ import { calculateDistance } from '../../../lib/geoUtils';
 // import { getFitnessConfig } from '../../../lib/fitnessData';
 // import { getClinicConfig } from '../../../lib/clinicalData';
 // import { getHomeServiceConfig } from '../../../lib/homeServicesData';
-import { Film, Clapperboard, Play, Flame, Utensils, Coffee, Award } from 'lucide-react';
+import { Film, Clapperboard, Play, Flame, Utensils, Coffee, Award, PawPrint, Home, Building2, Briefcase, Wrench } from 'lucide-react';
 
 const MapComponent = dynamic(() => import('../../../components/MapComponent'), {
   ssr: false,
@@ -1841,14 +1841,15 @@ export default function ProviderDiscoveryPage() {
 
   const isHostelOrPg = category === 'hostels' || category === 'pg-hostels' || (categoryName || '').toLowerCase().includes('hostel') || (categoryName || '').toLowerCase().includes('pg');
   const isPgCategory = category === 'pg-hostels';
-  const isDoctorCategory = category === 'doctor' || (bookingType === 'lifestyle_local' && category.includes('doctor'));
+  const isLifestyleLocal = bookingType === 'lifestyle-local' || bookingType === 'lifestyle_local';
+  const isDoctorCategory = category === 'doctor' || (isLifestyleLocal && category.includes('doctor'));
   const isPetGroomingCategory = category === 'pet-grooming' || category.includes('pet-groom');
   const isHomeServicesCategory = ['plumber', 'electrician', 'cleaning', 'technician', 'babysitting', 'elder-care', 'event-organizer', 'pet-grooming'].includes(category);
   const isStudioCategory = ['studio', 'photo-studios', 'dance-studio', 'podcast'].includes(category) || category.includes('studio');
   const isWorkspaceCategory = !isStudioCategory && (['coworking', 'meeting-room', 'conference', 'training'].includes(category) || category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'));
-  const isSalonCategory = !isStudioCategory && !isWorkspaceCategory && (category === 'salons' || category === 'spa' || (bookingType === 'lifestyle_local' && (category.includes('salon') || category.includes('spa'))));
-  const isFitnessCategory = category === 'gym' || category === 'yoga' || category === 'gym-yoga' || (bookingType === 'lifestyle_local' && (category.includes('gym') || category.includes('yoga') || category.includes('fitness')));
-  const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && ['appointment'].includes(category)) || (bookingType === 'lifestyle_local' && !isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && (category.includes('appointment')));
+  const isSalonCategory = !isStudioCategory && !isWorkspaceCategory && (category === 'salons' || category === 'spa' || (isLifestyleLocal && (category.includes('salon') || category.includes('spa'))));
+  const isFitnessCategory = category === 'gym' || category === 'yoga' || category === 'gym-yoga' || (isLifestyleLocal && (category.includes('gym') || category.includes('yoga') || category.includes('fitness')));
+  const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && ['appointment'].includes(category)) || (isLifestyleLocal && !isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && (category.includes('appointment')));
   const isDiningCategory = category === 'dining' || category === 'restaurants' || (bookingType === 'lifestyle-local' && (category.includes('dine') || category.includes('food') || category.includes('restaurant')));
   const isSportsCategory = (bookingType || '').toLowerCase().includes('sport') || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
   const isEntertainmentCategory = (bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'exhibitions', 'workshops', 'gaming'].includes((category || '').toLowerCase());
@@ -2837,7 +2838,7 @@ export default function ProviderDiscoveryPage() {
                   {item.isCity ? (
                     <MapPin size={13} className="text-[#ff6325] shrink-0" />
                   ) : (
-                    itemIcon || <Sparkles size={13} className="text-amber-500 shrink-0" />
+                    itemIcon || <Building2 size={13} className="text-amber-500 shrink-0" />
                   )}
                   <span className="truncate">{item.label}</span>
                 </span>
@@ -5995,7 +5996,7 @@ export default function ProviderDiscoveryPage() {
                       </button>
                     )}
                   </div>
-                  {showAutocomplete && renderSearchAutocompleteDropdown('Workspaces, Hubs & Areas', 'Verified Workspace', <Sparkles size={13} className="text-amber-500 shrink-0" />)}
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Workspaces, Hubs & Areas', 'Verified Workspace', <Briefcase size={13} className="text-amber-500 shrink-0" />)}
                 </div>
 
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
@@ -6228,14 +6229,14 @@ export default function ProviderDiscoveryPage() {
                       </button>
                     )}
                   </div>
-                  {showAutocomplete && renderSearchAutocompleteDropdown('Pet Spas, Services & Areas', 'Pet Grooming Spa', <Heart size={13} className="text-amber-500 shrink-0" />)}
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Pet Spas, Services & Areas', 'Pet Grooming Spa', <PawPrint size={13} className="text-amber-500 shrink-0" />)}
                 </div>
 
                 {/* 2. Pet Type (Dog / Cat) */}
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <div className="flex items-center gap-3 w-full text-left">
                     <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
-                      <Heart size={18} />
+                      <PawPrint size={18} />
                     </div>
                     <div className="flex flex-col min-w-0 flex-1 relative group/pettype outline-none" tabIndex={0}>
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">PET TYPE</span>
@@ -6283,7 +6284,7 @@ export default function ProviderDiscoveryPage() {
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <div className="flex items-center gap-3 w-full text-left">
                     <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
-                      <Sparkles size={18} />
+                      {petVisitModeFilter === 'IN_SALON' ? <Building2 size={18} /> : <Home size={18} />}
                     </div>
                     <div className="flex flex-col min-w-0 flex-1 relative group/petvisit outline-none" tabIndex={0}>
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">VISIT MODE</span>
@@ -6508,7 +6509,7 @@ export default function ProviderDiscoveryPage() {
                   {showAutocomplete && renderSearchAutocompleteDropdown(
                     category.includes('pet-groom') ? 'Pet Spas, Services & Areas' : 'Services, Experts & Areas',
                     category.includes('pet-groom') ? 'Pet Grooming Spa' : `${categoryName} Expert`,
-                    <Sparkles size={13} className="text-amber-500 shrink-0" />
+                    category.includes('pet-groom') ? <PawPrint size={13} className="text-amber-500 shrink-0" /> : <Wrench size={13} className="text-amber-500 shrink-0" />
                   )}
                 </div>
 
@@ -8194,6 +8195,8 @@ export default function ProviderDiscoveryPage() {
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${studioCrewFilter > 0 ? `&crew=${studioCrewFilter}` : ''}`
                               : isWorkspaceCategory
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${workspaceTypeFilter !== 'ALL' ? `&spaceType=${encodeURIComponent(workspaceTypeFilter)}` : ''}${workspaceSeatsFilter > 0 ? `&seats=${workspaceSeatsFilter}` : ''}`
+                              : isPetGroomingCategory
+                              ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${petSpeciesFilter !== 'ALL' ? `&petType=${petSpeciesFilter}` : ''}${petVisitModeFilter !== 'ALL' ? `&visitMode=${petVisitModeFilter}` : ''}`
                               : `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || new Date().toISOString().split('T')[0])}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}`
                             }
                             className="block h-full"

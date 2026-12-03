@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Map, Clock, CheckCircle2, ChevronRight, ChevronLeft, ChevronDown, Info, ShieldCheck, Search, Users, Utensils, X, Calendar, Bed, Star, Heart, Check, MapPin, ExternalLink, Headphones, Award, Minus, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, Map, Clock, CheckCircle2, ChevronRight, ChevronLeft, ChevronDown, Info, ShieldCheck, Search, Users, Utensils, X, Calendar, Bed, Star, Heart, Check, MapPin, ExternalLink, Headphones, Award, Minus, Plus, Sparkles, PawPrint, Home, Building2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useLocationStore, useBookingFlowStore, ALL_CITIES, POPULAR_CITIES } from '@/lib/store';
 import { BokspotLoader } from '@/components/ui/BokspotLoader';
@@ -220,6 +220,16 @@ export default function VenueProfilePage() {
   const queryParamSlot = searchParams?.get('slot');
 
   const [selectedDate, setSelectedDate] = useState(() => queryParamDate || todayStr);
+  const [petGroomTypeFilter, setPetGroomTypeFilter] = useState<'ALL' | 'DOG' | 'CAT'>(() => {
+    const p = (searchParams?.get('petType') || '').toUpperCase();
+    return p === 'DOG' || p === 'CAT' ? p : 'ALL';
+  });
+  const [petGroomVisitFilter, setPetGroomVisitFilter] = useState<'ALL' | 'IN_SALON' | 'HOME_VISIT'>(() => {
+    const v = (searchParams?.get('visitMode') || '').toUpperCase();
+    return v === 'IN_SALON' || v === 'HOME_VISIT' ? v : 'ALL';
+  });
+  const [isPetTypeMenuOpen, setIsPetTypeMenuOpen] = useState(false);
+  const [isPetVisitMenuOpen, setIsPetVisitMenuOpen] = useState(false);
   const [selectedHourSlot, setSelectedHourSlot] = useState<string | null>(null);
   const [selectedTurfService, setSelectedTurfService] = useState<any | null>(null);
   const [selectedTurfAddons, setSelectedTurfAddons] = useState<string[]>([]);
@@ -1431,7 +1441,7 @@ export default function VenueProfilePage() {
 
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#033266]/10 dark:bg-[#ff6325]/15 text-[#033266] dark:text-[#ff6325] flex items-center justify-center font-bold shrink-0">
-                    <Sparkles size={18} />
+                    <Award size={18} />
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
@@ -1492,7 +1502,7 @@ export default function VenueProfilePage() {
                       Grooming Date
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {searchParams?.get('date') || selectedDate || todayStr}
+                      {selectedDate || searchParams?.get('date') || todayStr}
                     </span>
                   </div>
                 </div>
@@ -1501,14 +1511,14 @@ export default function VenueProfilePage() {
 
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#033266]/10 dark:bg-[#ff6325]/15 text-[#033266] dark:text-[#ff6325] flex items-center justify-center font-bold shrink-0">
-                    <Sparkles size={18} />
+                    <Award size={18} />
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
                       Pet Care &amp; Visit Mode
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      Dogs &amp; Cats • In-Salon &amp; Home Visit
+                      {petGroomTypeFilter === 'DOG' ? 'Dogs' : petGroomTypeFilter === 'CAT' ? 'Cats' : 'Dogs & Cats'} • {petGroomVisitFilter === 'IN_SALON' ? 'In-Salon Spa' : petGroomVisitFilter === 'HOME_VISIT' ? 'Home Visit' : 'In-Salon & Home Visit'}
                     </span>
                   </div>
                 </div>
@@ -1639,7 +1649,267 @@ export default function VenueProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               className={`mt-3 p-5 bg-white dark:bg-[#0f1219] rounded-3xl border border-slate-200 dark:border-white/10 shadow-lg text-xs space-y-4 ${isFacility || isEntertainment ? 'w-full max-w-2xl' : 'w-full'}`}
             >
-              {isStudio ? (
+              {isPetGrooming ? (
+                /* ================= Dedicated Pet Grooming Date, Pet Type & Visit Mode Editor ================= */
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* 1. Custom BokSpot Calendar Picker */}
+                    <div className="relative">
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        GROOMING APPOINTMENT DATE
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                          setIsPetTypeMenuOpen(false);
+                          setIsPetVisitMenuOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  <ChevronLeft size={14} />
+                                </button>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  <ChevronRight size={14} />
+                                </button>
+                              </div>
+                              <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+                                <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                    <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                  ))}
+                                </div>
+                                <div className="grid grid-cols-7 gap-y-1 text-center">
+                                  {cells.map((day, idx) => {
+                                    if (!day) return <div key={`pet-cal-empty-${idx}`} className="h-7" />;
+                                    const dStr = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                    const isPast = dStr < todayStr;
+                                    const isSel = dStr === (selectedDate || todayStr);
+                                    return (
+                                      <button
+                                        key={dStr}
+                                        type="button"
+                                        disabled={isPast}
+                                        onClick={() => {
+                                          setSelectedDate(dStr);
+                                          setIsStudioCalOpen(false);
+                                        }}
+                                        className={`w-7 h-7 mx-auto rounded-full text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center ${
+                                          isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : isSel
+                                              ? 'bg-[#ff6325] text-white font-black shadow-xs'
+                                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                        }`}
+                                      >
+                                        {day}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 2. Custom BokSpot Pet Type Dropdown */}
+                    <div className="relative">
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        PET TYPE
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPetTypeMenuOpen((v) => !v);
+                          setIsPetVisitMenuOpen(false);
+                          setIsStudioCalOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <PawPrint size={14} className="text-[#ff6325] shrink-0" />
+                          <span className="truncate">
+                            {petGroomTypeFilter === 'DOG'
+                              ? 'Dog Grooming'
+                              : petGroomTypeFilter === 'CAT'
+                              ? 'Cat Grooming'
+                              : 'All Pets (Dog & Cat)'}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform shrink-0 ${isPetTypeMenuOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isPetTypeMenuOpen && (
+                        <>
+                          <div className="fixed inset-0 z-40" onClick={() => setIsPetTypeMenuOpen(false)} />
+                          <div className="absolute left-0 top-full mt-2 w-full min-w-[210px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                            {[
+                              { value: 'ALL', label: 'All Pets (Dog & Cat)' },
+                              { value: 'DOG', label: 'Dog Grooming' },
+                              { value: 'CAT', label: 'Cat Grooming' },
+                            ].map((opt) => {
+                              const isActive = petGroomTypeFilter === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setPetGroomTypeFilter(opt.value as 'ALL' | 'DOG' | 'CAT');
+                                    setIsPetTypeMenuOpen(false);
+                                  }}
+                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                    isActive
+                                      ? 'bg-[#ff6325] text-white'
+                                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  }`}
+                                >
+                                  <span>{opt.label}</span>
+                                  {isActive && <Check size={13} />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {/* 3. Custom BokSpot Visit Mode Dropdown */}
+                    <div className="relative">
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        VISIT MODE
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPetVisitMenuOpen((v) => !v);
+                          setIsPetTypeMenuOpen(false);
+                          setIsStudioCalOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          {petGroomVisitFilter === 'IN_SALON' ? (
+                            <Building2 size={14} className="text-[#ff6325] shrink-0" />
+                          ) : (
+                            <Home size={14} className="text-[#ff6325] shrink-0" />
+                          )}
+                          <span className="truncate">
+                            {petGroomVisitFilter === 'IN_SALON'
+                              ? 'In-Salon Spa'
+                              : petGroomVisitFilter === 'HOME_VISIT'
+                              ? 'Doorstep Home Visit'
+                              : 'In-Salon & Home Visit'}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform shrink-0 ${isPetVisitMenuOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isPetVisitMenuOpen && (
+                        <>
+                          <div className="fixed inset-0 z-40" onClick={() => setIsPetVisitMenuOpen(false)} />
+                          <div className="absolute left-0 top-full mt-2 w-full min-w-[210px] bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                            {[
+                              { value: 'ALL', label: 'In-Salon & Home Visit' },
+                              { value: 'IN_SALON', label: 'In-Salon Spa' },
+                              { value: 'HOME_VISIT', label: 'Doorstep Home Visit' },
+                            ].map((opt) => {
+                              const isActive = petGroomVisitFilter === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setPetGroomVisitFilter(opt.value as 'ALL' | 'IN_SALON' | 'HOME_VISIT');
+                                    setIsPetVisitMenuOpen(false);
+                                  }}
+                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                    isActive
+                                      ? 'bg-[#ff6325] text-white'
+                                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  }`}
+                                >
+                                  <span>{opt.label}</span>
+                                  {isActive && <Check size={13} />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 justify-end pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditSearchOpen(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditSearchOpen(false);
+                        const newQuery = new URLSearchParams(window.location.search);
+                        newQuery.set('date', selectedDate || todayStr);
+                        if (petGroomTypeFilter !== 'ALL') newQuery.set('petType', petGroomTypeFilter);
+                        else newQuery.delete('petType');
+                        if (petGroomVisitFilter !== 'ALL') newQuery.set('visitMode', petGroomVisitFilter);
+                        else newQuery.delete('visitMode');
+                        router.replace(`?${newQuery.toString()}`, { scroll: false });
+                        const el = document.getElementById('pet-grooming-booking-section');
+                        el?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="px-6 py-2 rounded-xl bg-[#ff6325] hover:bg-[#e04e13] text-white font-black text-xs cursor-pointer shadow-md"
+                    >
+                      Apply Search
+                    </button>
+                  </div>
+                </div>
+              ) : isStudio ? (
                 /* ================= Dedicated Studio Date & Crew Editor ================= */
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4833,6 +5103,9 @@ export default function VenueProfilePage() {
               liveServices={liveServices}
               setSelectedService={setSelectedService}
               setSelectedSlot={setSelectedSlot}
+              externalDate={selectedDate}
+              externalPetFilter={petGroomTypeFilter}
+              externalVisitFilter={petGroomVisitFilter}
             />
           </div>
         )}
@@ -4866,7 +5139,7 @@ export default function VenueProfilePage() {
         )}
 
         {isFacility && (
-          <div className="space-y-6 mb-10 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
+          <div id="available-slots-section" className="space-y-6 mb-10 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4">
               <div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -5370,12 +5643,26 @@ export default function VenueProfilePage() {
                       const timeLabel = `${slot.startTime} - ${slot.endTime}`;
                       const isSelected = selectedHourSlot === timeLabel;
                       const slotPrice = Number(slot.price) || Math.round(baseTariff * (sportsDurationHours || 1));
+                      const activeFacilityDate = selectedDate || sportsSlotDate || todayStr;
+                      const isSlotBooked = (bookings || []).some((b: any) => {
+                        if (!b || b.status === 'CANCELLED') return false;
+                        const bDate = b.date || b.metadata?.turfBooking?.date;
+                        if (bDate !== activeFacilityDate) return false;
+                        const bMerchantMatch =
+                          (b.merchantId && b.merchantId === merchantId) ||
+                          (b.merchantName && venueName && b.merchantName.toLowerCase() === venueName.toLowerCase());
+                        if (!bMerchantMatch) return false;
+                        const bTime = String(b.time || b.metadata?.turfBooking?.slotTime || '');
+                        return bTime.includes(slot.startTime) || bTime === timeLabel;
+                      });
 
                       return (
                         <button
                           key={sIdx}
                           type="button"
+                          disabled={isSlotBooked}
                           onClick={async () => {
+                            if (isSlotBooked) return;
                             setSelectedHourSlot(timeLabel);
                             const currentSvc = selectedTurfService || liveServices[0] || {};
                             if (!selectedTurfService) setSelectedTurfService(currentSvc);
@@ -5394,15 +5681,17 @@ export default function VenueProfilePage() {
                             });
                             setIsPricingCalculating(false);
                           }}
-                          className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${isSelected
-                            ? 'bg-[#033266] dark:bg-[#ff6325] text-white border-transparent shadow-md scale-102'
-                            : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-white/10 hover:border-[#033266] dark:hover:border-[#ff6325] text-slate-900 dark:text-white'
+                          className={`p-3 rounded-xl border text-center transition-all ${isSlotBooked
+                            ? 'bg-slate-100 dark:bg-slate-800/40 border-slate-200 dark:border-white/5 text-slate-400 cursor-not-allowed opacity-60'
+                            : isSelected
+                              ? 'bg-[#033266] dark:bg-[#ff6325] text-white border-transparent shadow-md scale-102 cursor-pointer'
+                              : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-white/10 hover:border-[#033266] dark:hover:border-[#ff6325] text-slate-900 dark:text-white cursor-pointer'
                             }`}
                         >
                           <span className="text-xs font-black block">{slot.startTime}</span>
                           <span className="text-[10px] opacity-75 font-semibold mt-0.5 block">to {slot.endTime}</span>
-                          <span className={`text-[10px] font-black mt-1 block ${isSelected ? 'text-white' : 'text-[#ff6325] dark:text-amber-400'}`}>
-                            ₹{slotPrice}
+                          <span className={`text-[10px] font-black mt-1 block ${isSlotBooked ? 'text-rose-500' : isSelected ? 'text-white' : 'text-[#ff6325] dark:text-amber-400'}`}>
+                            {isSlotBooked ? 'Booked' : `₹${slotPrice}`}
                           </span>
                         </button>
                       );
@@ -6998,6 +7287,10 @@ export default function VenueProfilePage() {
                             id: `wellness-${Date.now()}`,
                             name: `${venueName} — ${wellnessServiceMode === 'HOME_VISIT' ? 'Doorstep Home Service' : 'In-Salon Appointment'}`,
                             price: grandTotalPayable,
+                            merchantId,
+                            merchantName: venueName,
+                            merchant: { id: merchantId, name: venueName },
+                            category: category === 'spa' ? 'Spa & Wellness Treatments' : 'Salon & Spa Appointment',
                             metadata: {
                               appointmentBooking: {
                                 venueName,

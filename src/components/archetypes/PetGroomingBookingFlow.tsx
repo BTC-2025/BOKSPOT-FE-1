@@ -20,7 +20,7 @@ import {
   Home,
   Building2,
   AlertCircle,
-  Heart,
+  PawPrint,
   Camera,
   Scissors,
   Zap,
@@ -35,6 +35,9 @@ interface PetGroomingBookingFlowProps {
   liveServices: any[];
   setSelectedService: (svc: any) => void;
   setSelectedSlot: (slot: any) => void;
+  externalDate?: string;
+  externalPetFilter?: 'ALL' | 'DOG' | 'CAT';
+  externalVisitFilter?: 'ALL' | 'IN_SALON' | 'HOME_VISIT';
 }
 
 type PetType = 'DOG' | 'CAT' | 'BOTH';
@@ -82,6 +85,9 @@ export function PetGroomingBookingFlow({
   liveServices,
   setSelectedService,
   setSelectedSlot,
+  externalDate,
+  externalPetFilter,
+  externalVisitFilter,
 }: PetGroomingBookingFlowProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -144,6 +150,24 @@ export function PetGroomingBookingFlow({
   }, [dateParam]);
 
   useEffect(() => {
+    if (externalDate) setSelectedDate(externalDate);
+  }, [externalDate]);
+
+  useEffect(() => {
+    if (externalPetFilter === 'DOG' || externalPetFilter === 'CAT') {
+      setFilterChip(externalPetFilter);
+      setPetType(externalPetFilter);
+    } else if (externalVisitFilter === 'IN_SALON' || externalVisitFilter === 'HOME_VISIT') {
+      setFilterChip(externalVisitFilter);
+    } else if (externalPetFilter === 'ALL' && externalVisitFilter === 'ALL') {
+      setFilterChip('ALL');
+    }
+    if (externalVisitFilter === 'IN_SALON' || externalVisitFilter === 'HOME_VISIT') {
+      setVisitMode(externalVisitFilter);
+    }
+  }, [externalPetFilter, externalVisitFilter]);
+
+  useEffect(() => {
     const hasModal = Boolean(previewPkg || isModalOpen);
     if (!hasModal) return;
     const prevOverflow = document.body.style.overflow;
@@ -185,8 +209,22 @@ export function PetGroomingBookingFlow({
     const m = activePkg.metadata || {};
     const pType = String(m.petType || 'DOG_AND_CAT').toUpperCase();
     const vMode = String(m.visitMode || 'BOTH').toUpperCase();
-    setPetType(pType === 'CAT' ? 'CAT' : 'DOG');
-    setVisitMode(vMode === 'HOME_VISIT' ? 'HOME_VISIT' : 'IN_SALON');
+    const resolvedPet: PetType =
+      (externalPetFilter === 'DOG' || externalPetFilter === 'CAT') &&
+      (pType === 'DOG_AND_CAT' || pType === 'BOTH' || pType === externalPetFilter)
+        ? externalPetFilter
+        : pType === 'CAT'
+          ? 'CAT'
+          : 'DOG';
+    const resolvedVisit: VisitMode =
+      (externalVisitFilter === 'IN_SALON' || externalVisitFilter === 'HOME_VISIT') &&
+      (vMode === 'BOTH' || vMode === externalVisitFilter)
+        ? externalVisitFilter
+        : vMode === 'HOME_VISIT'
+          ? 'HOME_VISIT'
+          : 'IN_SALON';
+    setPetType(resolvedPet);
+    setVisitMode(resolvedVisit);
     setPetSize('SMALL');
     setCatSize('SMALL');
     setPetCount(1);
@@ -583,7 +621,7 @@ export function PetGroomingBookingFlow({
 
                     <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10 text-xs">
                       <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                        <Heart size={13} className="text-[#FF5201] shrink-0" />
+                        <PawPrint size={13} className="text-[#FF5201] shrink-0" />
                         <span>{pType === 'DOG' ? 'Dogs Only' : pType === 'CAT' ? 'Cats Only' : 'Dogs & Cats'}</span>
                       </div>
                       <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
