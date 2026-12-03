@@ -6,6 +6,17 @@ import { ArrowLeft, ChevronRight, MapPin } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useLocationStore } from '../../lib/store';
+import { AVAILABLE_SHORTCUTS } from '../../store/useShortcutStore';
+
+const SLUG_IMAGE_OVERRIDES: Record<string, string> = {
+  gym: '/images/lifestyle_icons/gym.png',
+  yoga: '/images/lifestyle_icons/yoga.png',
+};
+
+function getCategoryCardImage(slug: string): string | undefined {
+  if (SLUG_IMAGE_OVERRIDES[slug]) return SLUG_IMAGE_OVERRIDES[slug];
+  return AVAILABLE_SHORTCUTS.find((s) => s.id === slug)?.image;
+}
 
 const CATEGORY_DATA: Record<string, {
   name: string; emoji: string; gradient: string; desc: string;
@@ -290,7 +301,9 @@ export default function CategoryPage() {
                 {section.subheading}
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {section.categories.map((cat, i) => (
+                {section.categories.map((cat, i) => {
+                  const iconImg = getCategoryCardImage(cat.slug);
+                  return (
                   <motion.div
                     key={cat.slug}
                     initial={{ opacity: 0, y: 20 }}
@@ -300,9 +313,19 @@ export default function CategoryPage() {
                     <Link href={`/${bookingType}/${cat.slug}`}>
                       <div className="group flex flex-col justify-between rounded-2xl border border-[color:var(--color-outline-variant)]/30 bg-[color:var(--color-surface-container)]/30 hover:bg-[color:var(--color-surface-container-high)] p-5 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[color:var(--color-primary)]/30 w-full h-full">
                         <div>
-                          <div className="text-3xl mb-3 group-hover:scale-110 transition-transform duration-300 drop-shadow-sm origin-bottom-left">
-                            {cat.emoji}
-                          </div>
+                          {iconImg ? (
+                            <div className="h-[52px] flex items-center justify-start mb-3">
+                              <img
+                                src={iconImg}
+                                alt={cat.name}
+                                className="h-[48px] w-auto max-w-[64px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)] group-hover:scale-110 transition-transform duration-300 origin-bottom-left"
+                              />
+                            </div>
+                          ) : (
+                            <div className="text-3xl mb-3 group-hover:scale-110 transition-transform duration-300 drop-shadow-sm origin-bottom-left">
+                              {cat.emoji}
+                            </div>
+                          )}
                           <h3 className="font-extrabold text-[14px] text-[color:var(--color-on-surface)] group-hover:text-[color:var(--color-primary)] transition-colors mb-1">
                             {cat.name}
                           </h3>
@@ -317,7 +340,8 @@ export default function CategoryPage() {
                       </div>
                     </Link>
                   </motion.div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ))}
