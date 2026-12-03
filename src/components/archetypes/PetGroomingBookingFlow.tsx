@@ -33,7 +33,7 @@ interface PetGroomingBookingFlowProps {
   setSelectedSlot: (slot: any) => void;
 }
 
-type PetType = 'DOG' | 'CAT';
+type PetType = 'DOG' | 'CAT' | 'BOTH';
 type PetSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'GIANT';
 type VisitMode = 'IN_SALON' | 'HOME_VISIT';
 
@@ -122,6 +122,9 @@ export function PetGroomingBookingFlow({
   const [petType, setPetType] = useState<PetType>('DOG');
   const [petSize, setPetSize] = useState<PetSize>('SMALL');
   const [petCount, setPetCount] = useState<number>(1);
+  const [dogCount, setDogCount] = useState<number>(1);
+  const [catCount, setCatCount] = useState<number>(1);
+  const [catSize, setCatSize] = useState<PetSize>('SMALL');
   const [petNameBreed, setPetNameBreed] = useState<string>('');
   const [visitMode, setVisitMode] = useState<VisitMode>('IN_SALON');
   const [visitAddress, setVisitAddress] = useState<string>('');
@@ -135,6 +138,16 @@ export function PetGroomingBookingFlow({
   useEffect(() => {
     if (dateParam) setSelectedDate(dateParam);
   }, [dateParam]);
+
+  useEffect(() => {
+    const hasModal = Boolean(previewPkg || isModalOpen);
+    if (!hasModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [previewPkg, isModalOpen]);
 
   useEffect(() => {
     let active = true;
@@ -161,6 +174,7 @@ export function PetGroomingBookingFlow({
   const allowedVisitMode = String(unitMeta.visitMode || 'BOTH').toUpperCase();
   const sessionDuration = Number(activePkg?.duration || unitMeta.sessionDuration || 60);
   const vaccinationRequired = unitMeta.vaccinationRequired !== false;
+  const maxPetsLimit = Math.max(1, Number(unitMeta.maxPetsPerBooking || 4));
 
   useEffect(() => {
     if (!activePkg) return;
@@ -170,7 +184,10 @@ export function PetGroomingBookingFlow({
     setPetType(pType === 'CAT' ? 'CAT' : 'DOG');
     setVisitMode(vMode === 'HOME_VISIT' ? 'HOME_VISIT' : 'IN_SALON');
     setPetSize('SMALL');
+    setCatSize('SMALL');
     setPetCount(1);
+    setDogCount(1);
+    setCatCount(1);
     setSelectedAddons([]);
     setVaccinationConfirmed(true);
     setFormError('');
@@ -280,19 +297,27 @@ export function PetGroomingBookingFlow({
     return { std, effectiveBase, hasOffer, pct };
   };
 
-  const activePricing = resolvePkgPricing(activePkg);
-  const sizeSurcharge =
-    petSize === 'MEDIUM'
+  const getSizeFee = (sz: PetSize) =>
+    sz === 'MEDIUM'
       ? Number(unitMeta.mediumFee || 0)
-      : petSize === 'LARGE'
+      : sz === 'LARGE'
         ? Number(unitMeta.largeFee || 0)
-        : petSize === 'GIANT'
+        : sz === 'GIANT'
           ? Number(unitMeta.giantFee || 0)
           : 0;
+
+  const activePricing = resolvePkgPricing(activePkg);
+  const sizeSurcharge = getSizeFee(petSize);
+  const catSizeSurcharge = getSizeFee(catSize);
   const homeVisitFee = visitMode === 'HOME_VISIT' ? Number(unitMeta.homeVisitFee || 0) : 0;
   const perPetPrice = activePricing.effectiveBase + sizeSurcharge;
+  const perCatPrice = activePricing.effectiveBase + catSizeSurcharge;
+  const totalPetCount = petType === 'BOTH' ? dogCount + catCount : petCount;
   const addonsTotal = selectedAddons.reduce((s, a) => s + (Number(a.price) || 0), 0);
-  const baseBookingTotal = perPetPrice * petCount + homeVisitFee;
+  const baseBookingTotal =
+    petType === 'BOTH'
+      ? perPetPrice * dogCount + perCatPrice * catCount + homeVisitFee
+      : perPetPrice * petCount + homeVisitFee;
   const finalTotal = baseBookingTotal + addonsTotal;
 
   const availableAddons: { name: string; price: number }[] = useMemo(() => {
@@ -345,7 +370,9 @@ export function PetGroomingBookingFlow({
 
     setSelectedService({
       id: activePkg.id,
-      name: `${pkgTitle} (${petType === 'CAT' ? 'Cat' : 'Dog'} • ${petSize})`,
+      name: petType === 'BOTH'
+        ? `${pkgTitle} (${dogCount} Dog • ${petSize} + ${catCount} Cat • ${catSize})`
+        : `${pkgTitle} (${petType === 'CAT' ? 'Cat' : 'Dog'} • ${petSize})`,
       title: pkgTitle,
       price: baseBookingTotal,
       selectedListing: {
@@ -371,7 +398,11 @@ export function PetGroomingBookingFlow({
           packageName: pkgTitle,
           petType,
           petSize,
-          petCount,
+          petCount: totalPetCount,
+          dogCount: petType === 'BOTH' ? dogCount : petType === 'DOG' ? petCount : 0,
+          dogSize: petType !== 'CAT' ? petSize : undefined,
+          catCount: petType === 'BOTH' ? catCount : petType === 'CAT' ? petCount : 0,
+          catSize: petType === 'BOTH' ? catSize : petType === 'CAT' ? petSize : undefined,
           petName: petNameBreed.trim() || undefined,
           visitMode,
           visitAddress: visitMode === 'HOME_VISIT' ? visitAddress.trim() : undefined,
@@ -802,8 +833,9 @@ export function PetGroomingBookingFlow({
                     handleProceedToCheckout([]);
                   }
                 }}
-                className="p-5 sm:p-6 overflow-y-auto space-y-4"
+                className="flex flex-col flex-1 min-h-0"
               >
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
                 {formError && (
                   <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
                     <AlertCircle size={15} className="shrink-0" />
@@ -814,10 +846,13 @@ export function PetGroomingBookingFlow({
                 {/* 1. Pet Type, Pet Count & Pet Size */}
                 <div className="p-4 rounded-2xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      {(['DOG', 'CAT'] as PetType[]).map((pt) => {
-                        const disabled = (allowedPetType === 'DOG' && pt === 'CAT') || (allowedPetType === 'CAT' && pt === 'DOG');
-                        if (disabled) return null;
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {(['DOG', 'CAT', 'BOTH'] as PetType[]).map((pt) => {
+                        const hidden =
+                          (allowedPetType === 'DOG' && pt !== 'DOG') ||
+                          (allowedPetType === 'CAT' && pt !== 'CAT') ||
+                          (pt === 'BOTH' && maxPetsLimit < 2);
+                        if (hidden) return null;
                         return (
                           <button
                             key={pt}
@@ -829,65 +864,135 @@ export function PetGroomingBookingFlow({
                                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
                             }`}
                           >
-                            {pt === 'DOG' ? '🐶 Dog' : '🐱 Cat'}
+                            {pt === 'DOG' ? '🐶 Dog' : pt === 'CAT' ? '🐱 Cat' : '🐾 Dog & Cat'}
                           </button>
                         );
                       })}
                     </div>
 
-                    <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-1">
-                      <button
-                        type="button"
-                        disabled={petCount <= 1}
-                        onClick={() => setPetCount((c) => Math.max(1, c - 1))}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/10 disabled:opacity-40 cursor-pointer"
-                      >
-                        <Minus size={13} />
-                      </button>
-                      <span className="min-w-[66px] text-center text-xs font-black text-[#033266] dark:text-white">
-                        {petCount} {petCount === 1 ? 'Pet' : 'Pets'}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={petCount >= 4}
-                        onClick={() => setPetCount((c) => Math.min(4, c + 1))}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#033266] text-white disabled:opacity-40 cursor-pointer"
-                      >
-                        <Plus size={13} />
-                      </button>
-                    </div>
+                    {petType !== 'BOTH' && (
+                      <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-1">
+                        <button
+                          type="button"
+                          disabled={petCount <= 1}
+                          onClick={() => setPetCount((c) => Math.max(1, c - 1))}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/10 disabled:opacity-40 cursor-pointer"
+                        >
+                          <Minus size={13} />
+                        </button>
+                        <span className="min-w-[66px] text-center text-xs font-black text-[#033266] dark:text-white">
+                          {petCount} {petCount === 1 ? 'Pet' : 'Pets'}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={petCount >= maxPetsLimit}
+                          onClick={() => setPetCount((c) => Math.min(maxPetsLimit, c + 1))}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#033266] text-white disabled:opacity-40 cursor-pointer"
+                        >
+                          <Plus size={13} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1.5">
-                      Select Pet Size / Coat Tier
-                    </span>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {([
-                        { id: 'SMALL', label: 'Small', sub: '< 10 kg', extra: 0 },
-                        { id: 'MEDIUM', label: 'Medium', sub: '10–20 kg', extra: Number(unitMeta.mediumFee || 0) },
-                        { id: 'LARGE', label: 'Large', sub: '20–35 kg', extra: Number(unitMeta.largeFee || 0) },
-                        { id: 'GIANT', label: 'Giant', sub: '35+ kg', extra: Number(unitMeta.giantFee || 0) },
-                      ] as { id: PetSize; label: string; sub: string; extra: number }[]).map((sz) => (
-                        <button
-                          key={sz.id}
-                          type="button"
-                          onClick={() => setPetSize(sz.id)}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                            petSize === sz.id
-                              ? 'border-[#033266] bg-[#033266]/5 dark:bg-white/10 ring-1 ring-[#033266]'
-                              : 'border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800'
-                          }`}
-                        >
-                          <span className="text-xs font-black text-slate-900 dark:text-white block">{sz.label}</span>
-                          <span className="text-[10px] text-slate-400 block">{sz.sub}</span>
-                          <span className="text-[10px] font-black text-[#FF5201] block mt-0.5">
-                            {sz.extra > 0 ? `+₹${sz.extra}` : 'Base Rate'}
-                          </span>
-                        </button>
-                      ))}
+                  {petType === 'BOTH' ? (
+                    <div className="space-y-2.5">
+                      {/* Dog Count & Size */}
+                      <div className="p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black text-slate-900 dark:text-white">🐶 Dogs</span>
+                          <div className="flex items-center gap-1.5">
+                            <button type="button" disabled={dogCount <= 1} onClick={() => setDogCount((c) => Math.max(1, c - 1))} className="w-6 h-6 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/10 disabled:opacity-40 cursor-pointer"><Minus size={12} /></button>
+                            <span className="min-w-[44px] text-center text-xs font-black">{dogCount} {dogCount === 1 ? 'Dog' : 'Dogs'}</span>
+                            <button type="button" disabled={dogCount + catCount >= maxPetsLimit} onClick={() => setDogCount((c) => (c + catCount < maxPetsLimit ? c + 1 : c))} className="w-6 h-6 rounded-lg flex items-center justify-center bg-[#033266] text-white disabled:opacity-40 cursor-pointer"><Plus size={12} /></button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {(['SMALL', 'MEDIUM', 'LARGE', 'GIANT'] as PetSize[]).map((sz) => {
+                            const fee = getSizeFee(sz);
+                            return (
+                              <button
+                                key={`dog-${sz}`}
+                                type="button"
+                                onClick={() => setPetSize(sz)}
+                                className={`py-1.5 px-2 rounded-lg border text-center cursor-pointer ${
+                                  petSize === sz
+                                    ? 'border-[#033266] bg-[#033266]/10 text-[#033266] dark:text-white font-black'
+                                    : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 font-bold'
+                                }`}
+                              >
+                                <span className="text-[11px] block capitalize">{sz.toLowerCase()}</span>
+                                <span className="text-[9px] text-[#FF5201] block">{fee > 0 ? `+₹${fee}` : 'Base'}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Cat Count & Size */}
+                      <div className="p-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black text-slate-900 dark:text-white">🐱 Cats</span>
+                          <div className="flex items-center gap-1.5">
+                            <button type="button" disabled={catCount <= 1} onClick={() => setCatCount((c) => Math.max(1, c - 1))} className="w-6 h-6 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/10 disabled:opacity-40 cursor-pointer"><Minus size={12} /></button>
+                            <span className="min-w-[44px] text-center text-xs font-black">{catCount} {catCount === 1 ? 'Cat' : 'Cats'}</span>
+                            <button type="button" disabled={dogCount + catCount >= maxPetsLimit} onClick={() => setCatCount((c) => (dogCount + c < maxPetsLimit ? c + 1 : c))} className="w-6 h-6 rounded-lg flex items-center justify-center bg-[#033266] text-white disabled:opacity-40 cursor-pointer"><Plus size={12} /></button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {(['SMALL', 'MEDIUM', 'LARGE', 'GIANT'] as PetSize[]).map((sz) => {
+                            const fee = getSizeFee(sz);
+                            return (
+                              <button
+                                key={`cat-${sz}`}
+                                type="button"
+                                onClick={() => setCatSize(sz)}
+                                className={`py-1.5 px-2 rounded-lg border text-center cursor-pointer ${
+                                  catSize === sz
+                                    ? 'border-[#033266] bg-[#033266]/10 text-[#033266] dark:text-white font-black'
+                                    : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 font-bold'
+                                }`}
+                              >
+                                <span className="text-[11px] block capitalize">{sz.toLowerCase()}</span>
+                                <span className="text-[9px] text-[#FF5201] block">{fee > 0 ? `+₹${fee}` : 'Base'}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1.5">
+                        Select Pet Size / Coat Tier
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {([
+                          { id: 'SMALL', label: 'Small', sub: '< 10 kg', extra: 0 },
+                          { id: 'MEDIUM', label: 'Medium', sub: '10–20 kg', extra: Number(unitMeta.mediumFee || 0) },
+                          { id: 'LARGE', label: 'Large', sub: '20–35 kg', extra: Number(unitMeta.largeFee || 0) },
+                          { id: 'GIANT', label: 'Giant', sub: '35+ kg', extra: Number(unitMeta.giantFee || 0) },
+                        ] as { id: PetSize; label: string; sub: string; extra: number }[]).map((sz) => (
+                          <button
+                            key={sz.id}
+                            type="button"
+                            onClick={() => setPetSize(sz.id)}
+                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                              petSize === sz.id
+                                ? 'border-[#033266] bg-[#033266]/5 dark:bg-white/10 ring-1 ring-[#033266]'
+                                : 'border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800'
+                            }`}
+                          >
+                            <span className="text-xs font-black text-slate-900 dark:text-white block">{sz.label}</span>
+                            <span className="text-[10px] text-slate-400 block">{sz.sub}</span>
+                            <span className="text-[10px] font-black text-[#FF5201] block mt-0.5">
+                              {sz.extra > 0 ? `+₹${sz.extra}` : 'Base Rate'}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* 2. Visit Mode (In-Salon vs Home Visit) */}
@@ -1121,8 +1226,10 @@ export function PetGroomingBookingFlow({
                   </label>
                 )}
 
-                {/* Footer */}
-                <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">
+                </div>
+
+                {/* Pinned Static Footer */}
+                <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-white/10 bg-white dark:bg-[#0f1624] flex items-center justify-between gap-3">
                   <div>
                     <span className="text-[10px] font-black uppercase text-slate-400 block">Base Total</span>
                     <span className="text-xl font-black text-[#033266] dark:text-white">
@@ -1139,7 +1246,8 @@ export function PetGroomingBookingFlow({
               </form>
             ) : (
               /* Step 2: Optional Pet Care Add-ons */
-              <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+              <div className="flex flex-col flex-1 min-h-0">
+                <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
                 {formError && (
                   <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
                     <AlertCircle size={15} className="shrink-0" />
@@ -1184,7 +1292,10 @@ export function PetGroomingBookingFlow({
                   })}
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">
+                </div>
+
+                {/* Pinned Static Footer */}
+                <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-white/10 bg-white dark:bg-[#0f1624] flex items-center justify-between gap-3">
                   <div>
                     <span className="text-[10px] font-black uppercase text-slate-400 block">Final Total</span>
                     <span className="text-xl font-black text-[#033266] dark:text-white">
