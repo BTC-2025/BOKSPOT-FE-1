@@ -1862,7 +1862,7 @@ export default function ProviderDiscoveryPage() {
   const [homeServiceTimeWindow, setHomeServiceTimeWindow] = useState<string>('ALL');
   const [petSpeciesFilter, setPetSpeciesFilter] = useState<'ALL' | 'DOG' | 'CAT'>('ALL');
   const [petVisitModeFilter, setPetVisitModeFilter] = useState<'ALL' | 'IN_SALON' | 'HOME_VISIT'>('ALL');
-  const [babysittingAgeFilter, setBabysittingAgeFilter] = useState<'ALL' | 'INFANT' | 'TODDLER' | 'PRESCHOOL' | 'SCHOOL_AGE'>('ALL');
+  const [babysittingAgeFilter, setBabysittingAgeFilter] = useState<string>('ALL');
   const [babysittingModeFilter, setBabysittingModeFilter] = useState<'ALL' | 'ONE_TIME' | 'RECURRING'>('ALL');
   const [babysittingTrustFilter, setBabysittingTrustFilter] = useState<'ALL' | 'POLICE' | 'CPR'>('ALL');
   const [doctorSpecialityFilter, setDoctorSpecialityFilter] = useState<string>('ALL');
@@ -6265,17 +6265,20 @@ export default function ProviderDiscoveryPage() {
                   {showAutocomplete && renderSearchAutocompleteDropdown('Verified Sitters & Areas', 'Childcare Agency', <Baby size={13} className="text-[#ff6325] shrink-0" />)}
                 </div>
 
-                {/* 2. Child Age Group */}
+                {/* 2. Child Age Group (Typeable + Quick Presets) */}
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <div className="flex items-center gap-3 w-full text-left">
                     <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
                       <Baby size={18} />
                     </div>
-                    <div className="flex flex-col min-w-0 flex-1 relative group/babyage outline-none" tabIndex={0}>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/babyage">
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CHILD AGE GROUP</span>
-                      <div className="flex items-center justify-between gap-2 cursor-pointer mt-0.5">
-                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                          {babysittingAgeFilter === 'INFANT'
+                      <input
+                        type="text"
+                        value={
+                          babysittingAgeFilter === 'ALL'
+                            ? ''
+                            : babysittingAgeFilter === 'INFANT'
                             ? 'Infant (0–1 yr)'
                             : babysittingAgeFilter === 'TODDLER'
                             ? 'Toddler (1–3 yrs)'
@@ -6283,10 +6286,12 @@ export default function ProviderDiscoveryPage() {
                             ? 'Preschool (4–5 yrs)'
                             : babysittingAgeFilter === 'SCHOOL_AGE'
                             ? 'School-age (6+ yrs)'
-                            : 'All Age Groups'}
-                        </span>
-                        <ChevronDown size={14} className="text-slate-400 group-focus-within/babyage:rotate-180 transition-transform shrink-0" />
-                      </div>
+                            : babysittingAgeFilter
+                        }
+                        onChange={(e) => setBabysittingAgeFilter(e.target.value || 'ALL')}
+                        placeholder="All Age Groups (or type)..."
+                        className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none truncate mt-0.5"
+                      />
                       <div className="hidden group-focus-within/babyage:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
                         {[
                           { value: 'ALL', label: 'All Age Groups' },
@@ -6300,8 +6305,9 @@ export default function ProviderDiscoveryPage() {
                             <button
                               key={opt.value}
                               type="button"
-                              onClick={() => {
-                                setBabysittingAgeFilter(opt.value as any);
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setBabysittingAgeFilter(opt.value);
                                 (document.activeElement as HTMLElement)?.blur();
                               }}
                               className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
@@ -6386,6 +6392,76 @@ export default function ProviderDiscoveryPage() {
                       </span>
                     </div>
                   </button>
+
+                  {isSportsDatePickerOpen && (() => {
+                    const yr = sportsCalDate.getFullYear();
+                    const mo = sportsCalDate.getMonth();
+                    const firstDay = new Date(yr, mo, 1).getDay();
+                    const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                    const cells: (number | null)[] = [
+                      ...Array.from({ length: firstDay }, () => null),
+                      ...Array.from({ length: daysInMo }, (_, i) => i + 1),
+                    ];
+                    return (
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setIsSportsDatePickerOpen(false)} />
+                        <div className="absolute right-0 top-full mt-3 z-50 w-[268px] p-3 rounded-3xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                          <div className="flex items-center justify-between px-1">
+                            <button
+                              type="button"
+                              onClick={() => setSportsCalDate(new Date(yr, mo - 1, 1))}
+                              className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            >
+                              <ChevronLeft size={14} />
+                            </button>
+                            <span className="text-xs font-black text-slate-900 dark:text-white">
+                              {sportsCalDate.toLocaleString('en-US', { month: 'short', year: 'numeric' })}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSportsCalDate(new Date(yr, mo + 1, 1))}
+                              className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            >
+                              <ChevronRight size={14} />
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+                            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                              <span key={i}>{d}</span>
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-7 gap-1">
+                            {cells.map((dayNum, idx) => {
+                              if (!dayNum) return <div key={idx} />;
+                              const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                              const isPast = iso < todayStr;
+                              const isSelected = iso === sportsSlotDate;
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  disabled={isPast}
+                                  onClick={() => {
+                                    setSportsSlotDate(iso);
+                                    setIsSportsDatePickerOpen(false);
+                                  }}
+                                  className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
+                                    isSelected
+                                      ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                      : isPast
+                                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                      : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                  }`}
+                                >
+                                  {dayNum}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 {/* 5. Find Sitters CTA */}

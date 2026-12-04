@@ -457,6 +457,12 @@ export default function VenueProfilePage() {
   const [copiedShare, setCopiedShare] = useState(false);
   const [isEditSearchOpen, setIsEditSearchOpen] = useState(false);
   const [isStudioCalOpen, setIsStudioCalOpen] = useState(false);
+  const [babysitAgeFilter, setBabysitAgeFilter] = useState<string>(() => searchParams?.get('ageGroup') || 'ALL');
+  const [babysitModeFilter, setBabysitModeFilter] = useState<'ALL' | 'ONE_TIME' | 'RECURRING'>(
+    () => (searchParams?.get('careMode') as 'ALL' | 'ONE_TIME' | 'RECURRING') || 'ALL'
+  );
+  const [isBabysitAgeMenuOpen, setIsBabysitAgeMenuOpen] = useState(false);
+  const [isBabysitModeMenuOpen, setIsBabysitModeMenuOpen] = useState(false);
   const [isYogaCalOpen, setIsYogaCalOpen] = useState(false);
   const [studioCalMonth, setStudioCalMonth] = useState<Date>(() => new Date());
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
@@ -1667,7 +1673,239 @@ export default function VenueProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               className={`mt-3 p-5 bg-white dark:bg-[#0f1219] rounded-3xl border border-slate-200 dark:border-white/10 shadow-lg text-xs space-y-4 ${isFacility || isEntertainment ? 'w-full max-w-2xl' : 'w-full'}`}
             >
-              {isPetGrooming ? (
+              {isBabysitting ? (
+                /* ================= Dedicated Babysitting Care Date, Age Group & Booking Mode Editor ================= */
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* 1. Care Date */}
+                    <div className="relative">
+                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                        CARE DATE
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+                          setStudioCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+                          setIsStudioCalOpen((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calendar size={14} className="text-[#ff6325]" />
+                          <span>
+                            {new Date(`${selectedDate || todayStr}T00:00:00`).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </span>
+                        <ChevronDown size={13} className={`text-slate-400 transition-transform ${isStudioCalOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isStudioCalOpen && (() => {
+                        const yr = studioCalMonth.getFullYear();
+                        const mo = studioCalMonth.getMonth();
+                        const firstDay = new Date(yr, mo, 1).getDay();
+                        const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                        const cells: (number | null)[] = [
+                          ...Array.from({ length: firstDay }, () => null),
+                          ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                        ];
+                        return (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={() => setIsStudioCalOpen(false)} />
+                            <div className="absolute left-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
+                              <div className="flex items-center justify-between px-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
+                                  className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                >
+                                  <ChevronLeft size={14} />
+                                </button>
+                                <span className="text-xs font-black text-slate-900 dark:text-white">
+                                  {studioCalMonth.toLocaleString('en-US', { month: 'short', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
+                                  className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                >
+                                  <ChevronRight size={14} />
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+                                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                                  <span key={i}>{d}</span>
+                                ))}
+                              </div>
+                              <div className="grid grid-cols-7 gap-1">
+                                {cells.map((day, idx) => {
+                                  if (!day) return <div key={idx} />;
+                                  const cellStr = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                  const isPast = cellStr < todayStr;
+                                  const isSel = cellStr === selectedDate;
+                                  return (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      disabled={isPast}
+                                      onClick={() => {
+                                        setSelectedDate(cellStr);
+                                        setIsStudioCalOpen(false);
+                                      }}
+                                      className={`h-7 rounded-lg text-xs font-bold transition-colors ${
+                                        isPast
+                                          ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
+                                          : isSel
+                                          ? 'bg-[#ff6325] text-white cursor-pointer'
+                                          : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer'
+                                      }`}
+                                    >
+                                      {day}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 2. Child Age Group (Dynamic from Business Listings) */}
+                    {(() => {
+                      const AGE_LABELS: Record<string, string> = {
+                        INFANT: 'Infant (0–1 yr)',
+                        TODDLER: 'Toddler (1–3 yrs)',
+                        PRESCHOOL: 'Preschool (4–5 yrs)',
+                        SCHOOL_AGE: 'School-age (6+ yrs)',
+                      };
+                      const dynamicAges = new Set<string>();
+                      liveServices.forEach((svc: any) => {
+                        const list = Array.isArray(svc.listings) && svc.listings.length > 0 ? svc.listings : [svc];
+                        list.forEach((item: any) => {
+                          const grps = item?.metadata?.ageGroups;
+                          if (Array.isArray(grps)) grps.forEach((g: string) => dynamicAges.add(g));
+                        });
+                      });
+                      const ageOptions = [
+                        { id: 'ALL', label: 'All Ages' },
+                        ...Array.from(dynamicAges).map((g) => ({ id: g, label: AGE_LABELS[g] || g })),
+                      ];
+                      const activeLabel = ageOptions.find((o) => o.id === babysitAgeFilter)?.label || 'All Ages';
+                      return (
+                        <div className="relative">
+                          <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                            CHILD AGE GROUP
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsBabysitAgeMenuOpen((v) => !v);
+                              setIsBabysitModeMenuOpen(false);
+                              setIsStudioCalOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                          >
+                            <span className="truncate">{activeLabel}</span>
+                            <ChevronDown size={13} className={`text-slate-400 shrink-0 transition-transform ${isBabysitAgeMenuOpen ? 'rotate-180' : ''}`} />
+                          </button>
+                          {isBabysitAgeMenuOpen && (
+                            <>
+                              <div className="fixed inset-0 z-40" onClick={() => setIsBabysitAgeMenuOpen(false)} />
+                              <div className="absolute left-0 top-full mt-2 z-50 w-full min-w-[200px] p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-0.5">
+                                {ageOptions.map((opt) => (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setBabysitAgeFilter(opt.id);
+                                      setIsBabysitAgeMenuOpen(false);
+                                    }}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                                      babysitAgeFilter === opt.id
+                                        ? 'bg-[#ff6325] text-white'
+                                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* 3. Booking Mode */}
+                    {(() => {
+                      const modeOptions: { id: 'ALL' | 'ONE_TIME' | 'RECURRING'; label: string }[] = [
+                        { id: 'ALL', label: 'All Modes' },
+                        { id: 'ONE_TIME', label: 'One-Time Sit' },
+                        { id: 'RECURRING', label: 'Recurring Weekly' },
+                      ];
+                      const activeModeLabel = modeOptions.find((m) => m.id === babysitModeFilter)?.label || 'All Modes';
+                      return (
+                        <div className="relative">
+                          <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                            BOOKING MODE
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsBabysitModeMenuOpen((v) => !v);
+                              setIsBabysitAgeMenuOpen(false);
+                              setIsStudioCalOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:border-[#ff6325] rounded-xl px-3 py-2 font-bold text-slate-900 dark:text-white outline-none cursor-pointer transition-colors"
+                          >
+                            <span className="truncate">{activeModeLabel}</span>
+                            <ChevronDown size={13} className={`text-slate-400 shrink-0 transition-transform ${isBabysitModeMenuOpen ? 'rotate-180' : ''}`} />
+                          </button>
+                          {isBabysitModeMenuOpen && (
+                            <>
+                              <div className="fixed inset-0 z-40" onClick={() => setIsBabysitModeMenuOpen(false)} />
+                              <div className="absolute left-0 top-full mt-2 z-50 w-full min-w-[180px] p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-0.5">
+                                {modeOptions.map((m) => (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setBabysitModeFilter(m.id);
+                                      setIsBabysitModeMenuOpen(false);
+                                    }}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                                      babysitModeFilter === m.id
+                                        ? 'bg-[#0A3161] text-white'
+                                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                  >
+                                    {m.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-white/5">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditSearchOpen(false)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              ) : isPetGrooming ? (
                 /* ================= Dedicated Pet Grooming Date, Pet Type & Visit Mode Editor ================= */
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -5122,8 +5360,8 @@ export default function VenueProfilePage() {
               setSelectedService={setSelectedService}
               setSelectedSlot={setSelectedSlot}
               externalDate={selectedDate}
-              externalAgeFilter={searchParams?.get('ageGroup') || undefined}
-              externalBookingMode={(searchParams?.get('careMode') as any) || undefined}
+              externalAgeFilter={babysitAgeFilter !== 'ALL' ? babysitAgeFilter : undefined}
+              externalBookingMode={babysitModeFilter}
             />
           </div>
         )}
