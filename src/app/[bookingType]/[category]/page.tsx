@@ -22,7 +22,7 @@ import { calculateDistance } from '../../../lib/geoUtils';
 // import { getFitnessConfig } from '../../../lib/fitnessData';
 // import { getClinicConfig } from '../../../lib/clinicalData';
 // import { getHomeServiceConfig } from '../../../lib/homeServicesData';
-import { Film, Clapperboard, Play, Flame, Utensils, Coffee, Award, PawPrint, Home, Building2, Briefcase, Wrench } from 'lucide-react';
+import { Film, Clapperboard, Play, Flame, Utensils, Coffee, Award, PawPrint, Home, Building2, Briefcase, Wrench, Baby } from 'lucide-react';
 
 const MapComponent = dynamic(() => import('../../../components/MapComponent'), {
   ssr: false,
@@ -1844,6 +1844,7 @@ export default function ProviderDiscoveryPage() {
   const isLifestyleLocal = bookingType === 'lifestyle-local' || bookingType === 'lifestyle_local';
   const isDoctorCategory = category === 'doctor' || (isLifestyleLocal && category.includes('doctor'));
   const isPetGroomingCategory = category === 'pet-grooming' || category.includes('pet-groom');
+  const isBabysittingCategory = category === 'babysitting' || category.includes('babysit');
   const isHomeServicesCategory = ['plumber', 'electrician', 'cleaning', 'technician', 'babysitting', 'elder-care', 'event-organizer', 'pet-grooming'].includes(category);
   const isStudioCategory = ['studio', 'photo-studios', 'dance-studio', 'podcast'].includes(category) || category.includes('studio');
   const isWorkspaceCategory = !isStudioCategory && (['coworking', 'meeting-room', 'conference', 'training'].includes(category) || category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'));
@@ -1861,6 +1862,9 @@ export default function ProviderDiscoveryPage() {
   const [homeServiceTimeWindow, setHomeServiceTimeWindow] = useState<string>('ALL');
   const [petSpeciesFilter, setPetSpeciesFilter] = useState<'ALL' | 'DOG' | 'CAT'>('ALL');
   const [petVisitModeFilter, setPetVisitModeFilter] = useState<'ALL' | 'IN_SALON' | 'HOME_VISIT'>('ALL');
+  const [babysittingAgeFilter, setBabysittingAgeFilter] = useState<'ALL' | 'INFANT' | 'TODDLER' | 'PRESCHOOL' | 'SCHOOL_AGE'>('ALL');
+  const [babysittingModeFilter, setBabysittingModeFilter] = useState<'ALL' | 'ONE_TIME' | 'RECURRING'>('ALL');
+  const [babysittingTrustFilter, setBabysittingTrustFilter] = useState<'ALL' | 'POLICE' | 'CPR'>('ALL');
   const [doctorSpecialityFilter, setDoctorSpecialityFilter] = useState<string>('ALL');
   const [doctorModeFilter, setDoctorModeFilter] = useState<'ALL' | 'IN_CLINIC' | 'VIDEO_CALL'>('ALL');
 
@@ -2662,6 +2666,35 @@ export default function ProviderDiscoveryPage() {
       const hasExpress = Boolean(s.metadata?.expressAvailable) ||
         (Array.isArray(s.listings) && s.listings.some((l: any) => Boolean(l.metadata?.expressAvailable)));
       if (!hasExpress) return false;
+    }
+
+    // Babysitting Age Group & Trust Filters
+    if (isBabysittingCategory) {
+      const listingsArr = Array.isArray(s.listings) ? s.listings : [];
+      if (babysittingAgeFilter !== 'ALL') {
+        const matchesAge = listingsArr.length > 0
+          ? listingsArr.some((l: any) => {
+              const groups = l.metadata?.ageGroups || s.metadata?.ageGroups || ['INFANT', 'TODDLER', 'PRESCHOOL'];
+              return Array.isArray(groups) && groups.includes(babysittingAgeFilter);
+            })
+          : (() => {
+              const groups = s.metadata?.ageGroups || ['INFANT', 'TODDLER', 'PRESCHOOL'];
+              return Array.isArray(groups) && groups.includes(babysittingAgeFilter);
+            })();
+        if (!matchesAge) return false;
+      }
+      if (babysittingTrustFilter === 'POLICE') {
+        const matchesPolice = listingsArr.length > 0
+          ? listingsArr.some((l: any) => l.metadata?.policeVerified !== false)
+          : s.metadata?.policeVerified !== false;
+        if (!matchesPolice) return false;
+      }
+      if (babysittingTrustFilter === 'CPR') {
+        const matchesCpr = listingsArr.length > 0
+          ? listingsArr.some((l: any) => Boolean(l.metadata?.cprFirstAidCertified))
+          : Boolean(s.metadata?.cprFirstAidCertified);
+        if (!matchesCpr) return false;
+      }
     }
 
     // Pet Grooming Species & Visit Mode Filters
@@ -6184,6 +6217,194 @@ export default function ProviderDiscoveryPage() {
                   </button>
                 </div>
               </div>
+            ) : isBabysittingCategory ? (
+              /* =========================================================================
+               * DEDICATED BABYSITTING SEARCH DOCK (UrbanSitter / Bambino Style)
+               * CAREGIVER OR AREA | CHILD AGE GROUP | CARE FREQUENCY | PREFERRED DATE | FIND SITTERS
+               * ========================================================================= */
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                {/* 1. Caregiver / Area */}
+                <div className="flex-[1.35] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors cursor-pointer group">
+                  <div className="flex items-center gap-3">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Search size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        SITTER OR AREA
+                      </span>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onFocus={(e) => {
+                          setShowAutocomplete(true);
+                          e.target.select();
+                        }}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setShowAutocomplete(true);
+                        }}
+                        placeholder={`Search babysitter, nanny, or ${city || 'Chennai'}...`}
+                        className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
+                      />
+                    </div>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+                        title="Clear"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  {showAutocomplete && renderSearchAutocompleteDropdown('Verified Sitters & Areas', 'Childcare Agency', <Baby size={13} className="text-[#ff6325] shrink-0" />)}
+                </div>
+
+                {/* 2. Child Age Group */}
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-3 w-full text-left">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Baby size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/babyage outline-none" tabIndex={0}>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CHILD AGE GROUP</span>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer mt-0.5">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                          {babysittingAgeFilter === 'INFANT'
+                            ? 'Infant (0–1 yr)'
+                            : babysittingAgeFilter === 'TODDLER'
+                            ? 'Toddler (1–3 yrs)'
+                            : babysittingAgeFilter === 'PRESCHOOL'
+                            ? 'Preschool (4–5 yrs)'
+                            : babysittingAgeFilter === 'SCHOOL_AGE'
+                            ? 'School-age (6+ yrs)'
+                            : 'All Age Groups'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/babyage:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/babyage:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'All Age Groups' },
+                          { value: 'INFANT', label: 'Infant (0–1 yr)' },
+                          { value: 'TODDLER', label: 'Toddler (1–3 yrs)' },
+                          { value: 'PRESCHOOL', label: 'Preschool (4–5 yrs)' },
+                          { value: 'SCHOOL_AGE', label: 'School-age (6+ yrs)' },
+                        ].map((opt) => {
+                          const isActive = babysittingAgeFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                setBabysittingAgeFilter(opt.value as any);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive
+                                  ? 'bg-[#ff6325] text-white'
+                                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Care Frequency */}
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <div className="flex items-center gap-3 w-full text-left">
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Clock size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1 relative group/babymode outline-none" tabIndex={0}>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">BOOKING MODE</span>
+                      <div className="flex items-center justify-between gap-2 cursor-pointer mt-0.5">
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                          {babysittingModeFilter === 'ONE_TIME'
+                            ? 'One-Time Sit'
+                            : babysittingModeFilter === 'RECURRING'
+                            ? 'Recurring Weekly'
+                            : 'One-Time & Recurring'}
+                        </span>
+                        <ChevronDown size={14} className="text-slate-400 group-focus-within/babymode:rotate-180 transition-transform shrink-0" />
+                      </div>
+                      <div className="hidden group-focus-within/babymode:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
+                        {[
+                          { value: 'ALL', label: 'One-Time & Recurring' },
+                          { value: 'ONE_TIME', label: 'One-Time Sit' },
+                          { value: 'RECURRING', label: 'Recurring Weekly' },
+                        ].map((opt) => {
+                          const isActive = babysittingModeFilter === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                setBabysittingModeFilter(opt.value as any);
+                                (document.activeElement as HTMLElement)?.blur();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
+                                isActive
+                                  ? 'bg-[#ff6325] text-white'
+                                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {isActive && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Preferred Date */}
+                <div className="flex-[0.95] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <button
+                    type="button"
+                    onClick={() => setIsSportsDatePickerOpen(!isSportsDatePickerOpen)}
+                    className="flex items-center gap-3 w-full text-left cursor-pointer"
+                  >
+                    <div className="text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325] transition-colors shrink-0">
+                      <Calendar size={18} />
+                    </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CARE DATE</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                        {sportsSlotDate === todayStr ? 'Today' : sportsSlotDate}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                {/* 5. Find Sitters CTA */}
+                <div className="p-1 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAutocomplete(false);
+                      setIsSportsDatePickerOpen(false);
+                      const el = document.getElementById('hotel-results-anchor');
+                      el?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
+                  >
+                    <Search size={17} className="group-hover:scale-110 transition-transform" />
+                    <span>Find Sitters</span>
+                  </button>
+                </div>
+              </div>
             ) : isPetGroomingCategory ? (
               /* =========================================================================
                * DEDICATED PET GROOMING SEARCH DOCK (Rover / Wag! / Zigly Style)
@@ -7961,6 +8182,31 @@ export default function ProviderDiscoveryPage() {
           {/* Standard fallback listing for all other categories (Excluded when Entertainment / Movies is active to prevent duplication) */}
           {!isCustomBooking && !isEntertainmentCategory && (
             <div className="space-y-6">
+              {isBabysittingCategory && (
+                <div className="flex flex-wrap items-center gap-2 mb-4">
+                  {[
+                    { id: 'ALL', label: 'All Verified Sitters', onClick: () => { setBabysittingTrustFilter('ALL'); setBabysittingAgeFilter('ALL'); }, active: babysittingTrustFilter === 'ALL' && babysittingAgeFilter === 'ALL' },
+                    { id: 'POLICE', label: 'Police Verified', onClick: () => setBabysittingTrustFilter(babysittingTrustFilter === 'POLICE' ? 'ALL' : 'POLICE'), active: babysittingTrustFilter === 'POLICE' },
+                    { id: 'CPR', label: 'CPR / First Aid Certified', onClick: () => setBabysittingTrustFilter(babysittingTrustFilter === 'CPR' ? 'ALL' : 'CPR'), active: babysittingTrustFilter === 'CPR' },
+                    { id: 'INFANT', label: 'Infant Specialist (0–1 yr)', onClick: () => setBabysittingAgeFilter(babysittingAgeFilter === 'INFANT' ? 'ALL' : 'INFANT'), active: babysittingAgeFilter === 'INFANT' },
+                  ].map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={pill.onClick}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                        pill.active
+                          ? 'bg-[#033266] text-white border-[#033266] shadow-xs'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#ff6325]/50'
+                      }`}
+                    >
+                      <ShieldCheck size={12} className={pill.active ? 'text-white' : 'text-emerald-600'} />
+                      <span>{pill.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div id="hotel-results-anchor" className="scroll-mt-6">
                 {loading ? (
                   <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5' : 'grid-cols-1 gap-4'}`}>
@@ -8195,6 +8441,8 @@ export default function ProviderDiscoveryPage() {
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${studioCrewFilter > 0 ? `&crew=${studioCrewFilter}` : ''}`
                               : isWorkspaceCategory
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${workspaceTypeFilter !== 'ALL' ? `&spaceType=${encodeURIComponent(workspaceTypeFilter)}` : ''}${workspaceSeatsFilter > 0 ? `&seats=${workspaceSeatsFilter}` : ''}`
+                              : isBabysittingCategory
+                              ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${babysittingAgeFilter !== 'ALL' ? `&ageGroup=${babysittingAgeFilter}` : ''}${babysittingModeFilter !== 'ALL' ? `&careMode=${babysittingModeFilter}` : ''}`
                               : isPetGroomingCategory
                               ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${petSpeciesFilter !== 'ALL' ? `&petType=${petSpeciesFilter}` : ''}${petVisitModeFilter !== 'ALL' ? `&visitMode=${petVisitModeFilter}` : ''}`
                               : `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || new Date().toISOString().split('T')[0])}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}`
@@ -8253,6 +8501,21 @@ export default function ProviderDiscoveryPage() {
                                     <span>{group.rating || '4.8'}</span>
                                     <span className="text-white/60 text-[9px]">({group.reviewCount || '20+'})</span>
                                   </div>
+
+                                  {/* Babysitting Trust & Experience Badges */}
+                                  {isBabysittingCategory && (
+                                    <div className="flex items-center gap-1">
+                                      <span className="px-2 py-0.5 rounded-full bg-emerald-600/95 text-white text-[9px] font-black uppercase tracking-wider backdrop-blur-md shadow-sm flex items-center gap-1">
+                                        <ShieldCheck size={10} />
+                                        Police Verified
+                                      </span>
+                                      {(group.listings?.[0]?.metadata?.cprFirstAidCertified || s?.metadata?.cprFirstAidCertified) && (
+                                        <span className="px-2 py-0.5 rounded-full bg-[#033266]/95 text-white text-[9px] font-bold backdrop-blur-md shadow-sm hidden sm:inline-block">
+                                          CPR Certified
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
 
                                   {/* PG / Hostel Gender Exclusivity & Food Badges Directly on the Card Header */}
                                   {isItemPgOrHostel && (
