@@ -1845,6 +1845,7 @@ export default function ProviderDiscoveryPage() {
   const isDoctorCategory = category === 'doctor' || (isLifestyleLocal && category.includes('doctor'));
   const isPetGroomingCategory = category === 'pet-grooming' || category.includes('pet-groom');
   const isBabysittingCategory = category === 'babysitting' || category.includes('babysit');
+  const isElderCareCategory = !isBabysittingCategory && (category === 'elder-care' || category.includes('elder'));
   const isHomeServicesCategory = ['plumber', 'electrician', 'cleaning', 'technician', 'babysitting', 'elder-care', 'event-organizer', 'pet-grooming'].includes(category);
   const isStudioCategory = ['studio', 'photo-studios', 'dance-studio', 'podcast'].includes(category) || category.includes('studio');
   const isWorkspaceCategory = !isStudioCategory && (['coworking', 'meeting-room', 'conference', 'training'].includes(category) || category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'));
@@ -6217,7 +6218,7 @@ export default function ProviderDiscoveryPage() {
                   </button>
                 </div>
               </div>
-            ) : isBabysittingCategory ? (
+            ) : (isBabysittingCategory || isElderCareCategory) ? (
               /* =========================================================================
                * DEDICATED BABYSITTING SEARCH DOCK (UrbanSitter / Bambino Style)
                * CAREGIVER OR AREA | CHILD AGE GROUP | CARE FREQUENCY | PREFERRED DATE | FIND SITTERS
@@ -6231,7 +6232,7 @@ export default function ProviderDiscoveryPage() {
                     </div>
                     <div className="flex flex-col min-w-0 flex-1">
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                        SITTER OR AREA
+                        {isElderCareCategory ? 'CAREGIVER OR AREA' : 'SITTER OR AREA'}
                       </span>
                       <input
                         type="text"
@@ -6244,7 +6245,7 @@ export default function ProviderDiscoveryPage() {
                           setSearchQuery(e.target.value);
                           setShowAutocomplete(true);
                         }}
-                        placeholder={`Search babysitter, nanny, or ${city || 'Chennai'}...`}
+                        placeholder={isElderCareCategory ? `Search senior caregiver, nurse, or ${city || 'Chennai'}...` : `Search babysitter, nanny, or ${city || 'Chennai'}...`}
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal outline-none truncate"
                       />
                     </div>
@@ -6272,7 +6273,9 @@ export default function ProviderDiscoveryPage() {
                       <Baby size={18} />
                     </div>
                     <div className="flex flex-col min-w-0 flex-1 relative group/babyage">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CHILD AGE GROUP</span>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        {isElderCareCategory ? 'CARE NEED / SKILL' : 'CHILD AGE GROUP'}
+                      </span>
                       <input
                         type="text"
                         value={
@@ -6477,7 +6480,7 @@ export default function ProviderDiscoveryPage() {
                     className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
                   >
                     <Search size={17} className="group-hover:scale-110 transition-transform" />
-                    <span>Find Sitters</span>
+                    <span>{isElderCareCategory ? 'Find Caregivers' : 'Find Sitters'}</span>
                   </button>
                 </div>
               </div>

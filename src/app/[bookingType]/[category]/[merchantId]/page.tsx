@@ -14,6 +14,7 @@ import { StudioBookingFlow } from '@/components/archetypes/StudioBookingFlow';
 import { WorkspaceBookingFlow } from '@/components/archetypes/WorkspaceBookingFlow';
 import { PetGroomingBookingFlow } from '@/components/archetypes/PetGroomingBookingFlow';
 import { BabysittingBookingFlow } from '@/components/archetypes/BabysittingBookingFlow';
+import { ElderCareBookingFlow } from '@/components/archetypes/ElderCareBookingFlow';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
 // import { getEntertainmentCategoryConfig, getMovieBySlugOrId, NOW_SHOWING_MOVIES, MovieListingItem } from '@/lib/entertainmentData';
 // import { getDiningConfig } from '@/lib/diningData';
@@ -64,16 +65,17 @@ export default function VenueProfilePage() {
   const isFacility = !isEntertainment && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || category === 'gaming' || bookingType === 'sports-turf');
   const isPetGrooming = cleanCat.includes('pet-groom') || cleanCat.includes('pet-spa') || /pet[\s-]?groom/i.test(cleanCat);
   const isBabysitting = cleanCat.includes('babysit') || cleanCat.includes('nanny') || cleanCat.includes('childcare');
+  const isElderCare = !isBabysitting && (cleanCat.includes('elder') || cleanCat.includes('senior-care') || cleanCat.includes('geriatric'));
   const isDoctor = category === 'doctor' || category === 'clinic' || cleanCat.includes('doctor') || cleanCat.includes('clinic');
-  const isWellness = !isPetGrooming && !isBabysitting && (category === 'salons' || category === 'spa' || category === 'wellness' || (cleanCat.includes('salon') || cleanCat.includes('spa')));
+  const isWellness = !isPetGrooming && !isBabysitting && !isElderCare && (category === 'salons' || category === 'spa' || category === 'wellness' || (cleanCat.includes('salon') || cleanCat.includes('spa')));
   const isFitness = (category === 'gym' || category === 'gym-yoga' || cleanCat.includes('gym') || (cleanCat.includes('fitness') && !cleanCat.includes('yoga')));
   const isYoga = (category === 'yoga' || category === 'yoga-meditation' || cleanCat.includes('yoga') || cleanCat.includes('meditation'));
   const isDining = category === 'dining' || category === 'restaurants' || cleanCat.includes('dine') || cleanCat.includes('restaurant') || cleanCat.includes('food');
   const isAppointment = isDoctor;
   const isRental = category === 'sports-bike' || category === 'car-rental' || category === 'bike-rental' || category === 'camera' || category === 'cycle-rental' || category === 'sound-system' || category === 'event-equip' || bookingType === 'rental-equipment';
   const isPass = category === 'movies' || category === 'concerts' || category === 'theatre' || category === 'events' || category === 'exhibitions' || category === 'darshan';
-  const isHomeCall = !isBabysitting && (category === 'electrician' || category === 'plumber' || category === 'cleaning' || category === 'technician' || category === 'elder-care');
-  const isHotel = !isEntertainment && !isFacility && !isAppointment && !isWellness && !isPetGrooming && !isBabysitting && !isFitness && !isYoga && !isStudio && !isWorkspace && !isDining && !isRental && !isPass && !isHomeCall && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || (bookingType === 'home' && !category.includes('turf') && !category.includes('movie')));
+  const isHomeCall = !isBabysitting && !isElderCare && (category === 'electrician' || category === 'plumber' || category === 'cleaning' || category === 'technician');
+  const isHotel = !isEntertainment && !isFacility && !isAppointment && !isWellness && !isPetGrooming && !isBabysitting && !isElderCare && !isFitness && !isYoga && !isStudio && !isWorkspace && !isDining && !isRental && !isPass && !isHomeCall && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || (bookingType === 'home' && !category.includes('turf') && !category.includes('movie')));
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [visitMode, setVisitMode] = useState<'IN_PERSON' | 'LIVE_VIDEO'>('IN_PERSON');
   const [videoPlatform, setVideoPlatform] = useState<'WHATSAPP' | 'GOOGLE_MEET'>('WHATSAPP');
@@ -463,6 +465,10 @@ export default function VenueProfilePage() {
   );
   const [isBabysitAgeMenuOpen, setIsBabysitAgeMenuOpen] = useState(false);
   const [isBabysitModeMenuOpen, setIsBabysitModeMenuOpen] = useState(false);
+  const [elderSpecFilter, setElderSpecFilter] = useState<string>(() => searchParams?.get('spec') || 'ALL');
+  const [elderModeFilter, setElderModeFilter] = useState<'ALL' | 'ONE_TIME' | 'RECURRING'>(
+    () => (searchParams?.get('careMode') as 'ALL' | 'ONE_TIME' | 'RECURRING') || 'ALL'
+  );
   const [isYogaCalOpen, setIsYogaCalOpen] = useState(false);
   const [studioCalMonth, setStudioCalMonth] = useState<Date>(() => new Date());
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
@@ -1499,7 +1505,7 @@ export default function VenueProfilePage() {
                   </div>
                 </div>
               </div>
-            ) : isBabysitting ? (
+            ) : (isBabysitting || isElderCare) ? (
               <div className="flex flex-wrap items-center gap-6 text-xs">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#033266]/10 dark:bg-[#ff6325]/15 text-[#033266] dark:text-[#ff6325] flex items-center justify-center font-bold shrink-0">
@@ -1660,7 +1666,7 @@ export default function VenueProfilePage() {
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{isBabysitting ? 'Select Caregiver & Shift' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{(isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -1673,7 +1679,7 @@ export default function VenueProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               className={`mt-3 p-5 bg-white dark:bg-[#0f1219] rounded-3xl border border-slate-200 dark:border-white/10 shadow-lg text-xs space-y-4 ${isFacility || isEntertainment ? 'w-full max-w-2xl' : 'w-full'}`}
             >
-              {isBabysitting ? (
+              {(isBabysitting || isElderCare) ? (
                 /* ================= Dedicated Babysitting Care Date, Age Group & Booking Mode Editor ================= */
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -5362,6 +5368,23 @@ export default function VenueProfilePage() {
               externalDate={selectedDate}
               externalAgeFilter={babysitAgeFilter !== 'ALL' ? babysitAgeFilter : undefined}
               externalBookingMode={babysitModeFilter}
+            />
+          </div>
+        )}
+
+        {isElderCare && (
+          <div className="mb-12">
+            <ElderCareBookingFlow
+              venueName={venueName}
+              merchantId={merchantId}
+              category={category}
+              city={city}
+              liveServices={liveServices}
+              setSelectedService={setSelectedService}
+              setSelectedSlot={setSelectedSlot}
+              externalDate={selectedDate}
+              externalSpecFilter={elderSpecFilter !== 'ALL' ? elderSpecFilter : undefined}
+              externalBookingMode={elderModeFilter}
             />
           </div>
         )}
