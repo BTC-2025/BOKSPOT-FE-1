@@ -6289,20 +6289,40 @@ export default function ProviderDiscoveryPage() {
                             ? 'Preschool (4–5 yrs)'
                             : babysittingAgeFilter === 'SCHOOL_AGE'
                             ? 'School-age (6+ yrs)'
+                            : babysittingAgeFilter === 'COMPANION'
+                            ? 'Companion & Daily Aid'
+                            : babysittingAgeFilter === 'POST_SURGERY'
+                            ? 'Bedridden / Post-Surgery'
+                            : babysittingAgeFilter === 'DEMENTIA'
+                            ? "Dementia / Alzheimer's"
+                            : babysittingAgeFilter === 'PHYSIO'
+                            ? 'Physiotherapy & Rehab'
+                            : babysittingAgeFilter === 'VITALS'
+                            ? 'Vitals & Meds Management'
                             : babysittingAgeFilter
                         }
                         onChange={(e) => setBabysittingAgeFilter(e.target.value || 'ALL')}
-                        placeholder="All Age Groups (or type)..."
+                        placeholder={isElderCareCategory ? 'All Specializations (or type)...' : 'All Age Groups (or type)...'}
                         className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none truncate mt-0.5"
                       />
                       <div className="hidden group-focus-within/babyage:block absolute top-full left-0 mt-3 w-56 bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl p-1.5 z-50">
-                        {[
-                          { value: 'ALL', label: 'All Age Groups' },
-                          { value: 'INFANT', label: 'Infant (0–1 yr)' },
-                          { value: 'TODDLER', label: 'Toddler (1–3 yrs)' },
-                          { value: 'PRESCHOOL', label: 'Preschool (4–5 yrs)' },
-                          { value: 'SCHOOL_AGE', label: 'School-age (6+ yrs)' },
-                        ].map((opt) => {
+                        {(isElderCareCategory
+                          ? [
+                              { value: 'ALL', label: 'All Specializations' },
+                              { value: 'COMPANION', label: 'Companion & Daily Aid' },
+                              { value: 'POST_SURGERY', label: 'Bedridden / Post-Surgery' },
+                              { value: 'DEMENTIA', label: "Dementia / Alzheimer's" },
+                              { value: 'PHYSIO', label: 'Physiotherapy & Rehab' },
+                              { value: 'VITALS', label: 'Vitals & Meds Management' },
+                            ]
+                          : [
+                              { value: 'ALL', label: 'All Age Groups' },
+                              { value: 'INFANT', label: 'Infant (0–1 yr)' },
+                              { value: 'TODDLER', label: 'Toddler (1–3 yrs)' },
+                              { value: 'PRESCHOOL', label: 'Preschool (4–5 yrs)' },
+                              { value: 'SCHOOL_AGE', label: 'School-age (6+ yrs)' },
+                            ]
+                        ).map((opt) => {
                           const isActive = babysittingAgeFilter === opt.value;
                           return (
                             <button
