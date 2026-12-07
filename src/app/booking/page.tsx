@@ -242,6 +242,7 @@ function TracksContent() {
   const activeModeBooking = mergedBookings.find(b => {
     const cat = (b.category || '').toLowerCase();
     const svc = (b.serviceName || '').toLowerCase();
+    if (selectedMode === 'metro') return cat.includes('metro') || svc.includes('metro');
     if (selectedMode === 'train') return cat.includes('train') || svc.includes('train') || cat.includes('rail');
     if (selectedMode === 'bus') return cat.includes('bus') || svc.includes('bus');
     if (selectedMode === 'cab') return cat.includes('cab') || cat.includes('taxi') || svc.includes('cab') || svc.includes('car');
@@ -253,12 +254,14 @@ function TracksContent() {
   const displayPnr = pnr.trim() || activeModeBooking?.ref || 'BK-LIVE';
   const displayStatus = activeModeBooking?.status || 'CONFIRMED';
   const displayCarrier = activeModeBooking?.merchantName || (
+    selectedMode === 'metro' ? 'Chennai Metro (CMRL Blue Line)' :
     selectedMode === 'flight' ? 'IndiGo Airlines (6E 421)' :
     selectedMode === 'train' ? 'Southern Railway (12675 Kovai SF)' :
     selectedMode === 'bus' ? 'SRS Travels (Multi-Axle Volvo)' :
     'BokSpot Prime (Toyota Etios)'
   );
   const displayService = activeModeBooking?.serviceName || (
+    selectedMode === 'metro' ? 'QR Single Journey • Central to Airport' :
     selectedMode === 'flight' ? 'Economy Standard • MAA to BLR' :
     selectedMode === 'train' ? 'AC Chair Car • MAS to SBC' :
     selectedMode === 'bus' ? 'A/C Sleeper 2+1 • Chennai to Bangalore' :
@@ -274,28 +277,17 @@ function TracksContent() {
         {/* ── DESIGN MOCKUP & SKETCH TRACKER HERO DOCK ── */}
         <div className="relative w-full">
           <div className="relative z-10 w-full space-y-3">
-            {/* 1. TOP ROW: 4 Compact Transit Mode Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-3 w-full">
-              {/* Left Promo / Quick Action Card */}
-              <div className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-sky-50/80 to-orange-50/60 dark:from-slate-800/80 dark:to-slate-800/60 border border-slate-200/80 dark:border-white/10 shadow-2xs w-full">
-                <img
-                  src="/images/transport/plan-smarter.png"
-                  alt="Plan Smarter"
-                  className="w-20 h-20 -my-3 -ml-1 object-contain shrink-0 drop-shadow-md"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs sm:text-sm font-black text-[#0a3161] dark:text-white truncate">
-                    Plan Smarter. Travel Better!
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                    Track, Book &amp; Explore
-                  </div>
-                </div>
-                <span className="w-7 h-7 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-xs font-black text-[#0a3161] dark:text-white shrink-0">
-                  →
-                </span>
-              </div>
+            {/* 1. TOP ROW: 5 Compact Transit Mode Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 w-full">
               {[
+                {
+                  id: 'metro',
+                  icon: Train,
+                  label: 'Metro',
+                  subtitle: 'Urban Rail',
+                  tag: 'Live',
+                  iconBg: 'bg-orange-500/15 text-orange-500',
+                },
                 {
                   id: 'flight',
                   icon: Plane,
@@ -412,6 +404,7 @@ function TracksContent() {
                       onChange={e => { setPnr(e.target.value); if (hasTracked) setHasTracked(false); }}
                       placeholder={
                         activeModeBooking ? `Search PNR (e.g. ${activeModeBooking.ref})...` :
+                        (selectedMode || 'flight') === 'metro' ? 'Metro QR / Ticket ID (e.g. CMRL-9042)...' :
                         (selectedMode || 'flight') === 'flight' ? 'Quick Paste PNR (e.g. 6E-421)...' :
                         selectedMode === 'train' ? 'Train PNR (e.g. 4819284729)...' :
                         selectedMode === 'bus' ? 'Bus Ticket ID (e.g. BUS-TN09)...' :
@@ -466,8 +459,33 @@ function TracksContent() {
 
               {/* Right Side: Tracked Booking Summary Card (or clean placeholder before tracking) */}
               {hasTracked && pnr.trim() ? (() => {
-                const modeKey = (selectedMode || 'flight') as 'flight' | 'train' | 'bus' | 'cab';
+                const modeKey = (selectedMode || 'flight') as 'metro' | 'flight' | 'train' | 'bus' | 'cab';
                 const templates = {
+                  metro: {
+                    title: 'CMRL Blue Line • Metro Rail',
+                    subtitle: `${pnr.trim() || 'CMRL-9042'} • QR Pass • Updated 20 sec ago`,
+                    badge: 'On time',
+                    badgeTone: 'green',
+                    fromCode: 'WIM',
+                    fromCity: 'Wimco Nagar',
+                    fromTime: '10:05 AM',
+                    toCode: 'MAA',
+                    toCity: 'Airport',
+                    toTime: '10:52 AM',
+                    duration: '47m • 19 stops',
+                    note: 'Approaching Guindy • Next: Alandur',
+                    boxes: [
+                      { label: 'Line', val: 'Blue Line' },
+                      { label: 'Platform', val: '2' },
+                      { label: 'Next train', val: '4 min' },
+                      { label: 'Entry', val: 'QR Scan' },
+                    ],
+                    updateTime: '10:28',
+                    updateText: 'Departed Little Mount',
+                    updateCount: 2,
+                    action1: 'QR Ticket',
+                    action2: 'Share',
+                  },
                   flight: {
                     title: 'IndiGo 6E-542',
                     subtitle: `${pnr.trim() || 'BK-RA0BFR'} • Seat 14A • Updated 2 min ago`,

@@ -46,7 +46,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const router = useRouter();
   const lastPathRef = useRef<string>(pathname);
   const [utilityDrawerOpen, setUtilityDrawerOpen] = useState(false);
-  const [activeUtilityTab, setActiveUtilityTab] = useState<'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'weather' | 'keyboard' | null>(null);
+  const [activeUtilityTab, setActiveUtilityTab] = useState<'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'gtasks' | 'keyboard' | null>(null);
 
   // We exclude administrative dashboard portals /sales and /superadmin
   const isExcluded = pathname?.startsWith('/sales') || pathname?.startsWith('/superadmin');

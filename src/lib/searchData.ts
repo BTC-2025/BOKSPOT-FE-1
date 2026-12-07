@@ -215,6 +215,7 @@ export const SERVICE_GROUPS = [
         items: [
           { name: 'Bus Booking', emoji: '🚌' },
           { name: 'Train Booking', emoji: '🚆' },
+          { name: 'Metro Booking', emoji: '🚇' },
           { name: 'Flight Booking', emoji: '✈️' },
           { name: 'Ferry / Boat Booking', emoji: '⛴️' },
           { name: 'Shuttle / Van Booking', emoji: '🚐' },
@@ -465,6 +466,7 @@ export function getHrefForCategoryItem(groupTitle: string, item: string): string
   else if (itemLower.includes('cinema') || itemLower.includes('movie')) slug = 'movies';
   else if (itemLower.includes('theatre')) slug = 'theatre';
   else if (itemLower.includes('concert')) slug = 'concerts';
+  else if (itemLower.includes('metro')) slug = 'metro';
   else if (itemLower.includes('organizer')) slug = 'event-organizer';
   else if (itemLower.includes('event') || itemLower.includes('festival')) slug = 'events';
   else if (itemLower.includes('exhibition')) slug = 'exhibitions';
@@ -515,6 +517,7 @@ export function getHrefForCategoryItem(groupTitle: string, item: string): string
   else if (itemLower.includes('pet')) slug = 'pet-grooming';
   else if (itemLower.includes('babysitting')) slug = 'babysitting';
   else if (itemLower.includes('elder')) slug = 'elder-care';
+  else if (itemLower.includes('metro')) slug = 'metro';
   else if (itemLower.includes('organizer')) slug = 'event-organizer';
   
   else slug = itemLower.replace(/\s+/g, '-');

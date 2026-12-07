@@ -42,6 +42,7 @@ const SERVICE_IMAGE_MAP: Record<string, string> = {
   // Travel
   'Bus Booking': '/images/travel_icons/bus.png',
   'Train Booking': '/images/travel_icons/train.png',
+  'Metro Booking': '/images/transport/metro.png',
   'Flight Booking': '/images/travel_icons/flight.png',
   'Ferry / Boat Booking': '/images/travel_icons/ferry.png',
   'Shuttle / Van Booking': '/images/travel_icons/shuttle.png',
@@ -184,6 +185,7 @@ function getServicePrice(name: string): string {
   const n = name.toLowerCase();
   if (n.includes('bus')) return 'From ₹450';
   if (n.includes('train')) return 'From ₹120';
+  if (n.includes('metro')) return 'From ₹20';
   if (n.includes('flight')) return 'From ₹3,500';
   if (n.includes('ferry')) return 'From ₹250';
   if (n.includes('shuttle')) return 'From ₹60';
@@ -306,6 +308,7 @@ function getServiceSubtitle(name: string): string {
   const n = name.toLowerCase();
   if (n.includes('bus')) return 'State & private bus routes';
   if (n.includes('train')) return 'Express & passenger schedules';
+  if (n.includes('metro')) return 'Urban metro rail tickets';
   if (n.includes('flight')) return 'Domestic & international routes';
   if (n.includes('ferry') || n.includes('boat')) return 'Scenic waterways & cruises';
   if (n.includes('shuttle')) return 'Convenient local route shuttles';
@@ -465,7 +468,7 @@ function CategoriesContent() {
       tag: 'ALL',
       iconSrc: '/images/user_icons/all-services.png',
       desc: 'Browse entire directory',
-      badge: '55 TOTAL',
+      badge: '56 TOTAL',
       badgeClass: 'bg-[#0a3161]/10 dark:bg-blue-950/60 text-[#0a3161] dark:text-blue-300 border-[#0a3161]/20 dark:border-blue-800',
       bgGlow: 'from-[#0a3161]/10 via-[#0a3161]/3 to-transparent',
     },
@@ -474,7 +477,7 @@ function CategoriesContent() {
       tag: 'Travel',
       iconSrc: '/images/user_icons/travel-cabs.png',
       desc: 'Rides, flights & buses',
-      badge: '9 SERVICES',
+      badge: '10 SERVICES',
       badgeClass: 'bg-[#e0f2fe] dark:bg-sky-950/60 text-[#0284c7] dark:text-sky-300 border-[#bae6fd] dark:border-sky-800',
       bgGlow: 'from-sky-500/10 via-sky-500/3 to-transparent',
     },
@@ -572,7 +575,7 @@ function CategoriesContent() {
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[color:var(--color-on-surface)] flex items-center gap-3">
                 <span>Categories</span>
                 <span className="text-xs font-bold text-[color:var(--color-outline)] px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10">
-                  55 Services Listed
+                  56 Services Listed
                 </span>
                 {activeGroup !== 'ALL' && (
                   <span className="text-xs font-bold text-[color:var(--color-primary)] px-2.5 py-0.5 rounded-full bg-[color:var(--color-primary)]/10 border border-[color:var(--color-primary)]/20 flex items-center gap-1.5 shadow-2xs">
@@ -706,7 +709,7 @@ function CategoriesContent() {
                 onClick={() => setActiveGroup('ALL')}
                 className="text-[11px] font-bold text-[color:var(--color-primary)] hover:underline cursor-pointer self-start sm:self-auto"
               >
-                Reset Filter (Show All 55 Services) &rarr;
+                Reset Filter (Show All 56 Services) &rarr;
               </button>
             )}
           </div>
@@ -732,7 +735,7 @@ function CategoriesContent() {
                 const subtitle = getServiceSubtitle(item.name);
 
                 const imgSrc = getServiceImage(item.name);
-                const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/');
+                const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/transport/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/');
 
                 return (
                   <div

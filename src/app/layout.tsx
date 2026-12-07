@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ThemeManager } from '../components/ThemeManager';
 import ClientLayout from '../components/ClientLayout';
+import { QueryProvider } from '../lib/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -19,7 +20,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning className="bg-[color:var(--color-surface)] text-[color:var(--color-on-surface)] selection:bg-primary/30">
         <ThemeManager />
-        <ClientLayout>{children}</ClientLayout>
+        <QueryProvider>
+          <ClientLayout>{children}</ClientLayout>
+        </QueryProvider>
       </body>
     </html>
   );

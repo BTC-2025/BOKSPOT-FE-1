@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import TasksPanel, { TaskRecord } from './TasksPanel';
+import { USE_TASKS_API, useTasksStore } from '../lib/tasksStore';
 import {
   X, Calculator, Sparkles, Plus, Trash2, ArrowLeftRight,
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ExternalLink, Check, User,
@@ -10,14 +12,37 @@ import {
   History, Tag, Globe, ArrowUpDown, Delete, GripHorizontal, Move, Hand
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useBookingFlowStore } from '../lib/store';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useBookingFlowStore, useUserStore } from '../lib/store';
+import { tasksApi, ApiTask } from '../lib/api';
+
+function toTaskRecord(t: ApiTask): TaskRecord {
+  return {
+    id: t.id,
+    title: t.title,
+    notes: t.notes ?? '',
+    subtasks: [],
+    dueAt: t.dueAt ?? null,
+    starred: t.starred,
+    completed: t.completed,
+    completedAt: t.completedAt ?? null,
+    repeat: t.repeat || 'none',
+    position: t.position ?? 0,
+    listId: t.listId ?? 'my-tasks',
+    bookingId: t.bookingId ?? null,
+    source: t.source === 'auto' ? 'auto' : 'manual',
+    autoKey: t.autoKey ?? null,
+    createdAt: t.createdAt,
+    updatedAt: t.updatedAt,
+  };
+}
 
 interface UtilityDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   isVendor?: boolean;
-  activeTab?: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'weather' | 'keyboard' | null;
-  setActiveTab?: (tab: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'weather' | 'keyboard' | null) => void;
+  activeTab?: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'gtasks' | 'keyboard' | null;
+  setActiveTab?: (tab: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'gtasks' | 'keyboard' | null) => void;
   isSecondaryHeaderVisible?: boolean;
   isMainHeaderVisible?: boolean;
 }
@@ -40,7 +65,181 @@ export function UtilityDrawer({
 }: UtilityDrawerProps) {
   const { bookings } = useBookingFlowStore();
   const currentMerchant: { merchantName?: string; city?: string } | null = null;
-  const [localActiveTab, setLocalActiveTab] = useState<'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'weather' | 'keyboard' | null>(null);
+  const [localActiveTab, setLocalActiveTab] = useState<'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'gtasks' | 'keyboard' | null>(null);
+  const [reminderToast, setReminderToast] = useState<string | null>(null);
+  const [hasDueReminder, setHasDueReminder] = useState(false);
+  const { user, token } = useUserStore();
+  const isLoggedIn = Boolean(user && token);
+  const ownerKey = user?.id || 'guest';
+  const queryClient = useQueryClient();
+
+  const tasksStore = useTasksStore();
+  const localTasks = tasksStore.getTasks(ownerKey);
+  const taskLists = tasksStore.getLists(ownerKey);
+  const activeTaskListId = tasksStore.getActiveListId(ownerKey);
+
+  const { data: apiTasks, isError: isTasksError } = useQuery({
+    queryKey: ['customer-tasks'],
+    queryFn: tasksApi.list,
+    enabled: USE_TASKS_API && isLoggedIn,
+    retry: 1,
+  });
+
+  const useRemoteTasks = USE_TASKS_API && isLoggedIn && !isTasksError && Array.isArray(apiTasks);
+  const gTasks: TaskRecord[] = useRemoteTasks ? apiTasks.map(toTaskRecord) : localTasks;
+
+  useEffect(() => {
+    const checkReminders = () => {
+      const now = Date.now();
+      const dueTasks = gTasks.filter(
+        (t) =>
+          !t.completed &&
+          t.reminderEnabled &&
+          t.dueAt &&
+          !t.remindedAt &&
+          new Date(t.dueAt).getTime() <= now
+      );
+      if (dueTasks.length === 0) return;
+
+      dueTasks.forEach((t) => {
+        if (!useRemoteTasks) {
+          tasksStore.updateTask(ownerKey, t.id, { remindedAt: new Date().toISOString() });
+        }
+        setReminderToast(`Reminder: ${t.title}`);
+        setHasDueReminder(true);
+        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification('BokSpot Task Reminder', { body: t.title });
+          } catch {
+            // ignore notification errors
+          }
+        }
+      });
+    };
+
+    checkReminders();
+    const id = window.setInterval(checkReminders, 60000);
+    return () => window.clearInterval(id);
+  }, [gTasks, ownerKey, useRemoteTasks, tasksStore]);
+
+  const createTaskMutation = useMutation({
+    mutationFn: (task: TaskRecord) =>
+      tasksApi.create({
+        title: task.title,
+        dueAt: task.dueAt || undefined,
+        starred: task.starred,
+        notes: task.notes || undefined,
+        listId: task.listId || undefined,
+        bookingId: task.bookingId || undefined,
+      }),
+    onMutate: async (newTask) => {
+      await queryClient.cancelQueries({ queryKey: ['customer-tasks'] });
+      const prev = queryClient.getQueryData<ApiTask[]>(['customer-tasks']) || [];
+      const optimistic: ApiTask = {
+        id: newTask.id,
+        userId: user?.id || '',
+        ownerType: 'CUSTOMER',
+        ownerId: user?.id || '',
+        listId: newTask.listId ?? null,
+        title: newTask.title,
+        notes: newTask.notes ?? null,
+        dueAt: newTask.dueAt ?? null,
+        starred: newTask.starred,
+        completed: newTask.completed,
+        completedAt: newTask.completedAt ?? null,
+        repeat: newTask.repeat,
+        position: newTask.position,
+        bookingId: newTask.bookingId ?? null,
+        source: newTask.source,
+        autoKey: newTask.autoKey ?? null,
+        createdAt: newTask.createdAt,
+        updatedAt: newTask.updatedAt,
+      };
+      queryClient.setQueryData<ApiTask[]>(['customer-tasks'], [optimistic, ...prev]);
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['customer-tasks'], ctx.prev);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['customer-tasks'] });
+    },
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<TaskRecord> }) =>
+      tasksApi.update(id, {
+        ...(patch.title !== undefined ? { title: patch.title } : {}),
+        ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+        ...(patch.starred !== undefined ? { starred: patch.starred } : {}),
+        ...(patch.completed !== undefined ? { completed: patch.completed } : {}),
+        ...(patch.dueAt !== undefined ? { dueAt: patch.dueAt } : {}),
+      }),
+    onMutate: async ({ id, patch }) => {
+      await queryClient.cancelQueries({ queryKey: ['customer-tasks'] });
+      const prev = queryClient.getQueryData<ApiTask[]>(['customer-tasks']) || [];
+      queryClient.setQueryData<ApiTask[]>(
+        ['customer-tasks'],
+        prev.map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                ...(patch.title !== undefined ? { title: patch.title } : {}),
+                ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+                ...(patch.starred !== undefined ? { starred: patch.starred } : {}),
+                ...(patch.completed !== undefined ? { completed: patch.completed } : {}),
+                ...(patch.dueAt !== undefined ? { dueAt: patch.dueAt } : {}),
+              }
+            : t
+        )
+      );
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['customer-tasks'], ctx.prev);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['customer-tasks'] });
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: (id: string) => tasksApi.remove(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['customer-tasks'] });
+      const prev = queryClient.getQueryData<ApiTask[]>(['customer-tasks']) || [];
+      queryClient.setQueryData<ApiTask[]>(
+        ['customer-tasks'],
+        prev.filter((t) => t.id !== id)
+      );
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['customer-tasks'], ctx.prev);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['customer-tasks'] });
+    },
+  });
+
+  const clearCompletedMutation = useMutation({
+    mutationFn: () => tasksApi.clearCompleted(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ['customer-tasks'] });
+      const prev = queryClient.getQueryData<ApiTask[]>(['customer-tasks']) || [];
+      queryClient.setQueryData<ApiTask[]>(
+        ['customer-tasks'],
+        prev.filter((t) => !t.completed)
+      );
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['customer-tasks'], ctx.prev);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['customer-tasks'] });
+    },
+  });
 
   const activeTab = propActiveTab !== undefined ? propActiveTab : localActiveTab;
   const setActiveTab = propSetActiveTab !== undefined ? propSetActiveTab : setLocalActiveTab;
@@ -553,9 +752,17 @@ export function UtilityDrawer({
                             const isToday = new Date().getDate() === day &&
                               new Date().getMonth() === currentMonthDate.getMonth() &&
                               new Date().getFullYear() === currentMonthDate.getFullYear();
+                            const dayKey = `${currentMonthDate.getFullYear()}-${String(currentMonthDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                            const hasDayTasks = gTasks.some((t) => {
+                              if (!t.dueAt || t.completed) return false;
+                              const d = new Date(t.dueAt);
+                              if (Number.isNaN(d.getTime())) return false;
+                              const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                              return k === dayKey;
+                            });
 
                             return (
-                              <div key={day} className="flex items-center justify-center">
+                              <div key={day} className="flex flex-col items-center justify-center">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -571,6 +778,12 @@ export function UtilityDrawer({
                                 >
                                   {day}
                                 </button>
+                                {hasDayTasks && (
+                                  <span
+                                    title="Has tasks due"
+                                    className="w-1.5 h-1.5 rotate-45 bg-[#0A3161] dark:bg-blue-400 -mt-0.5"
+                                  />
+                                )}
                               </div>
                             );
                           })}
@@ -635,6 +848,73 @@ export function UtilityDrawer({
                             </p>
                           </div>
                         )}
+
+                        {/* Tasks due on selected date */}
+                        {(() => {
+                          const selKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+                          const dayTasks = gTasks.filter((t) => {
+                            if (!t.dueAt) return false;
+                            const d = new Date(t.dueAt);
+                            if (Number.isNaN(d.getTime())) return false;
+                            const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                            return k === selKey;
+                          });
+                          if (dayTasks.length === 0) return null;
+                          return (
+                            <div className="pt-3 space-y-1.5 border-t border-slate-200/70 dark:border-white/10">
+                              <div className="flex items-center justify-between px-1">
+                                <span className="text-[11px] font-semibold text-[#0A3161] dark:text-blue-300 uppercase tracking-wider">
+                                  Tasks ({dayTasks.length})
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab('gtasks')}
+                                  className="text-[11px] font-semibold text-[#FF5201] hover:underline"
+                                >
+                                  Open Tasks →
+                                </button>
+                              </div>
+                              {dayTasks.map((t) => (
+                                <div
+                                  key={t.id}
+                                  className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/60 dark:border-white/5"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const patch = {
+                                        completed: !t.completed,
+                                        completedAt: !t.completed ? new Date().toISOString() : null,
+                                      };
+                                      if (useRemoteTasks) {
+                                        updateTaskMutation.mutate({ id: t.id, patch });
+                                      } else {
+                                        tasksStore.updateTask(ownerKey, t.id, patch);
+                                      }
+                                    }}
+                                    aria-label={`Toggle task ${t.title}`}
+                                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                                      t.completed
+                                        ? 'bg-[#FF5201] border-[#FF5201] text-white'
+                                        : 'border-[#FF5201]/70 hover:border-[#FF5201]'
+                                    }`}
+                                  >
+                                    {t.completed && <Check size={10} strokeWidth={3} />}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveTab('gtasks')}
+                                    className={`flex-1 text-left text-xs truncate ${
+                                      t.completed ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200 font-medium'
+                                    }`}
+                                  >
+                                    {t.title}
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -1231,72 +1511,40 @@ export function UtilityDrawer({
                   </div>
                 )}
 
-                {/* 5. Weather Panel (from bit-tool.com) */}
-                {activeTab === 'weather' && (
-                  <div className="flex-1 flex flex-col h-full bg-white dark:bg-[#0c121e]">
-                    <div className="flex items-center justify-between h-10 px-4 border-b border-[#dbe3eb] dark:border-white/10 shrink-0">
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-600 flex items-center justify-center">
-                          <CloudSun size={14} />
-                        </div>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-800 dark:text-white">
-                          LOCAL WEATHER FORECAST
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => setActiveTab(null)}
-                        className="p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500"
-                      >
-                        <X size={13} />
-                      </button>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar text-left">
-                      {/* Main Weather Card */}
-                      <div className="p-4 rounded-2xl bg-gradient-to-br from-teal-500/10 via-sky-500/5 to-transparent border border-teal-550/20 text-center relative overflow-hidden">
-                        <div className="flex items-center justify-center gap-2 text-xs font-medium text-teal-600 dark:text-teal-400 mb-1">
-                          <MapPin size={12} />
-                          <span>Chennai, India</span>
-                        </div>
-                        <div className="text-4xl font-semibold text-slate-800 dark:text-white tracking-tight my-2">
-                          31°C
-                        </div>
-                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          Partly Cloudy • Optimal for Outdoor Turf & Pool
-                        </p>
-                        <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-200/60 dark:border-slate-800/60 text-center">
-                          <div>
-                            <span className="text-[10px] text-slate-400 block font-medium uppercase">Humidity</span>
-                            <span className="text-xs font-medium text-slate-700 dark:text-slate-200">68%</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 block font-medium uppercase">Wind</span>
-                            <span className="text-xs font-medium text-slate-700 dark:text-slate-200">14 km/h</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 block font-medium uppercase">UV Index</span>
-                            <span className="text-xs font-medium text-slate-700 dark:text-slate-200">Moderate</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 3-Day Forecast */}
-                      <div className="space-y-2">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Upcoming Forecast</span>
-                        {[
-                          { day: 'Tomorrow', temp: '32°C / 26°C', cond: 'Sunny & Clear' },
-                          { day: 'Sunday', temp: '30°C / 25°C', cond: 'Passing Showers' },
-                          { day: 'Monday', temp: '31°C / 25°C', cond: 'Clear Skies' }
-                        ].map((f, i) => (
-                          <div key={i} className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-white/[0.02]">
-                            <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{f.day}</span>
-                            <span className="text-[11px] text-slate-500">{f.cond}</span>
-                            <span className="text-xs font-mono font-medium text-teal-600 dark:text-teal-400">{f.temp}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                {/* 5. Google Tasks-style Tasks Panel */}
+                {activeTab === 'gtasks' && (
+                  <TasksPanel
+                    tasks={gTasks}
+                    lists={taskLists}
+                    activeListId={activeTaskListId}
+                    onSelectList={(listId) => tasksStore.setActiveListId(ownerKey, listId)}
+                    onClose={() => setActiveTab(null)}
+                    onAddTask={(task) =>
+                      useRemoteTasks
+                        ? createTaskMutation.mutate(task)
+                        : tasksStore.addTask(ownerKey, task)
+                    }
+                    onUpdateTask={(id, patch) =>
+                      useRemoteTasks
+                        ? updateTaskMutation.mutate({ id, patch })
+                        : tasksStore.updateTask(ownerKey, id, patch)
+                    }
+                    onDeleteTask={(id) =>
+                      useRemoteTasks
+                        ? deleteTaskMutation.mutate(id)
+                        : tasksStore.deleteTask(ownerKey, id)
+                    }
+                    onReorderTasks={(orderedIds) => {
+                      if (!useRemoteTasks) {
+                        tasksStore.reorderTasks(ownerKey, orderedIds);
+                      }
+                    }}
+                    onClearCompleted={(listId) =>
+                      useRemoteTasks
+                        ? clearCompletedMutation.mutate()
+                        : tasksStore.clearCompleted(ownerKey, listId)
+                    }
+                  />
                 )}
 
                 {/* 6. Virtual Keyboard Panel (Rendered independently outside the drawer panel) */}
@@ -1942,14 +2190,19 @@ export function UtilityDrawer({
                   activeBg: 'bg-[#db2777] text-white',
                 },
                 {
-                  id: 'weather',
-                  label: 'Weather',
-                  icon: <CloudSun size={19} className="stroke-[2.2]" />,
-                  color: 'text-teal-600 dark:text-teal-400',
-                  bg: 'bg-[#f0fdfa] dark:bg-teal-950/20',
-                  borderActive: 'border-2 border-teal-600 bg-[#f0fdfa] text-teal-600',
+                  id: 'gtasks',
+                  label: 'Tasks',
+                  icon: (
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M9 12l2 2 4-4" />
+                    </svg>
+                  ),
+                  color: 'text-[#1a73e8] dark:text-[#60a5fa]',
+                  bg: 'bg-[#eff6ff] dark:bg-blue-950/20',
+                  borderActive: 'border-2 border-[#1a73e8] bg-[#eff6ff] text-[#1a73e8]',
                   borderInactive: 'border border-dashed border-[#cbd5e1] dark:border-white/20 bg-transparent text-[#94a3b8] dark:text-slate-500',
-                  activeBg: 'bg-teal-600 text-white',
+                  activeBg: 'bg-[#1a73e8] text-white',
                 },
               ].map((tool) => {
                 const isPinned = pinnedToolIds.includes(tool.id);
@@ -1969,6 +2222,19 @@ export function UtilityDrawer({
                     }}
                     className="relative group focus:outline-hidden cursor-pointer"
                   >
+                    {tool.id === 'gtasks' && gTasks.filter((t) => !t.completed).length > 0 && !isEditingPins && (
+                      <span className="absolute -top-1 -right-1 z-10 min-w-[16px] h-4 px-1 rounded-full bg-[#FF5201] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                        {gTasks.filter((t) => !t.completed).length}
+                      </span>
+                    )}
+                    {tool.id === 'gtasks' && hasDueReminder && !isEditingPins && (
+                      <span
+                        title="Task reminder due"
+                        className="absolute -bottom-1 -right-1 z-10 w-3.5 h-3.5 rounded-full bg-[#0A3161] text-white text-[8px] flex items-center justify-center shadow-xs"
+                      >
+                        🔔
+                      </span>
+                    )}
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${isEditingPins
                           ? isPinned
@@ -2437,6 +2703,24 @@ export function UtilityDrawer({
         </motion.div>
       )}
       </AnimatePresence>
+      {/* In-App Task Reminder Toast */}
+      {reminderToast && (
+        <div className="fixed bottom-5 right-20 z-[100] px-4 py-2.5 rounded-xl bg-[#0A3161] text-white text-xs font-medium shadow-xl flex items-center gap-3 border border-white/10">
+          <span className="text-[#FF5201] font-bold">🔔</span>
+          <span>{reminderToast}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setReminderToast(null);
+              setHasDueReminder(false);
+            }}
+            className="text-slate-300 hover:text-white ml-1"
+            aria-label="Dismiss reminder"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
     </>
   );
 }

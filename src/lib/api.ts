@@ -776,3 +776,81 @@ export interface PaginatedResponse<T> {
   data: T[];
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
+
+
+export interface ApiTask {
+  id: string;
+  userId: string;
+  ownerType: 'CUSTOMER' | 'MERCHANT';
+  ownerId: string;
+  listId?: string | null;
+  title: string;
+  notes?: string | null;
+  dueAt?: string | null;
+  starred: boolean;
+  completed: boolean;
+  completedAt?: string | null;
+  repeat: string;
+  position: number;
+  bookingId?: string | null;
+  source: string;
+  autoKey?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function getAuthHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const token = localStorage.getItem('auth_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export const tasksApi = {
+  list: async (): Promise<ApiTask[]> => {
+    return apiFetch<ApiTask[]>('/tasks', { headers: getAuthHeaders() });
+  },
+  create: async (payload: {
+    title: string;
+    dueAt?: string;
+    starred?: boolean;
+    notes?: string;
+    listId?: string;
+    bookingId?: string;
+  }): Promise<ApiTask> => {
+    return apiFetch<ApiTask>('/tasks', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+  },
+  update: async (
+    id: string,
+    payload: Partial<{
+      title: string;
+      notes: string | null;
+      dueAt: string | null;
+      starred: boolean;
+      completed: boolean;
+      repeat: string;
+      position: number;
+    }>
+  ): Promise<ApiTask> => {
+    return apiFetch<ApiTask>(`/tasks/${id}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+  },
+  remove: async (id: string): Promise<{ deleted: boolean; id: string }> => {
+    return apiFetch<{ deleted: boolean; id: string }>(`/tasks/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+  },
+  clearCompleted: async (): Promise<{ cleared: number }> => {
+    return apiFetch<{ cleared: number }>('/tasks/completed', {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+  },
+};

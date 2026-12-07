@@ -39,8 +39,8 @@ const getNearestCityName = (lat: number, lng: number): string => {
 interface TopNavProps {
   utilityDrawerOpen?: boolean;
   setUtilityDrawerOpen?: (open: boolean) => void;
-  activeUtilityTab?: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'weather' | 'keyboard' | null;
-  setActiveUtilityTab?: (tab: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'weather' | 'keyboard' | null) => void;
+  activeUtilityTab?: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'gtasks' | 'keyboard' | null;
+  setActiveUtilityTab?: (tab: 'beta' | 'calendar' | 'calc' | 'tasks' | 'contacts' | 'gtasks' | 'keyboard' | null) => void;
 }
 
 export function TopNav({
