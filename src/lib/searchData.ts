@@ -465,6 +465,7 @@ export function getHrefForCategoryItem(groupTitle: string, item: string): string
   else if (itemLower.includes('cinema') || itemLower.includes('movie')) slug = 'movies';
   else if (itemLower.includes('theatre')) slug = 'theatre';
   else if (itemLower.includes('concert')) slug = 'concerts';
+  else if (itemLower.includes('organizer')) slug = 'event-organizer';
   else if (itemLower.includes('event') || itemLower.includes('festival')) slug = 'events';
   else if (itemLower.includes('exhibition')) slug = 'exhibitions';
   else if (itemLower.includes('workshop') || itemLower.includes('class')) slug = 'workshops';

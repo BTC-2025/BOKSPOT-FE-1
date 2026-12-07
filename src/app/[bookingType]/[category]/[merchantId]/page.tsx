@@ -1668,7 +1668,7 @@ export default function VenueProfilePage() {
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{(isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{(isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>

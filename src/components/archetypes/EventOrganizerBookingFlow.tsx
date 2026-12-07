@@ -150,7 +150,7 @@ export function EventOrganizerBookingFlow({
 
   const pricing = useMemo(() => {
     if (!selectedPkg) {
-      return { baseTotal: 0, extraGuestsTotal: 0, travelTotal: 0, addonsTotal: 0, grandTotal: 0, advanceAmount: 0, advancePct: 30 };
+      return { baseTotal: 0, extraGuestsTotal: 0, travelTotal: 0, addonsTotal: 0, requiredCharges: [], requiredChargesTotal: 0, optionalChargesTotal: 0, grandTotal: 0, advanceAmount: 0, advancePct: 30 };
     }
     const m = selectedPkg.metadata || {};
     const rawBase = Number(selectedPkg.price || 45000);
@@ -167,19 +167,32 @@ export function EventOrganizerBookingFlow({
       : [];
     const addonsTotal = addonsList.reduce((sum, a) => (selectedAddons[a.name] ? sum + Number(a.price || 0) : sum), 0);
     const customChargesList: any[] = Array.isArray(m.customCharges) ? m.customCharges.filter((c: any) => String(c.label || '').trim() && Number(c.amount || 0) > 0) : [];
+    const durHrs = Number(m.eventDurationHours || 12);
+    const isWeekendEvent = (() => {
+      if (!eventDate) return false;
+      const [y, mo, d] = eventDate.split('-').map(Number);
+      const day = new Date(y, (mo || 1) - 1, d || 1).getDay();
+      return day === 0 || day === 6;
+    })();
+    const isWeekendCharge = (label: string) => /weekend|peak/i.test(label || '');
     const calcChargeAmt = (c: any) => {
       const amt = Number(c.amount || 0);
       if (c.unit === 'PER_GUEST') return amt * guestCount;
-      if (c.unit === 'PER_HOUR') return amt * 6;
+      if (c.unit === 'PER_HOUR') return amt * durHrs;
       return amt;
     };
-    const requiredChargesTotal = customChargesList.filter((c) => c.required !== false).reduce((s, c) => s + calcChargeAmt(c), 0);
-    const optionalChargesTotal = customChargesList.filter((c) => c.required === false && selectedOptionalCharges[c.id || c.label]).reduce((s, c) => s + calcChargeAmt(c), 0);
+    const requiredCharges = customChargesList
+      .filter((c) => c.required !== false && (!isWeekendCharge(c.label) || isWeekendEvent))
+      .map((c) => ({ label: c.label, amount: calcChargeAmt(c), unit: c.unit }));
+    const requiredChargesTotal = requiredCharges.reduce((s, c) => s + c.amount, 0);
+    const optionalChargesTotal = customChargesList
+      .filter((c) => c.required === false && selectedOptionalCharges[c.id || c.label])
+      .reduce((s, c) => s + calcChargeAmt(c), 0);
     const grandTotal = baseTotal + extraGuestsTotal + travelTotal + addonsTotal + requiredChargesTotal + optionalChargesTotal;
     const advancePct = Number(m.advancePercent || 30);
     const advanceAmount = Math.round((grandTotal * advancePct) / 100);
-    return { baseTotal, extraGuestsTotal, travelTotal, addonsTotal, grandTotal, advanceAmount, advancePct };
-  }, [selectedPkg, guestCount, venueMode, selectedAddons, selectedOptionalCharges]);
+    return { baseTotal, extraGuestsTotal, travelTotal, addonsTotal, requiredCharges, requiredChargesTotal, optionalChargesTotal, grandTotal, advanceAmount, advancePct };
+  }, [selectedPkg, guestCount, venueMode, selectedAddons, selectedOptionalCharges, eventDate]);
 
   const handleConfirmBooking = () => {
     if (!selectedPkg) return;
@@ -374,10 +387,10 @@ export function EventOrganizerBookingFlow({
 
                     {perks.length > 0 && (
                       <div className="space-y-1">
-                        {perks.slice(0, 3).map((pk: string, i: number) => (
+                        {perks.map((pk: string, i: number) => (
                           <div key={i} className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                             <CheckCircle2 size={13} className="shrink-0" />
-                            <span className="truncate">{pk}</span>
+                            <span>{pk}</span>
                           </div>
                         ))}
                       </div>
@@ -394,11 +407,11 @@ export function EventOrganizerBookingFlow({
                       </div>
                       <div className="flex items-center gap-1.5 truncate">
                         <Clock size={13} className="text-slate-500 shrink-0" />
-                        <span className="truncate">Min {m.minNoticeDays || 7}d Notice</span>
+                        <span className="truncate">{m.eventDurationHours || 12}h Event • Min {m.minNoticeDays || 7}d Notice</span>
                       </div>
-                      <div className="flex items-center gap-1.5 truncate">
+                      <div className="flex items-center gap-1.5 col-span-2">
                         <Sparkles size={13} className="text-slate-500 shrink-0" />
-                        <span className="truncate">{servicesOffered.slice(0, 2).join(', ')}</span>
+                        <span>{servicesOffered.join(', ')}</span>
                       </div>
                     </div>
 
@@ -747,6 +760,7 @@ export function EventOrganizerBookingFlow({
                       {optCharges.map((chg: any) => {
                         const key = chg.id || chg.label;
                         const checked = Boolean(selectedOptionalCharges[key]);
+                        const unitLabel = chg.unit === 'PER_HOUR' ? ' / hr' : chg.unit === 'PER_GUEST' ? ' / guest' : chg.unit === 'PER_DAY' ? ' / day' : ' (Flat)';
                         return (
                           <button
                             key={key}
@@ -757,7 +771,7 @@ export function EventOrganizerBookingFlow({
                             }`}
                           >
                             <span>{chg.label}</span>
-                            <span className="text-[#ff6325]">+₹{Number(chg.amount || 0).toLocaleString()}</span>
+                            <span className="text-[#ff6325]">+₹{Number(chg.amount || 0).toLocaleString()}{unitLabel}</span>
                           </button>
                         );
                       })}
@@ -801,6 +815,48 @@ export function EventOrganizerBookingFlow({
                 );
               })()}
             </div>
+
+              {/* Price Breakdown */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                  <span>Base Package ({selectedPkg.metadata?.baseGuestsIncluded || 100} guests)</span>
+                  <span className="font-bold">₹{pricing.baseTotal.toLocaleString()}</span>
+                </div>
+                {pricing.extraGuestsTotal > 0 && (
+                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                    <span>Extra Guests ({guestCount - Number(selectedPkg.metadata?.baseGuestsIncluded || 100)} × ₹{selectedPkg.metadata?.extraGuestFee || 0})</span>
+                    <span className="font-bold">₹{pricing.extraGuestsTotal.toLocaleString()}</span>
+                  </div>
+                )}
+                {venueMode === 'CLIENT_VENUE' && pricing.travelTotal > 0 && (
+                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                    <span>Travel / Outstation (Outside {selectedPkg.metadata?.serviceCity || city}, {selectedPkg.metadata?.serviceRadiusKm || 50}km)</span>
+                    <span className="font-bold">₹{pricing.travelTotal.toLocaleString()}</span>
+                  </div>
+                )}
+                {pricing.requiredCharges.map((rc: any, i: number) => (
+                  <div key={i} className="flex justify-between text-slate-600 dark:text-slate-300">
+                    <span>{rc.label} (Required)</span>
+                    <span className="font-bold">₹{rc.amount.toLocaleString()}</span>
+                  </div>
+                ))}
+                {pricing.optionalChargesTotal > 0 && (
+                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                    <span>Optional Event Charges</span>
+                    <span className="font-bold">₹{pricing.optionalChargesTotal.toLocaleString()}</span>
+                  </div>
+                )}
+                {pricing.addonsTotal > 0 && (
+                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                    <span>Selected Add-ons</span>
+                    <span className="font-bold">₹{pricing.addonsTotal.toLocaleString()}</span>
+                  </div>
+                )}
+                <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex justify-between text-sm font-black text-slate-900 dark:text-white">
+                  <span>Total</span>
+                  <span className="text-[#ff6325]">₹{pricing.grandTotal.toLocaleString()}</span>
+                </div>
+              </div>
 
             {formError && (
               <div className="mx-6 mb-3 flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 text-xs font-bold">
