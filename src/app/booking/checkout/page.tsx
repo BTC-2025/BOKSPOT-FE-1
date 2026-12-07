@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Shield, CreditCard, Clock, MapPin, ArrowLeft, ChevronRight, AlertCircle, Check, User, Phone, Home, Bed, Users, Sparkles, Ticket, Utensils, Scissors, Wrench, Dumbbell, Stethoscope, CheckCircle2, Lock } from 'lucide-react';
 import { useBookingFlowStore, useUserStore } from '../../../lib/store';
 import { useRouter } from 'next/navigation';
+import { computeEventBreakdown } from '@/lib/eventPricing';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -143,10 +144,19 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (user) {
       setName(user.fullName || '');
-      setPhone(String(user.phone || '').replace(/\D/g, '').slice(-10));
       setEmail(user.email || '');
+      if (!phone) setPhone(String(user.phone || '').replace(/\D/g, '').slice(-10));
     }
-  }, [user]);
+  }, [user, phone]);
+
+  // Prefill phone from the contact number entered in the Event Organizer booking modal
+  // (profile phone is only the fallback).
+  useEffect(() => {
+    const emergencyPhone = selectedService.metadata?.emergencyPhone;
+    if (emergencyPhone && !phone) {
+      setPhone(String(emergencyPhone).replace(/\D/g, '').slice(-10));
+    }
+  }, [selectedService, phone]);
 
   useEffect(() => {
     if (!timeLeft) return;
@@ -183,6 +193,9 @@ export default function CheckoutPage() {
 
   const listing = selectedService.selectedListing;
   const meta = listing?.metadata || {};
+  const svcMeta2 = selectedService.metadata || {};
+  const fullRefundDays = Number(meta.fullRefundDays ?? svcMeta2.fullRefundDays ?? 30);
+  const partialRefundDays = Number(meta.partialRefundDays ?? svcMeta2.partialRefundDays ?? 14);
   const isPgStay = Boolean(selectedService.metadata?.pgBooking);
   const isHotel = Boolean(selectedService.metadata?.hotelBooking);
   const isDining = Boolean(selectedService.metadata?.isDining || selectedService.metadata?.dining);
@@ -267,21 +280,41 @@ export default function CheckoutPage() {
         ? (basePrice + diningPreordersTotal + platformFee)
         : (basePrice + addonsTotal + platformFee + gst);
 
+  // Event Organizer: reuse the exact same calculation function as the booking modal so the
+  // checkout total is always identical to the modal total. Data flows through the shared
+  // useBookingFlowStore (selectedService.metadata carries eventBreakdown).
+  const svcMeta = selectedService.metadata || {};
+  const isEventOrganizerBooking = Boolean(selectedService.category === 'event-organizer' || svcMeta.eventOrganizerBooking);
+  const eventBreakdown = isEventOrganizerBooking ? computeEventBreakdown({
+    pkg: {
+      price: svcMeta.eventBasePrice ?? Number(selectedService.price || 0),
+      metadata: svcMeta,
+      addons: svcMeta.eventAddons || [],
+    },
+    guestCount: Number(svcMeta.guestCount || 0),
+    venueMode: (svcMeta.venueMode || 'CLIENT_VENUE'),
+    eventDate: svcMeta.eventDate ?? selectedSlot?.date ?? '',
+    selectedAddons: Object.fromEntries((svcMeta.eventAddons || []).map((a: any) => [a.name, true])),
+    selectedOptionalCharges: svcMeta.eventOptionalCharges || {},
+    chargeQuantities: svcMeta.eventChargeQuantities || {},
+  }) : null;
+
   // BokSpot Universal Payment Model calculation:
   // - FULL_ONLINE: 100% paid online upfront
   // - PARTIAL_ADVANCE: Vendor configured deposit % (default 30%) online advance deposit to hold slot/booking, remaining paid at venue
   // - PAY_AT_VENUE: ₹0 online upfront, 100% paid on arrival at venue
   const depositFraction = (vendorPolicy.advancePercent || 30) / 100;
+  const orderTotal = isEventOrganizerBooking && eventBreakdown ? eventBreakdown.grandTotal : total;
   const advanceAmount = payMode === 'PAY_AT_VENUE'
     ? 0
     : payMode === 'PARTIAL_ADVANCE'
-      ? Math.round(total * depositFraction)
-      : total;
+      ? Math.round(orderTotal * depositFraction)
+      : orderTotal;
 
-  const balanceAtVenue = total - advanceAmount;
+  const balanceAtVenue = orderTotal - advanceAmount;
 
   // Split Billing calculation: splits the payable online amount (or total if PAY_AT_VENUE isn't applicable with split)
-  const splitBaseAmount = payMode === 'PARTIAL_ADVANCE' ? advanceAmount : total;
+  const splitBaseAmount = payMode === 'PARTIAL_ADVANCE' ? advanceAmount : orderTotal;
   const splitPerPersonAmt = isSplitEnabled ? Math.round(splitBaseAmount / splitCount) : advanceAmount;
   const amountToPayNow = isSplitEnabled
     ? (splitInitiatorPaysNow ? splitPerPersonAmt : 0)
@@ -360,7 +393,7 @@ export default function CheckoutPage() {
         category: resolvedCategory,
         date: selectedSlot.date,
         time: bookingTime,
-        amount: total,
+        amount: orderTotal,
         selectedAddons: isPgStay 
           ? pgSelectedAddons 
           : selectedAddons.map(i => availableAddons[i]).filter(Boolean),
@@ -384,7 +417,7 @@ export default function CheckoutPage() {
         balanceAtVenue,
         isSplitEnabled,
         splitCount: isSplitEnabled ? splitCount : 1,
-        splitPerPerson: isSplitEnabled ? splitPerPersonAmt : total,
+        splitPerPerson: isSplitEnabled ? splitPerPersonAmt : orderTotal,
         amountPaidByLeader: amountToPayNow,
         splitPaidMembers: isSplitEnabled ? (splitInitiatorPaysNow ? 1 : 0) : 1,
         splitInitiatorPaysNow,
@@ -942,13 +975,13 @@ export default function CheckoutPage() {
               <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">
-                    {isPgStay ? 'Stay Start Date' : isTurfBooking ? 'Slot Date' : 'Booking Date'}
+                    {isEventOrganizerBooking ? 'Event Date' : isPgStay ? 'Stay Start Date' : isTurfBooking ? 'Slot Date' : 'Booking Date'}
                   </p>
                   <p className="text-xs font-extrabold text-slate-900">{formatDate(selectedSlot.date)}</p>
                 </div>
                 <div className="bg-blue-50/60 rounded-xl p-3 border border-blue-200/50">
                   <p className="text-[10px] font-black text-blue-600 uppercase tracking-wider mb-1">
-                    {isPgStay ? 'Check-in Plan' : isTurfBooking ? 'Playing Time' : 'Time Slot'}
+                    {isEventOrganizerBooking ? 'Event Details' : isPgStay ? 'Check-in Plan' : isTurfBooking ? 'Playing Time' : 'Time Slot'}
                   </p>
                   <p className="text-xs font-extrabold text-slate-900">
                     {selectedSlot.time || selectedSlot.timeStr || (isPgStay ? '1st Month Lease (Starts on check-in)' : 'Standard Slot')}
@@ -956,8 +989,20 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              {isEventOrganizerBooking && (
+                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Event Summary</p>
+                  {svcMeta.careNotes && (
+                    <div className="text-xs text-slate-700 mb-1.5"><span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Notes</span> <span className="block">{svcMeta.careNotes}</span></div>
+                  )}
+                  {svcMeta.emergencyPhone && (
+                    <div className="text-xs text-slate-700"><span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Contact</span> <span className="block">{svcMeta.emergencyPhone}</span></div>
+                  )}
+                </div>
+              )}
+
               {/* Selected Add-ons Display with Edit/Customize Button for all 54 categories */}
-              {!isPgStay && !isDining && (() => {
+              {!isPgStay && !isDining && !isEventOrganizerBooking && (() => {
                 const studioAddons: any[] = Array.isArray(selectedService.metadata?.studioBooking?.addons)
                   ? selectedService.metadata.studioBooking.addons
                   : [];
@@ -1247,7 +1292,7 @@ export default function CheckoutPage() {
                     </div>
                     <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
                       <span className="text-[10px] font-bold text-slate-400">Pay Now</span>
-                      <span className="text-xs font-black text-slate-900">₹{total.toLocaleString()}</span>
+                      <span className="text-xs font-black text-slate-900">₹{orderTotal.toLocaleString()}</span>
                     </div>
                   </button>
                 )}
@@ -1280,7 +1325,7 @@ export default function CheckoutPage() {
                     </div>
                     <div className="mt-3 pt-2 border-t border-amber-200/60 flex items-center justify-between">
                       <span className="text-[10px] font-bold text-amber-800">Pay Now</span>
-                      <span className="text-xs font-black text-amber-950">₹{Math.round(total * ((vendorPolicy.advancePercent || 30) / 100)).toLocaleString()}</span>
+                      <span className="text-xs font-black text-amber-950">₹{advanceAmount.toLocaleString()}</span>
                     </div>
                   </button>
                 )}
@@ -1324,8 +1369,8 @@ export default function CheckoutPage() {
                   <div className="flex items-center gap-2">
                     <span className="text-base">🔒</span>
                     <div>
-                      <span className="font-black block">Slot Locked with ₹{Math.round(total * ((vendorPolicy.advancePercent || 30) / 100)).toLocaleString()} Token Deposit</span>
-                      <span className="text-[11px] text-amber-800">Pay the remaining balance of ₹{(total - Math.round(total * ((vendorPolicy.advancePercent || 30) / 100))).toLocaleString()} at the reception upon arrival.</span>
+                      <span className="font-black block">Slot Locked with ₹{advanceAmount.toLocaleString()} Token Deposit</span>
+                      <span className="text-[11px] text-amber-800">Pay the remaining balance of ₹{balanceAtVenue.toLocaleString()} at the reception upon arrival.</span>
                     </div>
                   </div>
                 </div>
@@ -1337,7 +1382,7 @@ export default function CheckoutPage() {
                     <span className="text-base">🏢</span>
                     <div>
                       <span className="font-black block">No Upfront Payment Required</span>
-                      <span className="text-[11px] text-emerald-800">Your reservation is held. Pay ₹{total.toLocaleString()} directly at the counter via Cash, UPI, or Card.</span>
+                      <span className="text-[11px] text-emerald-800">Your reservation is held. Pay ₹{orderTotal.toLocaleString()} directly at the counter via Cash, UPI, or Card.</span>
                     </div>
                   </div>
                 </div>
@@ -1542,38 +1587,105 @@ export default function CheckoutPage() {
               </div>
 
               <div className="p-5 space-y-3.5">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-600 font-medium">
-                    {isPgStay ? 'Monthly Stay Rent / Advance' : isDining ? (basePrice === 0 ? 'Table Reservation' : 'Table Reservation Deposit') : 'Base Price'}
-                  </span>
-                  <span className="font-bold text-gray-900">
-                    {isDining && basePrice === 0 ? 'FREE' : `₹${basePrice.toLocaleString()}`}
-                  </span>
-                </div>
-                {isDining && diningPreordersTotal > 0 && (
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-emerald-700 font-medium">Chef Specialties Pre-Order</span>
-                    <span className="font-bold text-emerald-700">+₹{diningPreordersTotal.toLocaleString()}</span>
-                  </div>
-                )}
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-600 font-medium">Platform Fee</span>
-                  <span className="font-bold text-gray-900">₹{platformFee}</span>
-                </div>
-                {addonsTotal > 0 && (
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-[color:var(--color-primary)] font-bold">Add-ons Total</span>
-                    <span className="font-bold text-[color:var(--color-primary)]">+₹{addonsTotal.toLocaleString()}</span>
-                  </div>
-                )}
-                {gst > 0 && (
-                  <div className="flex justify-between items-center text-sm">
-                    <div>
-                      <span className="text-gray-600 font-medium">GST</span>
-                      <span className="text-xs text-gray-400 ml-1">({isHotel ? '12%' : '18%'})</span>
+                {isEventOrganizerBooking && eventBreakdown ? (
+                  <>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-600 font-medium">Base Package ({eventBreakdown.baseGuests} Guests)</span>
+                      <span className="font-bold text-gray-900">₹{eventBreakdown.rawBase.toLocaleString()}</span>
                     </div>
-                    <span className="font-bold text-gray-900">₹{gst.toLocaleString()}</span>
-                  </div>
+                    {eventBreakdown.hasOffer && eventBreakdown.discount > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-emerald-700 font-medium">{eventBreakdown.dealLabel || 'Offer Discount'}</span>
+                        <span className="font-bold text-emerald-700">-₹{eventBreakdown.discount.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {eventBreakdown.extraGuestsTotal > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-600 font-medium">Extra Guests ({eventBreakdown.extraGuestsCount} × ₹{eventBreakdown.extraFee})</span>
+                        <span className="font-bold text-gray-900">₹{eventBreakdown.extraGuestsTotal.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {eventBreakdown.travelTotal > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-600 font-medium">Travel / Outstation Charge</span>
+                        <span className="font-bold text-gray-900">₹{eventBreakdown.travelTotal.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {eventBreakdown.requiredCharges.map((rc, i) => {
+                      const qty = rc.unit === 'PER_HOUR' ? `${rc.quantity} hr${rc.quantity !== 1 ? 's' : ''}` : rc.unit === 'PER_DAY' ? `${rc.quantity} day${rc.quantity !== 1 ? 's' : ''}` : rc.unit === 'PER_GUEST' ? `${rc.quantity} guest${rc.quantity !== 1 ? 's' : ''}` : '';
+                      return (
+                        <div key={i} className="flex justify-between items-center text-sm">
+                          <span className="text-gray-600 font-medium">{rc.label}{qty ? ` (${qty})` : ''}</span>
+                          <span className="font-bold text-gray-900">₹{rc.amount.toLocaleString()}</span>
+                        </div>
+                      );
+                    })}
+                    {eventBreakdown.optionalCharges.map((oc, i) => {
+                      const qty = oc.unit === 'PER_HOUR' ? `${oc.quantity} hr${oc.quantity !== 1 ? 's' : ''}` : oc.unit === 'PER_DAY' ? `${oc.quantity} day${oc.quantity !== 1 ? 's' : ''}` : oc.unit === 'PER_GUEST' ? `${oc.quantity} guest${oc.quantity !== 1 ? 's' : ''}` : '';
+                      return (
+                        <div key={i} className="flex justify-between items-center text-sm">
+                          <span className="text-gray-600 font-medium">{oc.label}{qty ? ` (${qty})` : ''}</span>
+                          <span className="font-bold text-gray-900">₹{oc.amount.toLocaleString()}</span>
+                        </div>
+                      );
+                    })}
+                    {eventBreakdown.chosenAddons.map((a, i) => (
+                      <div key={i} className="flex justify-between items-center text-sm">
+                        <span className="text-gray-600 font-medium">{a.name}</span>
+                        <span className="font-bold text-gray-900">₹{a.price.toLocaleString()}</span>
+                      </div>
+                    ))}
+                    <div className="pt-2 border-t border-gray-100 flex justify-between items-center text-sm font-black text-slate-900">
+                      <span>Total</span>
+                      <span className="text-[#ff6325]">₹{eventBreakdown.grandTotal.toLocaleString()}</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/60 space-y-1 text-xs">
+                      <div className="flex justify-between font-bold text-amber-900">
+                        <span>Advance to Pay Now ({eventBreakdown.advancePct}%):</span>
+                        <span>₹{eventBreakdown.advanceAmount.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-amber-800">
+                        <span>Balance Due on Event Date:</span>
+                        <span className="font-bold">₹{eventBreakdown.balanceDue.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-600 font-medium">
+                        {isPgStay ? 'Monthly Stay Rent / Advance' : isDining ? (basePrice === 0 ? 'Table Reservation' : 'Table Reservation Deposit') : 'Base Price'}
+                      </span>
+                      <span className="font-bold text-gray-900">
+                        {isDining && basePrice === 0 ? 'FREE' : `₹${basePrice.toLocaleString()}`}
+                      </span>
+                    </div>
+                    {isDining && diningPreordersTotal > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-emerald-700 font-medium">Chef Specialties Pre-Order</span>
+                        <span className="font-bold text-emerald-700">+₹{diningPreordersTotal.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-600 font-medium">Platform Fee</span>
+                      <span className="font-bold text-gray-900">₹{platformFee}</span>
+                    </div>
+                    {addonsTotal > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-[color:var(--color-primary)] font-bold">Add-ons Total</span>
+                        <span className="font-bold text-[color:var(--color-primary)]">+₹{addonsTotal.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {gst > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <div>
+                          <span className="text-gray-600 font-medium">GST</span>
+                          <span className="text-xs text-gray-400 ml-1">({isHotel ? '12%' : '18%'})</span>
+                        </div>
+                        <span className="font-bold text-gray-900">₹{gst.toLocaleString()}</span>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {/* Refundable Security Deposit Note */}
@@ -1590,7 +1702,7 @@ export default function CheckoutPage() {
                 <div className="border-t border-gray-100 pt-3 mt-3 space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="font-extrabold text-gray-900 text-base">Total Order Value</span>
-                    <span className="font-black text-xl text-gray-900">₹{total.toLocaleString()}</span>
+                    <span className="font-black text-xl text-gray-900">₹{orderTotal.toLocaleString()}</span>
                   </div>
 
                   {payMode === 'PARTIAL_ADVANCE' && (
@@ -1614,7 +1726,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex justify-between text-emerald-700">
                         <span>Due at Venue on Arrival:</span>
-                        <span className="font-bold">₹{total.toLocaleString()}</span>
+                        <span className="font-bold">₹{orderTotal.toLocaleString()}</span>
                       </div>
                     </div>
                   )}
@@ -1643,7 +1755,9 @@ export default function CheckoutPage() {
                   <p className="text-xs text-gray-400 text-right">
                     {isSplitEnabled && !splitInitiatorPaysNow
                       ? 'No advance payment needed. Generate links & collect.'
-                      : 'Inclusive of all taxes'}
+                      : (meta.taxSetting || meta.tax || 'GST') === 'Nett' || (meta.taxSetting || meta.tax || 'GST') === 'No GST'
+                        ? 'No extra taxes'
+                        : 'Inclusive of all taxes'}
                   </p>
                 </div>
 
@@ -1684,6 +1798,21 @@ export default function CheckoutPage() {
                       <div className="flex items-start gap-1.5">
                         <span className="text-blue-600 font-bold">📜</span>
                         <span><strong>Notice Period:</strong> 30 days standard notice required for security deposit return.</span>
+                      </div>
+                    </div>
+                  ) : isEventOrganizerBooking ? (
+                    <div className="space-y-1.5 text-[11px] text-slate-600">
+                      <div className="flex items-start gap-1.5">
+                        <span className="text-emerald-600 font-bold">✓</span>
+                        <span><strong>Free Cancellation:</strong> {fullRefundDays}+ days before event — 100% refund.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <span className="text-amber-600 font-bold">⚠</span>
+                        <span><strong>Partial Cancellation:</strong> {partialRefundDays}+ days before event — 50% refund.</span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <span className="text-red-600 font-bold">✕</span>
+                        <span><strong>Late Cancel / No-Show:</strong> No refund within {partialRefundDays} days of the event.</span>
                       </div>
                     </div>
                   ) : (

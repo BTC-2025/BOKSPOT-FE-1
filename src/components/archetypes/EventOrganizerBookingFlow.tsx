@@ -24,6 +24,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useBookingFlowStore } from '@/lib/store';
+import { computeEventBreakdown } from '@/lib/eventPricing';
 
 interface EventOrganizerBookingFlowProps {
   venueName: string;
@@ -83,12 +84,14 @@ export function EventOrganizerBookingFlow({
   const [eventDate, setEventDate] = useState<string>(externalDate || searchParams?.get('date') || todayStr);
   const [isCalOpen, setIsCalOpen] = useState<boolean>(false);
   const calRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   const [calMonth, setCalMonth] = useState<Date>(() => new Date());
   const [guestCount, setGuestCount] = useState<number>(100);
   const [eventNotes, setEventNotes] = useState<string>('');
   const [contactPhone, setContactPhone] = useState<string>('');
   const [selectedAddons, setSelectedAddons] = useState<Record<string, boolean>>({});
   const [selectedOptionalCharges, setSelectedOptionalCharges] = useState<Record<string, boolean>>({});
+  const [chargeQuantities, setChargeQuantities] = useState<Record<string, number>>({});
   const [formError, setFormError] = useState<string>('');
 
   useEffect(() => {
@@ -104,6 +107,34 @@ export function EventOrganizerBookingFlow({
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isCalOpen]);
+
+  // Keep the calendar popover fully visible inside the modal scroll area.
+  // Opens below the date field by default; flips upward only when there is
+  // enough space above and not enough below. Scrolls itself into view on open.
+  useEffect(() => {
+    if (!isCalOpen) return;
+    const pop = popRef.current;
+    if (!pop || !calRef.current) return;
+    const container = (calRef.current.closest('.overflow-y-auto') || document.scrollingElement)!;
+    const containerRect = container.getBoundingClientRect();
+    const btnRect = calRef.current.getBoundingClientRect();
+    const popRect = pop.getBoundingClientRect();
+    const pad = 8;
+    const spaceBelow = containerRect.bottom - btnRect.bottom - popRect.height - pad;
+    const spaceAbove = btnRect.top - containerRect.top - popRect.height - pad;
+    if (spaceBelow < 0 && spaceAbove > 0) {
+      pop.style.top = 'auto';
+      pop.style.bottom = '100%';
+      pop.style.marginTop = '0';
+      pop.style.marginBottom = '6px';
+    } else {
+      pop.style.top = '100%';
+      pop.style.bottom = 'auto';
+      pop.style.marginTop = '6px';
+      pop.style.marginBottom = '0';
+    }
+    pop.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
   }, [isCalOpen]);
 
   useEffect(() => {
@@ -148,51 +179,15 @@ export function EventOrganizerBookingFlow({
     setIsModalOpen(true);
   };
 
-  const pricing = useMemo(() => {
-    if (!selectedPkg) {
-      return { baseTotal: 0, extraGuestsTotal: 0, travelTotal: 0, addonsTotal: 0, requiredCharges: [], requiredChargesTotal: 0, optionalChargesTotal: 0, grandTotal: 0, advanceAmount: 0, advancePct: 30 };
-    }
-    const m = selectedPkg.metadata || {};
-    const rawBase = Number(selectedPkg.price || 45000);
-    const offerRate = Number(m.offerRate || 0);
-    const baseTotal = offerRate > 0 && offerRate < rawBase ? offerRate : rawBase;
-    const baseGuests = Number(m.baseGuestsIncluded || 100);
-    const extraFee = Number(m.extraGuestFee || 0);
-    const extraGuestsTotal = guestCount > baseGuests ? (guestCount - baseGuests) * extraFee : 0;
-    const travelTotal = venueMode === 'CLIENT_VENUE' ? Number(m.travelCharge || 0) : 0;
-    const addonsList: any[] = Array.isArray(selectedPkg.addons) && selectedPkg.addons.length > 0
-      ? selectedPkg.addons
-      : Array.isArray(m.addons)
-      ? m.addons
-      : [];
-    const addonsTotal = addonsList.reduce((sum, a) => (selectedAddons[a.name] ? sum + Number(a.price || 0) : sum), 0);
-    const customChargesList: any[] = Array.isArray(m.customCharges) ? m.customCharges.filter((c: any) => String(c.label || '').trim() && Number(c.amount || 0) > 0) : [];
-    const durHrs = Number(m.eventDurationHours || 12);
-    const isWeekendEvent = (() => {
-      if (!eventDate) return false;
-      const [y, mo, d] = eventDate.split('-').map(Number);
-      const day = new Date(y, (mo || 1) - 1, d || 1).getDay();
-      return day === 0 || day === 6;
-    })();
-    const isWeekendCharge = (label: string) => /weekend|peak/i.test(label || '');
-    const calcChargeAmt = (c: any) => {
-      const amt = Number(c.amount || 0);
-      if (c.unit === 'PER_GUEST') return amt * guestCount;
-      if (c.unit === 'PER_HOUR') return amt * durHrs;
-      return amt;
-    };
-    const requiredCharges = customChargesList
-      .filter((c) => c.required !== false && (!isWeekendCharge(c.label) || isWeekendEvent))
-      .map((c) => ({ label: c.label, amount: calcChargeAmt(c), unit: c.unit }));
-    const requiredChargesTotal = requiredCharges.reduce((s, c) => s + c.amount, 0);
-    const optionalChargesTotal = customChargesList
-      .filter((c) => c.required === false && selectedOptionalCharges[c.id || c.label])
-      .reduce((s, c) => s + calcChargeAmt(c), 0);
-    const grandTotal = baseTotal + extraGuestsTotal + travelTotal + addonsTotal + requiredChargesTotal + optionalChargesTotal;
-    const advancePct = Number(m.advancePercent || 30);
-    const advanceAmount = Math.round((grandTotal * advancePct) / 100);
-    return { baseTotal, extraGuestsTotal, travelTotal, addonsTotal, requiredCharges, requiredChargesTotal, optionalChargesTotal, grandTotal, advanceAmount, advancePct };
-  }, [selectedPkg, guestCount, venueMode, selectedAddons, selectedOptionalCharges, eventDate]);
+  const pricing = useMemo(() => computeEventBreakdown({
+    pkg: selectedPkg,
+    guestCount,
+    venueMode,
+    eventDate,
+    selectedAddons,
+    selectedOptionalCharges,
+    chargeQuantities,
+  }), [selectedPkg, guestCount, venueMode, selectedAddons, selectedOptionalCharges, chargeQuantities, eventDate]);
 
   const handleConfirmBooking = () => {
     if (!selectedPkg) return;
@@ -237,6 +232,12 @@ export function EventOrganizerBookingFlow({
         guestCount,
         careNotes: eventNotes.trim() || 'Standard event production',
         emergencyPhone: contactPhone,
+        eventOrganizerBooking: true,
+        eventBasePrice: pricing.rawBase,
+        eventAddons: chosenAddons,
+        eventOptionalCharges: selectedOptionalCharges,
+        eventChargeQuantities: chargeQuantities,
+        eventBreakdown: pricing,
       },
     };
 
@@ -649,7 +650,7 @@ export function EventOrganizerBookingFlow({
                     </span>
                   </button>
                   {isCalOpen && (
-                    <div className="absolute left-0 bottom-full mb-1.5 w-64 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-white/15 shadow-2xl p-3 z-50">
+                    <div ref={popRef} className="absolute left-0 top-full mt-2 w-64 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-white/15 shadow-2xl p-3 z-[60]">
                       <div className="flex items-center justify-between mb-2">
                         <button type="button" onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><ChevronLeft size={14} /></button>
                         <span className="text-xs font-bold">{calMonth.toLocaleString('en-US', { month: 'short', year: 'numeric' })}</span>
@@ -708,7 +709,7 @@ export function EventOrganizerBookingFlow({
                       max={Number(selectedPkg.metadata?.maxGuests || 500)}
                       value={guestCount}
                       onChange={(e) => setGuestCount(Math.max(10, Math.min(Number(selectedPkg.metadata?.maxGuests || 500), Number(e.target.value) || 10)))}
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 text-xs font-black text-center outline-none"
+                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 text-xs font-black text-center outline-none appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                     <button type="button" onClick={() => setGuestCount((g) => Math.min(Number(selectedPkg.metadata?.maxGuests || 500), g + 25))} className="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 flex items-center justify-center cursor-pointer"><Plus size={14} /></button>
                   </div>
@@ -760,19 +761,62 @@ export function EventOrganizerBookingFlow({
                       {optCharges.map((chg: any) => {
                         const key = chg.id || chg.label;
                         const checked = Boolean(selectedOptionalCharges[key]);
+                        const qty = Number(chargeQuantities[key] || (chg.unit === 'PER_GUEST' ? guestCount : 1));
                         const unitLabel = chg.unit === 'PER_HOUR' ? ' / hr' : chg.unit === 'PER_GUEST' ? ' / guest' : chg.unit === 'PER_DAY' ? ' / day' : ' (Flat)';
+                        const showStepper = checked && (chg.unit === 'PER_HOUR' || chg.unit === 'PER_GUEST' || chg.unit === 'PER_DAY');
+                        const qtyMin = chg.unit === 'PER_HOUR' ? 1 : 1;
+                        const qtyMax = chg.unit === 'PER_HOUR' ? 6 : (chg.unit === 'PER_DAY' ? 30 : Number(selectedPkg.metadata?.maxGuests || 500));
                         return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setSelectedOptionalCharges((prev) => ({ ...prev, [key]: !prev[key] }))}
-                            className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between cursor-pointer ${
-                              checked ? 'border-[#ff6325] bg-[#ff6325]/5 text-slate-900 dark:text-white' : 'border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
-                            }`}
-                          >
-                            <span>{chg.label}</span>
-                            <span className="text-[#ff6325]">+₹{Number(chg.amount || 0).toLocaleString()}{unitLabel}</span>
-                          </button>
+                          <div key={key} className="space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const k = chg.id || chg.label;
+                                if (checked) {
+                                  setSelectedOptionalCharges((prev) => { const { [k]: _omit, ...rest } = prev; return rest; });
+                                  setChargeQuantities((prev) => { const { [k]: _omit, ...rest } = prev; return rest; });
+                                } else {
+                                  const defaultQty = chg.unit === 'PER_GUEST' ? guestCount : 1;
+                                  setSelectedOptionalCharges((prev) => ({ ...prev, [k]: true }));
+                                  setChargeQuantities((prev) => ({ ...prev, [k]: defaultQty }));
+                                }
+                              }}
+                              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between cursor-pointer ${
+                                checked ? 'border-[#ff6325] bg-[#ff6325]/5 text-slate-900 dark:text-white' : 'border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <span>{chg.label}</span>
+                              <span className="text-[#ff6325]">+₹{Number(chg.amount || 0).toLocaleString()}{unitLabel}</span>
+                            </button>
+                            {showStepper && (
+                              <div className="flex items-center gap-2 px-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setChargeQuantities((prev) => ({ ...prev, [key]: Math.max(qtyMin, qty - 1) }))}
+                                  className="w-7 h-7 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 text-xs font-black cursor-pointer"
+                                  disabled={qty <= qtyMin}
+                                >−</button>
+                                <input
+                                  type="number"
+                                  min={qtyMin}
+                                  max={qtyMax}
+                                  value={qty}
+                                  onChange={(e) => {
+                                    const v = Math.max(qtyMin, Math.min(qtyMax, Number(e.target.value) || qtyMin));
+                                    setChargeQuantities((prev) => ({ ...prev, [key]: v }));
+                                  }}
+                                  className="w-10 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 text-xs font-black text-center outline-none appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setChargeQuantities((prev) => ({ ...prev, [key]: Math.min(qtyMax, qty + 1) }))}
+                                  className="w-7 h-7 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 text-xs font-black cursor-pointer"
+                                  disabled={qty >= qtyMax}
+                                >+</button>
+                                <span className="text-[10px] font-bold text-slate-500">{chg.unit === 'PER_HOUR' ? 'hrs' : chg.unit === 'PER_DAY' ? 'days' : 'guests'}</span>
+                              </div>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
@@ -816,48 +860,6 @@ export function EventOrganizerBookingFlow({
               })()}
             </div>
 
-              {/* Price Breakdown */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 space-y-1.5 text-xs">
-                <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                  <span>Base Package ({selectedPkg.metadata?.baseGuestsIncluded || 100} guests)</span>
-                  <span className="font-bold">₹{pricing.baseTotal.toLocaleString()}</span>
-                </div>
-                {pricing.extraGuestsTotal > 0 && (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                    <span>Extra Guests ({guestCount - Number(selectedPkg.metadata?.baseGuestsIncluded || 100)} × ₹{selectedPkg.metadata?.extraGuestFee || 0})</span>
-                    <span className="font-bold">₹{pricing.extraGuestsTotal.toLocaleString()}</span>
-                  </div>
-                )}
-                {venueMode === 'CLIENT_VENUE' && pricing.travelTotal > 0 && (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                    <span>Travel / Outstation (Outside {selectedPkg.metadata?.serviceCity || city}, {selectedPkg.metadata?.serviceRadiusKm || 50}km)</span>
-                    <span className="font-bold">₹{pricing.travelTotal.toLocaleString()}</span>
-                  </div>
-                )}
-                {pricing.requiredCharges.map((rc: any, i: number) => (
-                  <div key={i} className="flex justify-between text-slate-600 dark:text-slate-300">
-                    <span>{rc.label} (Required)</span>
-                    <span className="font-bold">₹{rc.amount.toLocaleString()}</span>
-                  </div>
-                ))}
-                {pricing.optionalChargesTotal > 0 && (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                    <span>Optional Event Charges</span>
-                    <span className="font-bold">₹{pricing.optionalChargesTotal.toLocaleString()}</span>
-                  </div>
-                )}
-                {pricing.addonsTotal > 0 && (
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                    <span>Selected Add-ons</span>
-                    <span className="font-bold">₹{pricing.addonsTotal.toLocaleString()}</span>
-                  </div>
-                )}
-                <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex justify-between text-sm font-black text-slate-900 dark:text-white">
-                  <span>Total</span>
-                  <span className="text-[#ff6325]">₹{pricing.grandTotal.toLocaleString()}</span>
-                </div>
-              </div>
-
             {formError && (
               <div className="mx-6 mb-3 flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 text-xs font-bold">
                 <AlertCircle size={14} className="shrink-0" />
@@ -868,11 +870,16 @@ export function EventOrganizerBookingFlow({
             <div className="px-6 py-4 border-t border-slate-100 dark:border-white/10 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                  Estimated Total ({pricing.advancePct}% Advance: ₹{pricing.advanceAmount.toLocaleString()})
+                  ESTIMATED TOTAL
                 </span>
-                <span className="text-lg font-black text-slate-900 dark:text-white">
-                  ₹{pricing.grandTotal.toLocaleString()}
-                </span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-lg font-black text-slate-900 dark:text-white">
+                    ₹{pricing.grandTotal.toLocaleString()}
+                  </span>
+                  <span className="text-xs font-bold text-slate-400 ml-0.5">
+                    • {pricing.advancePct}% advance: ₹{pricing.advanceAmount.toLocaleString()}
+                  </span>
+                </div>
               </div>
               <button
                 type="button"
