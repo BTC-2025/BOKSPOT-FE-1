@@ -16,6 +16,7 @@ import { PetGroomingBookingFlow } from '@/components/archetypes/PetGroomingBooki
 import { BabysittingBookingFlow } from '@/components/archetypes/BabysittingBookingFlow';
 import { ElderCareBookingFlow } from '@/components/archetypes/ElderCareBookingFlow';
 import { EventOrganizerBookingFlow } from '@/components/archetypes/EventOrganizerBookingFlow';
+import TempleDarshanDetailView from '@/components/darshan/TempleDarshanDetailView';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
 // import { getEntertainmentCategoryConfig, getMovieBySlugOrId, NOW_SHOWING_MOVIES, MovieListingItem } from '@/lib/entertainmentData';
 // import { getDiningConfig } from '@/lib/diningData';
@@ -75,7 +76,7 @@ export default function VenueProfilePage() {
   const isDining = category === 'dining' || category === 'restaurants' || cleanCat.includes('dine') || cleanCat.includes('restaurant') || cleanCat.includes('food');
   const isAppointment = isDoctor;
   const isRental = category === 'sports-bike' || category === 'car-rental' || category === 'bike-rental' || category === 'camera' || category === 'cycle-rental' || category === 'sound-system' || category === 'event-equip' || bookingType === 'rental-equipment';
-  const isPass = category === 'movies' || category === 'concerts' || category === 'theatre' || category === 'events' || category === 'exhibitions' || category === 'darshan';
+  const isPass = category === 'movies' || category === 'concerts' || category === 'theatre' || category === 'events' || category === 'exhibitions';
   const isHomeCall = !isBabysitting && !isElderCare && (category === 'electrician' || category === 'plumber' || category === 'cleaning' || category === 'technician');
   const isHotel = !isEntertainment && !isFacility && !isAppointment && !isWellness && !isPetGrooming && !isBabysitting && !isElderCare && !isEventOrganizer && !isFitness && !isYoga && !isStudio && !isWorkspace && !isDining && !isRental && !isPass && !isHomeCall && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || (bookingType === 'home' && !category.includes('turf') && !category.includes('movie')));
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
@@ -765,11 +766,13 @@ export default function VenueProfilePage() {
           let finalServices = merchantServices;
           if (finalServices.length === 0) {
             const fallbackCategoryMatch = res.data.filter((s: any) => {
-              const isMatchMerchant = (s.merchantId === merchantId) || (s.merchantObj?.id === merchantId) || (s.merchant === merchantId) || (s.merchantObj?.name === merchantId) || (s.merchant === decodeURIComponent(merchantId));
+              const isMatchMerchant = (s.id === merchantId) || (s.merchantId === merchantId) || (s.merchantObj?.id === merchantId) || (s.merchant === merchantId) || (s.merchantObj?.name === merchantId) || (s.merchant === decodeURIComponent(merchantId));
               const catName = (s.category || '').toLowerCase();
               const svcName = (s.name || '').toLowerCase();
               const catSlug = (s.categoryObj?.slug || '').toLowerCase();
-              return isMatchMerchant && (catName.includes(category.toLowerCase()) || svcName.includes(category.toLowerCase()) || catSlug.includes(category.toLowerCase()));
+              const catLower = category.toLowerCase();
+              const isDarshanAlias = catLower === 'darshan' && (catName.includes('dharshan') || svcName.includes('dharshan') || catSlug.includes('dharshan'));
+              return isMatchMerchant && (catName.includes(catLower) || svcName.includes(catLower) || catSlug.includes(catLower) || isDarshanAlias);
             });
 
             if (fallbackCategoryMatch.length > 0) {
@@ -5402,6 +5405,19 @@ export default function VenueProfilePage() {
               setSelectedService={setSelectedService}
               setSelectedSlot={setSelectedSlot}
               externalDate={selectedDate}
+            />
+          </div>
+        )}
+
+        {category === 'darshan' && (
+          <div className="mb-12">
+            <TempleDarshanDetailView
+              service={liveServices[0]}
+              venueName={venueName}
+              address={rawAddress}
+              city={city}
+              bookingType={bookingType}
+              category={category}
             />
           </div>
         )}

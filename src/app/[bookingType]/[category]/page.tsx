@@ -2110,8 +2110,9 @@ export default function ProviderDiscoveryPage() {
         let response = await api.services.list(params);
         let list = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : []);
 
-        // Fallback for Workspace / Studio categories if backend categorySlug isn't seeded in DB categories table
-        if (list.length === 0 && (isWorkspaceCategory || isStudioCategory)) {
+        // Fallback for Workspace / Studio / Religious categories if backend categorySlug isn't seeded in DB categories table
+        const isReligiousCategory = ['darshan', 'pooja', 'pilgrimage'].includes((category || '').toLowerCase());
+        if (list.length === 0 && (isWorkspaceCategory || isStudioCategory || isReligiousCategory)) {
           const allRes = await api.services.list(city ? { city } : {});
           const allList = Array.isArray(allRes?.data) ? allRes.data : (Array.isArray(allRes) ? allRes : []);
           const catNorm = (category || '').toLowerCase().replace(/[-_\s]+/g, '');
@@ -2128,6 +2129,13 @@ export default function ProviderDiscoveryPage() {
             }
             if (isStudioCategory) {
               return /(studio|podcast|photography|jam)/i.test(orig) || /(studio|podcast|photography|jam)/i.test(sName);
+            }
+            if (isReligiousCategory) {
+              if (/(restaurant|dining|cafe|hotel|resort)/i.test(orig) || /(restaurant|dining|cafe)/i.test(sName)) return false;
+              if (catNorm === 'darshan') return /(darshan|dharshan)/i.test(orig) || /(darshan|dharshan)/i.test(sName);
+              if (catNorm === 'pooja') return /(pooja|puja|ritual)/i.test(orig) || /(pooja|puja|ritual)/i.test(sName);
+              if (catNorm === 'pilgrimage') return /(pilgrimage|yatra)/i.test(orig) || /(pilgrimage|yatra)/i.test(sName);
+              return /(darshan|dharshan|pooja|pilgrimage|religious)/i.test(orig) || /(darshan|dharshan|pooja|pilgrimage)/i.test(sName);
             }
             return false;
           });
@@ -7427,7 +7435,7 @@ export default function ProviderDiscoveryPage() {
                     <Calendar size={18} />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CHECK-IN</span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{category === 'darshan' ? 'DARSHAN DATE' : 'CHECK-IN'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
                       {(() => {
                         try {
@@ -7538,124 +7546,126 @@ export default function ProviderDiscoveryPage() {
               </div>
 
               {/* 3. Check-out Date */}
-              <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCalendarViewDate(new Date(checkOutDate));
-                    setActiveDatePicker(activeDatePicker === 'checkout' ? null : 'checkout');
-                  }}
-                  className="flex items-center gap-3 w-full text-left cursor-pointer"
-                >
-                  <div className={`transition-colors shrink-0 ${activeDatePicker === 'checkout' ? 'text-[#ff6325]' : 'text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325]'}`}>
-                    <Calendar size={18} />
-                  </div>
-                  <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CHECK-OUT</span>
-                    <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                      {(() => {
-                        try {
-                          const [y, m, d] = checkOutDate.split('-');
-                          return `${d}-${m}-${y}`;
-                        } catch {
-                          return checkOutDate;
-                        }
-                      })()}
-                    </span>
-                  </div>
-                  <ChevronDown size={14} className={`text-slate-400 shrink-0 transition-transform ${activeDatePicker === 'checkout' ? 'rotate-180' : ''}`} />
-                </button>
-
-                {/* Custom Interactive Calendar Popover for Check-out */}
-                {activeDatePicker === 'checkout' && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setActiveDatePicker(null)} />
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-80 bg-white dark:bg-[#0f172a] rounded-3xl border border-slate-150 dark:border-white/15 shadow-2xl p-4 z-50 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-150">
-                      {/* Calendar Month Header */}
-                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-2 mb-4 border border-slate-150/60 dark:border-white/5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newD = new Date(calendarViewDate);
-                            newD.setMonth(newD.getMonth() - 1);
-                            setCalendarViewDate(newD);
-                          }}
-                          className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm transition-all cursor-pointer"
-                        >
-                          <ChevronLeft size={16} />
-                        </button>
-                        <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">
-                          {calendarViewDate.toLocaleString('default', { month: 'long' })} {calendarViewDate.getFullYear()}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newD = new Date(calendarViewDate);
-                            newD.setMonth(newD.getMonth() + 1);
-                            setCalendarViewDate(newD);
-                          }}
-                          className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm transition-all cursor-pointer"
-                        >
-                          <ChevronRight size={16} />
-                        </button>
-                      </div>
-
-                      {/* Day of Week Labels */}
-                      <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">
-                        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
-                          <div key={day} className="py-1">
-                            {day}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Days Grid */}
-                      <div className="grid grid-cols-7 gap-1 text-center">
-                        {(() => {
-                          const year = calendarViewDate.getFullYear();
-                          const month = calendarViewDate.getMonth();
-                          const firstDayIndex = new Date(year, month, 1).getDay();
-                          const totalDays = new Date(year, month + 1, 0).getDate();
-
-                          const cells = [];
-                          for (let i = 0; i < firstDayIndex; i++) {
-                            cells.push(<div key={`empty-${i}`} className="h-9 w-9" />);
-                          }
-
-                          for (let day = 1; day <= totalDays; day++) {
-                            const monthStr = String(month + 1).padStart(2, '0');
-                            const dayStr = String(day).padStart(2, '0');
-                            const dateStr = `${year}-${monthStr}-${dayStr}`;
-                            const isSelected = dateStr === checkOutDate;
-                            const isPastCheckIn = new Date(dateStr) < new Date(checkInDate);
-
-                            cells.push(
-                              <button
-                                key={`day-${day}`}
-                                type="button"
-                                disabled={isPastCheckIn}
-                                onClick={() => {
-                                  setCheckOutDate(dateStr);
-                                  setActiveDatePicker(null);
-                                }}
-                                className={`h-9 w-9 mx-auto rounded-full text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${isSelected
-                                  ? 'bg-[#1d4ed8] text-white shadow-md shadow-blue-500/30 font-black scale-105'
-                                  : isPastCheckIn
-                                    ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                    : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                  }`}
-                              >
-                                {day}
-                              </button>
-                            );
-                          }
-                          return cells;
-                        })()}
-                      </div>
+              {category !== 'darshan' && (
+                <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCalendarViewDate(new Date(checkOutDate));
+                      setActiveDatePicker(activeDatePicker === 'checkout' ? null : 'checkout');
+                    }}
+                    className="flex items-center gap-3 w-full text-left cursor-pointer"
+                  >
+                    <div className={`transition-colors shrink-0 ${activeDatePicker === 'checkout' ? 'text-[#ff6325]' : 'text-slate-600 dark:text-slate-300 group-hover:text-[#ff6325]'}`}>
+                      <Calendar size={18} />
                     </div>
-                  </>
-                )}
-              </div>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">CHECK-OUT</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
+                        {(() => {
+                          try {
+                            const [y, m, d] = checkOutDate.split('-');
+                            return `${d}-${m}-${y}`;
+                          } catch {
+                            return checkOutDate;
+                          }
+                        })()}
+                      </span>
+                    </div>
+                    <ChevronDown size={14} className={`text-slate-400 shrink-0 transition-transform ${activeDatePicker === 'checkout' ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {/* Custom Interactive Calendar Popover for Check-out */}
+                  {activeDatePicker === 'checkout' && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setActiveDatePicker(null)} />
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-80 bg-white dark:bg-[#0f172a] rounded-3xl border border-slate-150 dark:border-white/15 shadow-2xl p-4 z-50 text-slate-900 dark:text-white animate-in fade-in zoom-in-95 duration-150">
+                        {/* Calendar Month Header */}
+                        <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-2 mb-4 border border-slate-150/60 dark:border-white/5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newD = new Date(calendarViewDate);
+                              newD.setMonth(newD.getMonth() - 1);
+                              setCalendarViewDate(newD);
+                            }}
+                            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm transition-all cursor-pointer"
+                          >
+                            <ChevronLeft size={16} />
+                          </button>
+                          <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">
+                            {calendarViewDate.toLocaleString('default', { month: 'long' })} {calendarViewDate.getFullYear()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newD = new Date(calendarViewDate);
+                              newD.setMonth(newD.getMonth() + 1);
+                              setCalendarViewDate(newD);
+                            }}
+                            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm transition-all cursor-pointer"
+                          >
+                            <ChevronRight size={16} />
+                          </button>
+                        </div>
+
+                        {/* Day of Week Labels */}
+                        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">
+                          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                            <div key={day} className="py-1">
+                              {day}
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Days Grid */}
+                        <div className="grid grid-cols-7 gap-1 text-center">
+                          {(() => {
+                            const year = calendarViewDate.getFullYear();
+                            const month = calendarViewDate.getMonth();
+                            const firstDayIndex = new Date(year, month, 1).getDay();
+                            const totalDays = new Date(year, month + 1, 0).getDate();
+
+                            const cells = [];
+                            for (let i = 0; i < firstDayIndex; i++) {
+                              cells.push(<div key={`empty-${i}`} className="h-9 w-9" />);
+                            }
+
+                            for (let day = 1; day <= totalDays; day++) {
+                              const monthStr = String(month + 1).padStart(2, '0');
+                              const dayStr = String(day).padStart(2, '0');
+                              const dateStr = `${year}-${monthStr}-${dayStr}`;
+                              const isSelected = dateStr === checkOutDate;
+                              const isPastCheckIn = new Date(dateStr) < new Date(checkInDate);
+
+                              cells.push(
+                                <button
+                                  key={`day-${day}`}
+                                  type="button"
+                                  disabled={isPastCheckIn}
+                                  onClick={() => {
+                                    setCheckOutDate(dateStr);
+                                    setActiveDatePicker(null);
+                                  }}
+                                  className={`h-9 w-9 mx-auto rounded-full text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${isSelected
+                                    ? 'bg-[#1d4ed8] text-white shadow-md shadow-blue-500/30 font-black scale-105'
+                                    : isPastCheckIn
+                                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                      : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                  {day}
+                                </button>
+                              );
+                            }
+                            return cells;
+                          })()}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
 
               {/* 4. Who (Guests & Rooms) */}
               <div className="flex-[1.1] relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
@@ -7668,9 +7678,11 @@ export default function ProviderDiscoveryPage() {
                     <Users size={18} />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">WHO</span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{category === 'darshan' ? 'DEVOTEES' : 'WHO'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                      {adults + children} Guest{adults + children > 1 ? 's' : ''} • {rooms} Room{rooms > 1 ? 's' : ''}{petCount > 0 ? ` • ${petCount} Pet${petCount > 1 ? 's' : ''}` : ''}
+                      {category === 'darshan'
+                        ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''}`
+                        : `${adults + children} Guest${adults + children > 1 ? 's' : ''} • ${rooms} Room${rooms > 1 ? 's' : ''}${petCount > 0 ? ` • ${petCount} Pet${petCount > 1 ? 's' : ''}` : ''}`}
                     </span>
                   </div>
                   <ChevronDown size={14} className={`text-slate-400 transition-transform shrink-0 ${guestDropdownOpen ? 'rotate-180' : ''}`} />
@@ -7739,1569 +7751,1573 @@ export default function ProviderDiscoveryPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
-                        <div>
-                          <p className="text-xs font-bold">Rooms</p>
-                          <p className="text-[10px] text-slate-400">Total units</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={rooms <= 1}
-                            onClick={() => setRooms(Math.max(1, rooms - 1))}
-                            className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:border-[#ff6325] cursor-pointer"
-                          >
-                            <Minus size={12} />
-                          </button>
-                          <span className="w-5 text-center text-xs font-bold">{rooms}</span>
-                          <button
-                            type="button"
-                            onClick={() => setRooms(rooms + 1)}
-                            className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold hover:border-[#ff6325] cursor-pointer"
-                          >
-                            <Plus size={12} />
-                          </button>
-                        </div>
-                      </div>
+                      {category !== 'darshan' && (
+                        <>
+                          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
+                            <div>
+                              <p className="text-xs font-bold">Rooms</p>
+                              <p className="text-[10px] text-slate-400">Total units</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={rooms <= 1}
+                                onClick={() => setRooms(Math.max(1, rooms - 1))}
+                                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:border-[#ff6325] cursor-pointer"
+                              >
+                                <Minus size={12} />
+                              </button>
+                              <span className="w-5 text-center text-xs font-bold">{rooms}</span>
+                              <button
+                                type="button"
+                                onClick={() => setRooms(rooms + 1)}
+                                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold hover:border-[#ff6325] cursor-pointer"
+                              >
+                                <Plus size={12} />
+                              </button>
+                            </div>
+                          </div>
 
-                      {/* Pets Selector Row */}
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
-                        <div>
-                          <p className="text-xs font-bold flex items-center gap-1">
-                            <span>Pets</span>
-                            <span className="text-[11px]">🐾</span>
-                          </p>
-                          <p className="text-[10px] text-slate-400">Bringing a pet?</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={petCount <= 0}
-                            onClick={() => {
-                              const newCount = Math.max(0, petCount - 1);
-                              setPetCount(newCount);
-                              setPets(newCount > 0);
-                            }}
-                            className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:border-[#ff6325] cursor-pointer"
-                          >
-                            <Minus size={12} />
-                          </button>
-                          <span className="w-5 text-center text-xs font-bold">{petCount}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const newCount = petCount + 1;
-                              setPetCount(newCount);
-                              setPets(true);
-                              setPetFriendlyOnly(true);
-                            }}
-                            className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold hover:border-[#ff6325] cursor-pointer"
-                          >
-                            <Plus size={12} />
-                          </button>
-                        </div>
-                      </div>
+                          {/* Pets Selector Row */}
+                              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
+                                <div>
+                                  <p className="text-xs font-bold flex items-center gap-1">
+                                    <span>Pets</span>
+                                    <span className="text-[11px]">🐾</span>
+                                  </p>
+                                  <p className="text-[10px] text-slate-400">Bringing a pet?</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={petCount <= 0}
+                                    onClick={() => {
+                                      const newCount = Math.max(0, petCount - 1);
+                                      setPetCount(newCount);
+                                      setPets(newCount > 0);
+                                    }}
+                                    className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:border-[#ff6325] cursor-pointer"
+                                  >
+                                    <Minus size={12} />
+                                  </button>
+                                  <span className="w-5 text-center text-xs font-bold">{petCount}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newCount = petCount + 1;
+                                      setPetCount(newCount);
+                                      setPets(true);
+                                      setPetFriendlyOnly(true);
+                                    }}
+                                    className="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-xs font-bold hover:border-[#ff6325] cursor-pointer"
+                                  >
+                                    <Plus size={12} />
+                                  </button>
+                                </div>
+                              </div>
+                            </>
+                          )}
 
-                      <button
-                        type="button"
-                        onClick={() => setGuestDropdownOpen(false)}
-                        className="w-full py-2 bg-[#ff6325] hover:bg-[#e0531b] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-md"
-                      >
-                        Done
-                      </button>
-                    </div>
-                  </>
+                          <button
+                            type="button"
+                            onClick={() => setGuestDropdownOpen(false)}
+                            className="w-full py-2 bg-[#ff6325] hover:bg-[#e0531b] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-md"
+                          >
+                            Done
+                          </button>
+                        </div>
+                    </>
                 )}
-              </div>
+                  </div>
 
-              {/* 5. Search Action Button (Prominent Orange Capsule Pill) */}
-              <div className="p-1 shrink-0 flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const q = searchQuery.trim().toLowerCase();
-                    if (q) {
-                      const matchedCity = ALL_CITIES.find(c => c.toLowerCase() === q);
-                      if (matchedCity) {
-                        const popMatch = POPULAR_CITIES.find(p => p.name.toLowerCase() === matchedCity.toLowerCase());
-                        if (popMatch) {
-                          setLocation(popMatch.lat, popMatch.lng, popMatch.name);
-                        } else {
-                          setCity(matchedCity);
+                {/* 5. Search Action Button (Prominent Orange Capsule Pill) */}
+                <div className="p-1 shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = searchQuery.trim().toLowerCase();
+                      if (q) {
+                        const matchedCity = ALL_CITIES.find(c => c.toLowerCase() === q);
+                        if (matchedCity) {
+                          const popMatch = POPULAR_CITIES.find(p => p.name.toLowerCase() === matchedCity.toLowerCase());
+                          if (popMatch) {
+                            setLocation(popMatch.lat, popMatch.lng, popMatch.name);
+                          } else {
+                            setCity(matchedCity);
+                          }
                         }
                       }
-                    }
-                    setShowAutocomplete(false);
-                    const el = document.getElementById('hotel-results-anchor');
-                    el?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
-                >
-                  <Search size={17} className="group-hover:scale-110 transition-transform" />
-                  <span>{categoryHeroTheme.searchBtnLabel}</span>
-                </button>
+                      setShowAutocomplete(false);
+                      const el = document.getElementById('hotel-results-anchor');
+                      el?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#ff6325] hover:bg-[#e0531b] active:scale-95 text-white flex items-center justify-center gap-2.5 font-bold text-sm shadow-lg shadow-[#ff6325]/35 hover:shadow-[#ff6325]/50 transition-all cursor-pointer group"
+                  >
+                    <Search size={17} className="group-hover:scale-110 transition-transform" />
+                    <span>{categoryHeroTheme.searchBtnLabel}</span>
+                  </button>
+                </div>
               </div>
-            </div>
           )}
-        </div>
+            </div>
       </div>
 
-      <div className={`container-main max-w-7xl mx-auto pt-0 pb-6`}>
-        {/* Sleek Airbnb-Style Luxury Filter & Sort Capsule Toolbar */}
-        <div className="flex flex-col gap-3 mb-6 px-1">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Unified Interactive Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              {/* 1. Price Range Pill */}
-              <div className="relative">
-                <select
-                  value={priceRange}
-                  onChange={(e) => setPriceRange(Number(e.target.value))}
-                  className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${priceRange < 50000
-                    ? 'bg-[#ff6325]/10 border-[#ff6325] text-[#ff6325]'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20 shadow-xs'
-                    }`}
-                >
-                  <option value={50000}>₹ Any Price</option>
-                  <option value={3500}>Under ₹3,500</option>
-                  <option value={7500}>Under ₹7,500</option>
-                  <option value={15000}>Under ₹15,000</option>
-                  <option value={30000}>Under ₹30,000</option>
-                </select>
-                <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              </div>
+        <div className={`container-main max-w-7xl mx-auto pt-0 pb-6`}>
+          {/* Sleek Airbnb-Style Luxury Filter & Sort Capsule Toolbar */}
+          <div className="flex flex-col gap-3 mb-6 px-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Unified Interactive Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                {/* 1. Price Range Pill */}
+                <div className="relative">
+                  <select
+                    value={priceRange}
+                    onChange={(e) => setPriceRange(Number(e.target.value))}
+                    className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${priceRange < 50000
+                      ? 'bg-[#ff6325]/10 border-[#ff6325] text-[#ff6325]'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20 shadow-xs'
+                      }`}
+                  >
+                    <option value={50000}>₹ Any Price</option>
+                    <option value={3500}>Under ₹3,500</option>
+                    <option value={7500}>Under ₹7,500</option>
+                    <option value={15000}>Under ₹15,000</option>
+                    <option value={30000}>Under ₹30,000</option>
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                </div>
 
-              {/* 2. Rating Pill */}
-              <div className="relative">
-                <select
-                  value={minRating}
-                  onChange={(e) => setMinRating(Number(e.target.value))}
-                  className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${minRating > 0
-                    ? 'bg-[#ff6325]/10 border-[#ff6325] text-[#ff6325]'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20 shadow-xs'
-                    }`}
-                >
-                  <option value={0}>★ Any Rating</option>
-                  <option value={4.0}>★ 4.0+ Above</option>
-                  <option value={4.5}>★ 4.5+ Top Rated</option>
-                  <option value={4.8}>★ 4.8+ Luxury</option>
-                </select>
-                <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              </div>
+                {/* 2. Rating Pill */}
+                <div className="relative">
+                  <select
+                    value={minRating}
+                    onChange={(e) => setMinRating(Number(e.target.value))}
+                    className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${minRating > 0
+                      ? 'bg-[#ff6325]/10 border-[#ff6325] text-[#ff6325]'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20 shadow-xs'
+                      }`}
+                  >
+                    <option value={0}>★ Any Rating</option>
+                    <option value={4.0}>★ 4.0+ Above</option>
+                    <option value={4.5}>★ 4.5+ Top Rated</option>
+                    <option value={4.8}>★ 4.8+ Luxury</option>
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                </div>
 
-              {/* 3. PG & Hostel Contextual Dropdowns (Gender & Food) seamlessly in the same row */}
-              {(isPgCategory || category === 'hostels' || (categoryName || '').toLowerCase().includes('hostel')) && (
-                <>
-                  {/* Gender Dropdown Pill */}
-                  <div className="relative">
-                    <select
-                      value={pgGenderFilter}
-                      onChange={(e) => setPgGenderFilter(e.target.value as any)}
-                      className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${pgGenderFilter !== 'all'
-                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                        }`}
-                    >
-                      <option value="all">👥 All Genders (PG)</option>
-                      <option value="gents">🚹 Gents Only</option>
-                      <option value="ladies">🚺 Ladies Only</option>
-                      <option value="coliving">👥 Coliving Stay</option>
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${pgGenderFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
-                  </div>
-
-                  {/* Food Model Pill */}
-                  <div className="relative">
-                    <select
-                      value={pgFoodFilter}
-                      onChange={(e) => setPgFoodFilter(e.target.value as any)}
-                      className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${pgFoodFilter !== 'all'
-                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                        }`}
-                    >
-                      <option value="all">🍛 Any Meal Plan</option>
-                      <option value="with-food">🍲 3 Meals Included</option>
-                      <option value="self-cooking">🍳 Self-Cooking</option>
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${pgFoodFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
-                  </div>
-
-                  {/* Sharing Room Dropdown */}
-                  <div className="relative">
-                    <select
-                      value={pgSharingFilter}
-                      onChange={(e) => setPgSharingFilter(e.target.value as any)}
-                      className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${pgSharingFilter !== 'all'
-                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                        }`}
-                    >
-                      <option value="all">🛏️ Any Sharing</option>
-                      <option value="single">Single Room</option>
-                      <option value="2-sharing">2-Sharing</option>
-                      <option value="3-sharing">3-Sharing</option>
-                      <option value="4-sharing">4-Sharing</option>
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${pgSharingFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
-                  </div>
-
-                  {/* Dedicated Ladies PG Contextual Quick Filters */}
-                  {pgGenderFilter === 'ladies' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setLadiesWardenOnly(!ladiesWardenOnly)}
-                        className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${ladiesWardenOnly
-                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                {/* 3. PG & Hostel Contextual Dropdowns (Gender & Food) seamlessly in the same row */}
+                {(isPgCategory || category === 'hostels' || (categoryName || '').toLowerCase().includes('hostel')) && (
+                  <>
+                    {/* Gender Dropdown Pill */}
+                    <div className="relative">
+                      <select
+                        value={pgGenderFilter}
+                        onChange={(e) => setPgGenderFilter(e.target.value as any)}
+                        className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${pgGenderFilter !== 'all'
+                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
                           }`}
                       >
-                        <span>👩‍💼 Lady Warden</span>
-                      </button>
+                        <option value="all">👥 All Genders (PG)</option>
+                        <option value="gents">🚹 Gents Only</option>
+                        <option value="ladies">🚺 Ladies Only</option>
+                        <option value="coliving">👥 Coliving Stay</option>
+                      </select>
+                      <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${pgGenderFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
+                    </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setLadiesLunchBoxOnly(!ladiesLunchBoxOnly)}
-                        className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${ladiesLunchBoxOnly
-                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                    {/* Food Model Pill */}
+                    <div className="relative">
+                      <select
+                        value={pgFoodFilter}
+                        onChange={(e) => setPgFoodFilter(e.target.value as any)}
+                        className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${pgFoodFilter !== 'all'
+                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
                           }`}
                       >
-                        <span>🍱 Packed Lunch Box</span>
-                      </button>
-                    </>
-                  )}
+                        <option value="all">🍛 Any Meal Plan</option>
+                        <option value="with-food">🍲 3 Meals Included</option>
+                        <option value="self-cooking">🍳 Self-Cooking</option>
+                      </select>
+                      <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${pgFoodFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
+                    </div>
 
-                  {/* Dedicated Co-Living Contextual Quick Filters */}
-                  {pgGenderFilter === 'coliving' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setColivingCoworkingOnly(!colivingCoworkingOnly)}
-                        className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${colivingCoworkingOnly
-                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                    {/* Sharing Room Dropdown */}
+                    <div className="relative">
+                      <select
+                        value={pgSharingFilter}
+                        onChange={(e) => setPgSharingFilter(e.target.value as any)}
+                        className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${pgSharingFilter !== 'all'
+                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
                           }`}
                       >
-                        <span>💻 Coworking Lounge</span>
-                      </button>
+                        <option value="all">🛏️ Any Sharing</option>
+                        <option value="single">Single Room</option>
+                        <option value="2-sharing">2-Sharing</option>
+                        <option value="3-sharing">3-Sharing</option>
+                        <option value="4-sharing">4-Sharing</option>
+                      </select>
+                      <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${pgSharingFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
+                    </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setColivingPowerBackupOnly(!colivingPowerBackupOnly)}
-                        className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${colivingPowerBackupOnly
-                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                    {/* Dedicated Ladies PG Contextual Quick Filters */}
+                    {pgGenderFilter === 'ladies' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setLadiesWardenOnly(!ladiesWardenOnly)}
+                          className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${ladiesWardenOnly
+                            ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                            }`}
+                        >
+                          <span>👩‍💼 Lady Warden</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setLadiesLunchBoxOnly(!ladiesLunchBoxOnly)}
+                          className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${ladiesLunchBoxOnly
+                            ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                            }`}
+                        >
+                          <span>🍱 Packed Lunch Box</span>
+                        </button>
+                      </>
+                    )}
+
+                    {/* Dedicated Co-Living Contextual Quick Filters */}
+                    {pgGenderFilter === 'coliving' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setColivingCoworkingOnly(!colivingCoworkingOnly)}
+                          className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${colivingCoworkingOnly
+                            ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                            }`}
+                        >
+                          <span>💻 Coworking Lounge</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setColivingPowerBackupOnly(!colivingPowerBackupOnly)}
+                          className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${colivingPowerBackupOnly
+                            ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                            }`}
+                        >
+                          <span>⚡ 100% Power Backup</span>
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {/* 4. Sports & Turf Specific Filters (Surface, Floodlights, AC, Gear) */}
+                {isSportsCategory && (
+                  <>
+                    {/* Pitch / Surface Type */}
+                    <div className="relative">
+                      <select
+                        value={sportsSurfaceFilter}
+                        onChange={(e) => setSportsSurfaceFilter(e.target.value)}
+                        className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${sportsSurfaceFilter !== 'all'
+                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
                           }`}
                       >
-                        <span>⚡ 100% Power Backup</span>
-                      </button>
-                    </>
-                  )}
-                </>
-              )}
+                        <option value="all">🏟️ Any Surface</option>
+                        <option value="fifa">FIFA Approved Turf</option>
+                        <option value="wooden">Wooden Court (Badminton/Squash)</option>
+                        <option value="clay">Red Clay / Matting</option>
+                        <option value="synthetic">Synthetic / AstroTurf</option>
+                      </select>
+                      <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${sportsSurfaceFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
+                    </div>
 
-              {/* 4. Sports & Turf Specific Filters (Surface, Floodlights, AC, Gear) */}
-              {isSportsCategory && (
-                <>
-                  {/* Pitch / Surface Type */}
-                  <div className="relative">
-                    <select
-                      value={sportsSurfaceFilter}
-                      onChange={(e) => setSportsSurfaceFilter(e.target.value)}
-                      className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${sportsSurfaceFilter !== 'all'
-                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                        }`}
-                    >
-                      <option value="all">🏟️ Any Surface</option>
-                      <option value="fifa">FIFA Approved Turf</option>
-                      <option value="wooden">Wooden Court (Badminton/Squash)</option>
-                      <option value="clay">Red Clay / Matting</option>
-                      <option value="synthetic">Synthetic / AstroTurf</option>
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${sportsSurfaceFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
-                  </div>
-
-                  {/* Floodlights Pill */}
-                  <button
-                    type="button"
-                    onClick={() => setFloodlightsOnly(!floodlightsOnly)}
-                    className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${floodlightsOnly
-                      ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                      }`}
-                  >
-                    <span>💡 Match Floodlights</span>
-                  </button>
-
-                  {/* AC Court Pill */}
-                  <button
-                    type="button"
-                    onClick={() => setAcCourtsOnly(!acCourtsOnly)}
-                    className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${acCourtsOnly
-                      ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                      }`}
-                  >
-                    <span>❄️ AC Indoor Court</span>
-                  </button>
-
-                  {/* Equipment Provided Pill */}
-                  <button
-                    type="button"
-                    onClick={() => setEquipmentProvidedOnly(!equipmentProvidedOnly)}
-                    className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${equipmentProvidedOnly
-                      ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                      }`}
-                  >
-                    <span>🏸 Gear & Kit Included</span>
-                  </button>
-                </>
-              )}
-
-              {/* 4.5. Entertainment & Live Shows Filters (Language, Audi Format, Cinema Lounge) */}
-              {isEntertainmentCategory && (
-                <>
-                  {/* Language Selector */}
-                  <div className="relative">
-                    <select
-                      value={entLanguageFilter}
-                      onChange={(e) => setEntLanguageFilter(e.target.value)}
-                      className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${entLanguageFilter !== 'all'
-                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                        }`}
-                    >
-                      <option value="all">🗣️ Any Language</option>
-                      <option value="tamil">Tamil</option>
-                      <option value="english">English</option>
-                      <option value="hindi">Hindi</option>
-                      <option value="telugu">Telugu</option>
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${entLanguageFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
-                  </div>
-
-                  {/* Format Selector (IMAX 3D / Dolby Atmos) */}
-                  <div className="relative">
-                    <select
-                      value={entFormatFilter}
-                      onChange={(e) => setEntFormatFilter(e.target.value)}
-                      className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${entFormatFilter !== 'all'
-                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                        }`}
-                    >
-                      <option value="all">🎬 Any Screen Format</option>
-                      <option value="imax">IMAX Laser</option>
-                      <option value="4dx">4DX Experience</option>
-                      <option value="dolby">Dolby Atmos 7.1</option>
-                      <option value="3d">RealD 3D</option>
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${entFormatFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
-                  </div>
-
-                  {/* Fan-Pit / VIP Lounge Access */}
-                  <button
-                    type="button"
-                    onClick={() => setEntExperienceFilter(entExperienceFilter === 'recliner' ? 'all' : 'recliner')}
-                    className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${entExperienceFilter === 'recliner'
-                      ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                      }`}
-                  >
-                    <span>👑 VIP Recliner / Fan-Pit</span>
-                  </button>
-                </>
-              )}
-
-              {/* Contextual Pills for Doctor Healthcare Consultation */}
-              {isDoctorCategory && (
-                <>
-                  {/* Quick Speciality Filter Pills */}
-                  {[
-                    { id: 'ALL', label: 'All Specialities' },
-                    { id: 'DENTAL', label: '🦷 Dental & Implants' },
-                    { id: 'GENERAL', label: '🩺 General Physician' },
-                    { id: 'DERMA', label: '✨ Skin & Dermatology' },
-                    { id: 'PEDIA', label: '👶 Pediatrician' }
-                  ].map(spec => (
+                    {/* Floodlights Pill */}
                     <button
-                      key={spec.id}
                       type="button"
-                      onClick={() => setDoctorSpecialityFilter(spec.id)}
-                      className={`px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${doctorSpecialityFilter === spec.id
+                      onClick={() => setFloodlightsOnly(!floodlightsOnly)}
+                      className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${floodlightsOnly
                         ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
                         : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
                         }`}
                     >
-                      <span>{spec.label}</span>
+                      <span>💡 Match Floodlights</span>
                     </button>
-                  ))}
 
-                  {/* Consultation Mode Quick Filter Toggle */}
-                  <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-1 rounded-full shadow-xs">
-                    {(['ALL', 'IN_CLINIC', 'VIDEO_CALL'] as const).map(mode => (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => setDoctorModeFilter(mode)}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${doctorModeFilter === mode
-                          ? 'bg-[#ff6325] text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    {/* AC Court Pill */}
+                    <button
+                      type="button"
+                      onClick={() => setAcCourtsOnly(!acCourtsOnly)}
+                      className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${acCourtsOnly
+                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                        }`}
+                    >
+                      <span>❄️ AC Indoor Court</span>
+                    </button>
+
+                    {/* Equipment Provided Pill */}
+                    <button
+                      type="button"
+                      onClick={() => setEquipmentProvidedOnly(!equipmentProvidedOnly)}
+                      className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${equipmentProvidedOnly
+                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                        }`}
+                    >
+                      <span>🏸 Gear & Kit Included</span>
+                    </button>
+                  </>
+                )}
+
+                {/* 4.5. Entertainment & Live Shows Filters (Language, Audi Format, Cinema Lounge) */}
+                {isEntertainmentCategory && (
+                  <>
+                    {/* Language Selector */}
+                    <div className="relative">
+                      <select
+                        value={entLanguageFilter}
+                        onChange={(e) => setEntLanguageFilter(e.target.value)}
+                        className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${entLanguageFilter !== 'all'
+                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
                           }`}
                       >
-                        {mode === 'ALL' ? '🏥 In-Clinic & Video' : mode === 'IN_CLINIC' ? '🏥 In-Clinic' : '📱 Video Consult'}
+                        <option value="all">🗣️ Any Language</option>
+                        <option value="tamil">Tamil</option>
+                        <option value="english">English</option>
+                        <option value="hindi">Hindi</option>
+                        <option value="telugu">Telugu</option>
+                      </select>
+                      <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${entLanguageFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
+                    </div>
+
+                    {/* Format Selector (IMAX 3D / Dolby Atmos) */}
+                    <div className="relative">
+                      <select
+                        value={entFormatFilter}
+                        onChange={(e) => setEntFormatFilter(e.target.value)}
+                        className={`appearance-none pl-3.5 pr-7 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer outline-none ${entFormatFilter !== 'all'
+                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-xs'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                          }`}
+                      >
+                        <option value="all">🎬 Any Screen Format</option>
+                        <option value="imax">IMAX Laser</option>
+                        <option value="4dx">4DX Experience</option>
+                        <option value="dolby">Dolby Atmos 7.1</option>
+                        <option value="3d">RealD 3D</option>
+                      </select>
+                      <ChevronDown size={12} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${entFormatFilter !== 'all' ? 'text-white' : 'text-slate-400'}`} />
+                    </div>
+
+                    {/* Fan-Pit / VIP Lounge Access */}
+                    <button
+                      type="button"
+                      onClick={() => setEntExperienceFilter(entExperienceFilter === 'recliner' ? 'all' : 'recliner')}
+                      className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${entExperienceFilter === 'recliner'
+                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                        }`}
+                    >
+                      <span>👑 VIP Recliner / Fan-Pit</span>
+                    </button>
+                  </>
+                )}
+
+                {/* Contextual Pills for Doctor Healthcare Consultation */}
+                {isDoctorCategory && (
+                  <>
+                    {/* Quick Speciality Filter Pills */}
+                    {[
+                      { id: 'ALL', label: 'All Specialities' },
+                      { id: 'DENTAL', label: '🦷 Dental & Implants' },
+                      { id: 'GENERAL', label: '🩺 General Physician' },
+                      { id: 'DERMA', label: '✨ Skin & Dermatology' },
+                      { id: 'PEDIA', label: '👶 Pediatrician' }
+                    ].map(spec => (
+                      <button
+                        key={spec.id}
+                        type="button"
+                        onClick={() => setDoctorSpecialityFilter(spec.id)}
+                        className={`px-3 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${doctorSpecialityFilter === spec.id
+                          ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                          }`}
+                      >
+                        <span>{spec.label}</span>
                       </button>
                     ))}
-                  </div>
-                </>
-              )}
 
-              {/* Contextual Pills for Home Services (Electrician, Plumber, Cleaning, Technician) */}
-              {isHomeServicesCategory && !category.includes('pet-groom') && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setHomeServiceTimeWindow(homeServiceTimeWindow === 'EXPRESS' ? 'ALL' : 'EXPRESS')}
-                    className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${homeServiceTimeWindow === 'EXPRESS'
-                      ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
-                      }`}
-                  >
-                    <span>⚡ Express (90 mins)</span>
-                  </button>
+                    {/* Consultation Mode Quick Filter Toggle */}
+                    <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 p-1 rounded-full shadow-xs">
+                      {(['ALL', 'IN_CLINIC', 'VIDEO_CALL'] as const).map(mode => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setDoctorModeFilter(mode)}
+                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${doctorModeFilter === mode
+                            ? 'bg-[#ff6325] text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                            }`}
+                        >
+                          {mode === 'ALL' ? '🏥 In-Clinic & Video' : mode === 'IN_CLINIC' ? '🏥 In-Clinic' : '📱 Video Consult'}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Contextual Pills for Home Services (Electrician, Plumber, Cleaning, Technician) */}
+                {isHomeServicesCategory && !category.includes('pet-groom') && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setHomeServiceTimeWindow(homeServiceTimeWindow === 'EXPRESS' ? 'ALL' : 'EXPRESS')}
+                      className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${homeServiceTimeWindow === 'EXPRESS'
+                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                        }`}
+                    >
+                      <span>⚡ Express (90 mins)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFreeCancellationOnly(!freeCancellationOnly)}
+                      className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${freeCancellationOnly
+                        ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                        }`}
+                    >
+                      <span>🛡️ Service Guarantee</span>
+                    </button>
+                  </>
+                )}
+
+                {/* 5. Free Cancellation Pill (Hidden in Sports if non-cancellable or customized) */}
+                {(!isSportsCategory && !isEntertainmentCategory) && (
                   <button
                     type="button"
                     onClick={() => setFreeCancellationOnly(!freeCancellationOnly)}
                     className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${freeCancellationOnly
                       ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50'
                       }`}
                   >
-                    <span>🛡️ Service Guarantee</span>
+                    <span>Free Cancellation</span>
                   </button>
-                </>
-              )}
-
-              {/* 5. Free Cancellation Pill (Hidden in Sports if non-cancellable or customized) */}
-              {(!isSportsCategory && !isEntertainmentCategory) && (
-                <button
-                  type="button"
-                  onClick={() => setFreeCancellationOnly(!freeCancellationOnly)}
-                  className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${freeCancellationOnly
-                    ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                >
-                  <span>Free Cancellation</span>
-                </button>
-              )}
-
-              {/* 6. Pet Friendly Pill (Only for Stays & Outdoor Parks) */}
-              {(isHotelCategory || isPgCategory) && (
-                <button
-                  type="button"
-                  onClick={() => setPetFriendlyOnly(!petFriendlyOnly)}
-                  className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${petFriendlyOnly || pets
-                    ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                >
-                  <span>🐾 Pet Friendly</span>
-                </button>
-              )}
-
-              {/* 7. Just Luxury (Golden Luxury Pill) — Universal across All Bookings */}
-              <button
-                type="button"
-                onClick={() => setIsLuxuryMode(!isLuxuryMode)}
-                className={`px-4 py-1.5 rounded-full border text-xs font-black transition-all cursor-pointer flex items-center gap-2 active:scale-95 shadow-sm ${isLuxuryMode
-                  ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 border-amber-300 shadow-md shadow-amber-500/25 ring-2 ring-amber-400/30'
-                  : 'bg-gradient-to-r from-amber-500/10 to-yellow-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 hover:border-amber-400 hover:bg-amber-500/15'
-                  }`}
-                title={isSportsCategory ? "Filter Pro FIFA, Olympic and Luxury AC sports arenas" : "Filter 5-Star & Ultra Luxury listings"}
-              >
-                <Sparkles size={13} className={isLuxuryMode ? 'text-slate-950 animate-spin' : 'text-amber-500'} />
-                <span>✨ Just Luxury</span>
-                {isLuxuryMode && (
-                  <span className="text-[9px] uppercase px-1.5 py-0.2 bg-black/80 text-amber-300 rounded font-black tracking-wider">
-                    {isSportsCategory ? 'Pro Tier' : 'Secret Mode'}
-                  </span>
                 )}
-              </button>
 
-              {/* Reset Filters (Only appears when any filter is active) */}
-              {(priceRange < 50000 || minRating > 0 || freeCancellationOnly || petFriendlyOnly || isLuxuryMode || pgGenderFilter !== 'all' || pgFoodFilter !== 'all' || pgSharingFilter !== 'all' || sportsSurfaceFilter !== 'all' || floodlightsOnly || acCourtsOnly || equipmentProvidedOnly) && (
+                {/* 6. Pet Friendly Pill (Only for Stays & Outdoor Parks) */}
+                {(isHotelCategory || isPgCategory) && (
+                  <button
+                    type="button"
+                    onClick={() => setPetFriendlyOnly(!petFriendlyOnly)}
+                    className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs ${petFriendlyOnly || pets
+                      ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-sm shadow-[#ff6325]/20'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                  >
+                    <span>🐾 Pet Friendly</span>
+                  </button>
+                )}
+
+                {/* 7. Just Luxury (Golden Luxury Pill) — Universal across All Bookings */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setPriceRange(50000);
-                    setMinRating(0);
-                    setFreeCancellationOnly(false);
-                    setPetFriendlyOnly(false);
-                    setIsLuxuryMode(false);
-                    setPgGenderFilter('all');
-                    setPgFoodFilter('all');
-                    setPgSharingFilter('all');
-                    setSportsSurfaceFilter('all');
-                    setFloodlightsOnly(false);
-                    setAcCourtsOnly(false);
-                    setEquipmentProvidedOnly(false);
-                  }}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-400 hover:text-[#ff6325] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  onClick={() => setIsLuxuryMode(!isLuxuryMode)}
+                  className={`px-4 py-1.5 rounded-full border text-xs font-black transition-all cursor-pointer flex items-center gap-2 active:scale-95 shadow-sm ${isLuxuryMode
+                    ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 border-amber-300 shadow-md shadow-amber-500/25 ring-2 ring-amber-400/30'
+                    : 'bg-gradient-to-r from-amber-500/10 to-yellow-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 hover:border-amber-400 hover:bg-amber-500/15'
+                    }`}
+                  title={isSportsCategory ? "Filter Pro FIFA, Olympic and Luxury AC sports arenas" : "Filter 5-Star & Ultra Luxury listings"}
                 >
-                  Reset all
+                  <Sparkles size={13} className={isLuxuryMode ? 'text-slate-950 animate-spin' : 'text-amber-500'} />
+                  <span>✨ Just Luxury</span>
+                  {isLuxuryMode && (
+                    <span className="text-[9px] uppercase px-1.5 py-0.2 bg-black/80 text-amber-300 rounded font-black tracking-wider">
+                      {isSportsCategory ? 'Pro Tier' : 'Secret Mode'}
+                    </span>
+                  )}
                 </button>
-              )}
-            </div>
 
-            {/* Right: Clean Sort Pill & View Toggle */}
-            <div className="flex items-center gap-2.5 ml-auto">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden sm:inline">Sort:</span>
-              <div className="relative">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="appearance-none pl-3.5 pr-7 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300 outline-none cursor-pointer hover:border-slate-300 dark:hover:border-white/20 transition-all shadow-xs"
-                >
-                  <option value="distance">Recommended / Distance</option>
-                  <option value="price">Price: Low to High</option>
-                  <option value="rating">Guest Rating: High to Low</option>
-                  <option value="reviews">Most Reviewed</option>
-                </select>
-                <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                {/* Reset Filters (Only appears when any filter is active) */}
+                {(priceRange < 50000 || minRating > 0 || freeCancellationOnly || petFriendlyOnly || isLuxuryMode || pgGenderFilter !== 'all' || pgFoodFilter !== 'all' || pgSharingFilter !== 'all' || sportsSurfaceFilter !== 'all' || floodlightsOnly || acCourtsOnly || equipmentProvidedOnly) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPriceRange(50000);
+                      setMinRating(0);
+                      setFreeCancellationOnly(false);
+                      setPetFriendlyOnly(false);
+                      setIsLuxuryMode(false);
+                      setPgGenderFilter('all');
+                      setPgFoodFilter('all');
+                      setPgSharingFilter('all');
+                      setSportsSurfaceFilter('all');
+                      setFloodlightsOnly(false);
+                      setAcCourtsOnly(false);
+                      setEquipmentProvidedOnly(false);
+                    }}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-400 hover:text-[#ff6325] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    Reset all
+                  </button>
+                )}
               </div>
 
-              {/* View Toggle */}
-              <button
-                type="button"
-                onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 hover:border-slate-300 text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer shadow-xs"
-                title="Toggle Grid / List View"
-              >
-                {viewMode === 'grid' ? (
-                  <>
-                    <Grid size={13} className="text-[#ff6325]" />
-                    <span className="hidden sm:inline">Grid</span>
-                  </>
-                ) : (
-                  <>
-                    <List size={13} className="text-[#ff6325]" />
-                    <span className="hidden sm:inline">List</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="mt-4">
-          {category === 'cabs' && <CabBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
-          {category === 'flights' && <FlightBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
-          {category === 'trains' && <TrainBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
-          {category === 'buses' && <BusBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
-          {category === 'metro' && <MetroBookingView categoryName={categoryName} city={city} />}
-          {/* {['turfs', 'football-turf', 'cricket-ground'].includes(category) && <TurfsBookingView categoryName={categoryName} city={city} />} */}
-
-          {/* BookMyShow / District Style: Now Showing Movies & Premier Events Discovery Sections */}
-          {isEntertainmentCategory && (
-            <div className="space-y-8 mb-8 animate-fade-in">
-              {/* 1. Top Featured Hero Spotlight Banner */}
-              {(() => {
-                const liveMovies: any[] = [
-                  {
-                    id: 'mov-avatar-3',
-                    slug: 'avatar-fire-and-ash',
-                    title: 'Avatar: Fire & Ash',
-                    tagline: 'Experience the next chapter in breathtaking 3D',
-                    posterUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80',
-                    bannerUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1920&q=80',
-                    certificate: 'UA 16+',
-                    rating: 8.4,
-                    votesCount: '120K ratings',
-                    runtime: '2h 45m',
-                    formats: ['IMAX Laser 3D', 'Dolby Atmos 7.1', '4DX Motion'],
-                    languages: ['Tamil', 'Telugu', 'Hindi', 'English'],
-                    genres: ['Action', 'Sci-Fi'],
-                    synopsis: 'The next chapter in the Avatar saga takes you deeper into Pandora’s volcanic world.',
-                    isFeaturedBanner: true
-                  }
-                ];
-                const featured = liveMovies[0];
-                return (
-                  <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-slate-950 text-white min-h-[300px] md:min-h-[360px] flex items-center">
-                    <div
-                      className="absolute inset-0 bg-cover bg-center opacity-65 transform hover:scale-105 transition-transform duration-700"
-                      style={{ backgroundImage: `url("${featured.bannerUrl}"), url("${featured.posterUrl}")` }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-black/30" />
-
-                    <div className="relative z-10 p-6 md:p-10 max-w-xl space-y-4">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-black text-[10px] uppercase tracking-widest flex items-center gap-1 shadow-lg">
-                          <Flame size={12} /> Blockbuster Spotlight
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-bold">
-                          {featured.certificate}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-bold">
-                          {featured.runtime}
-                        </span>
-                        <span className="text-amber-400 font-extrabold text-xs flex items-center gap-1">
-                          ★ {featured.rating}/10 <span className="text-white/60 text-[10px]">({featured.votesCount})</span>
-                        </span>
-                      </div>
-
-                      <div>
-                        <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-none drop-shadow-md">
-                          {featured.title}
-                        </h1>
-                        <p className="text-xs sm:text-sm text-slate-300 font-medium mt-2 line-clamp-2">
-                          {featured.tagline} • {featured.synopsis}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 flex-wrap pt-1">
-                        {featured.formats.map((fmt: any, i: number) => (
-                          <span key={i} className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 transition-colors">
-                            {fmt}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="pt-2 flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedMovieForTheatres(featured);
-                            setShowTheatreModal(true);
-                          }}
-                          className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#ff6325] to-[#e04e13] hover:brightness-110 text-white font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-[#ff6325]/30 flex items-center gap-2 cursor-pointer active:scale-95"
-                        >
-                          <Ticket size={16} /> Book Tickets
-                        </button>
-                        <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
-                          <span>In Cinemas:</span>
-                          <strong className="text-white">CineMax Multiplex OMR & Forum</strong>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* 2. Popular Near You / Now Showing Movies Carousel / Grid */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      <span>Popular Near You</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase tracking-wider">
-                        Now Showing
-                      </span>
-                    </h3>
-                    <p className="text-xs text-slate-400">Select any movie to choose your multiplex, showtime, and seats</p>
-                  </div>
-                  <span className="text-xs font-bold text-slate-400 hidden sm:inline-block">5 Blockbusters</span>
+              {/* Right: Clean Sort Pill & View Toggle */}
+              <div className="flex items-center gap-2.5 ml-auto">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden sm:inline">Sort:</span>
+                <div className="relative">
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="appearance-none pl-3.5 pr-7 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300 outline-none cursor-pointer hover:border-slate-300 dark:hover:border-white/20 transition-all shadow-xs"
+                  >
+                    <option value="distance">Recommended / Distance</option>
+                    <option value="price">Price: Low to High</option>
+                    <option value="rating">Guest Rating: High to Low</option>
+                    <option value="reviews">Most Reviewed</option>
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
-                  {[
+                {/* View Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 hover:border-slate-300 text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer shadow-xs"
+                  title="Toggle Grid / List View"
+                >
+                  {viewMode === 'grid' ? (
+                    <>
+                      <Grid size={13} className="text-[#ff6325]" />
+                      <span className="hidden sm:inline">Grid</span>
+                    </>
+                  ) : (
+                    <>
+                      <List size={13} className="text-[#ff6325]" />
+                      <span className="hidden sm:inline">List</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4">
+            {category === 'cabs' && <CabBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
+            {category === 'flights' && <FlightBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
+            {category === 'trains' && <TrainBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
+            {category === 'buses' && <BusBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
+            {category === 'metro' && <MetroBookingView categoryName={categoryName} city={city} />}
+            {/* {['turfs', 'football-turf', 'cricket-ground'].includes(category) && <TurfsBookingView categoryName={categoryName} city={city} />} */}
+
+            {/* BookMyShow / District Style: Now Showing Movies & Premier Events Discovery Sections */}
+            {isEntertainmentCategory && (
+              <div className="space-y-8 mb-8 animate-fade-in">
+                {/* 1. Top Featured Hero Spotlight Banner */}
+                {(() => {
+                  const liveMovies: any[] = [
                     {
                       id: 'mov-avatar-3',
                       slug: 'avatar-fire-and-ash',
                       title: 'Avatar: Fire & Ash',
                       tagline: 'Experience the next chapter in breathtaking 3D',
                       posterUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80',
+                      bannerUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1920&q=80',
                       certificate: 'UA 16+',
                       rating: 8.4,
                       votesCount: '120K ratings',
-                      formats: ['IMAX Laser 3D', 'Dolby Atmos 7.1'],
-                      languages: ['Tamil', 'English'],
-                      genres: ['Action', 'Sci-Fi']
+                      runtime: '2h 45m',
+                      formats: ['IMAX Laser 3D', 'Dolby Atmos 7.1', '4DX Motion'],
+                      languages: ['Tamil', 'Telugu', 'Hindi', 'English'],
+                      genres: ['Action', 'Sci-Fi'],
+                      synopsis: 'The next chapter in the Avatar saga takes you deeper into Pandora’s volcanic world.',
+                      isFeaturedBanner: true
                     }
-                  ].map((movie: any) => (
-                    <div
-                      key={movie.id}
-                      onClick={() => {
-                        setSelectedMovieForTheatres(movie);
-                        setShowTheatreModal(true);
-                      }}
-                      className="group flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 hover:border-[#ff6325]/50 overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer text-left"
-                    >
-                      {/* Movie Poster Aspect 2:3 */}
-                      <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-950">
-                        <img
-                          src={movie.posterUrl}
-                          alt={movie.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                  ];
+                  const featured = liveMovies[0];
+                  return (
+                    <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-slate-950 text-white min-h-[300px] md:min-h-[360px] flex items-center">
+                      <div
+                        className="absolute inset-0 bg-cover bg-center opacity-65 transform hover:scale-105 transition-transform duration-700"
+                        style={{ backgroundImage: `url("${featured.bannerUrl}"), url("${featured.posterUrl}")` }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-black/30" />
 
-                        {/* Top Rating Tag */}
-                        <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-amber-400 text-[10px] font-black border border-white/10">
-                          ★ {movie.rating}
-                          <span className="text-[9px] text-white/60 font-medium">({movie.votesCount.split(' ')[0]})</span>
+                      <div className="relative z-10 p-6 md:p-10 max-w-xl space-y-4">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-black text-[10px] uppercase tracking-widest flex items-center gap-1 shadow-lg">
+                            <Flame size={12} /> Blockbuster Spotlight
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-bold">
+                            {featured.certificate}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-bold">
+                            {featured.runtime}
+                          </span>
+                          <span className="text-amber-400 font-extrabold text-xs flex items-center gap-1">
+                            ★ {featured.rating}/10 <span className="text-white/60 text-[10px]">({featured.votesCount})</span>
+                          </span>
                         </div>
 
-                        {/* Top Right Certificate */}
-                        <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white text-[9px] font-bold border border-white/10">
-                          {movie.certificate}
-                        </div>
-
-                        {/* Bottom Formats Pill on Poster */}
-                        <div className="absolute bottom-2 left-2 right-2 flex flex-wrap gap-1">
-                          {movie.formats.slice(0, 2).map((fmt: any, fIdx: number) => (
-                            <span key={fIdx} className="px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-white text-[9px] font-bold border border-white/15">
-                              {fmt.replace(' Standard', '').replace(' Motion', '')}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Movie Meta Information */}
-                      <div className="p-3 flex flex-col justify-between flex-1 space-y-2">
                         <div>
-                          <h4 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-1 group-hover:text-[#ff6325] transition-colors">
-                            {movie.title}
-                          </h4>
-                          <p className="text-[10px] text-slate-400 font-semibold line-clamp-1 mt-0.5">
-                            {movie.languages.slice(0, 2).join(', ')} • {movie.genres.slice(0, 2).join('/')}
+                          <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-none drop-shadow-md">
+                            {featured.title}
+                          </h1>
+                          <p className="text-xs sm:text-sm text-slate-300 font-medium mt-2 line-clamp-2">
+                            {featured.tagline} • {featured.synopsis}
                           </p>
                         </div>
 
-                        <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                            {movie.runtime}
-                          </span>
-                          <span className="px-2 py-1 rounded-lg bg-[#ff6325]/10 text-[#ff6325] group-hover:bg-[#ff6325] group-hover:text-white text-[10px] font-black transition-colors uppercase tracking-wider flex items-center gap-0.5">
-                            Book <ChevronRight size={10} />
+                        <div className="flex items-center gap-2 flex-wrap pt-1">
+                          {featured.formats.map((fmt: any, i: number) => (
+                            <span key={i} className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-[10px] font-bold border border-white/10 transition-colors">
+                              {fmt}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="pt-2 flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedMovieForTheatres(featured);
+                              setShowTheatreModal(true);
+                            }}
+                            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#ff6325] to-[#e04e13] hover:brightness-110 text-white font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-[#ff6325]/30 flex items-center gap-2 cursor-pointer active:scale-95"
+                          >
+                            <Ticket size={16} /> Book Tickets
+                          </button>
+                          <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
+                            <span>In Cinemas:</span>
+                            <strong className="text-white">CineMax Multiplex OMR & Forum</strong>
                           </span>
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+                  );
+                })()}
 
-          {/* Standard fallback listing for all other categories (Excluded when Entertainment / Movies is active to prevent duplication) */}
-          {!isCustomBooking && !isEntertainmentCategory && (
-            <div className="space-y-6">
-              {isBabysittingCategory && (
-                <div className="flex flex-wrap items-center gap-2 mb-4">
-                  {[
-                    { id: 'ALL', label: 'All Verified Sitters', onClick: () => { setBabysittingTrustFilter('ALL'); setBabysittingAgeFilter('ALL'); }, active: babysittingTrustFilter === 'ALL' && babysittingAgeFilter === 'ALL' },
-                    { id: 'POLICE', label: 'Police Verified', onClick: () => setBabysittingTrustFilter(babysittingTrustFilter === 'POLICE' ? 'ALL' : 'POLICE'), active: babysittingTrustFilter === 'POLICE' },
-                    { id: 'CPR', label: 'CPR / First Aid Certified', onClick: () => setBabysittingTrustFilter(babysittingTrustFilter === 'CPR' ? 'ALL' : 'CPR'), active: babysittingTrustFilter === 'CPR' },
-                    { id: 'INFANT', label: 'Infant Specialist (0–1 yr)', onClick: () => setBabysittingAgeFilter(babysittingAgeFilter === 'INFANT' ? 'ALL' : 'INFANT'), active: babysittingAgeFilter === 'INFANT' },
-                  ].map((pill) => (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={pill.onClick}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${pill.active
-                        ? 'bg-[#033266] text-white border-[#033266] shadow-xs'
-                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#ff6325]/50'
-                        }`}
-                    >
-                      <ShieldCheck size={12} className={pill.active ? 'text-white' : 'text-emerald-600'} />
-                      <span>{pill.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+                {/* 2. Popular Near You / Now Showing Movies Carousel / Grid */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+                        <span>Popular Near You</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase tracking-wider">
+                          Now Showing
+                        </span>
+                      </h3>
+                      <p className="text-xs text-slate-400">Select any movie to choose your multiplex, showtime, and seats</p>
+                    </div>
+                    <span className="text-xs font-bold text-slate-400 hidden sm:inline-block">5 Blockbusters</span>
+                  </div>
 
-              <div id="hotel-results-anchor" className="scroll-mt-6">
-                {loading ? (
-                  <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5' : 'grid-cols-1 gap-4'}`}>
-                    {Array.from({ length: 8 }).map((_, i) => (
-                      <div key={`skel-${i}`} className="rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900 p-3 shadow-xs animate-pulse">
-                        <div className="w-full h-48 bg-slate-200 dark:bg-slate-800 rounded-2xl mb-3" />
-                        <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded-md w-3/4 mb-2" />
-                        <div className="h-3 bg-slate-100 dark:bg-slate-800/60 rounded-md w-1/2 mb-4" />
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5">
-                          <div className="h-5 bg-slate-200 dark:bg-slate-800 rounded-md w-1/3" />
-                          <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded-xl w-24" />
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+                    {[
+                      {
+                        id: 'mov-avatar-3',
+                        slug: 'avatar-fire-and-ash',
+                        title: 'Avatar: Fire & Ash',
+                        tagline: 'Experience the next chapter in breathtaking 3D',
+                        posterUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80',
+                        certificate: 'UA 16+',
+                        rating: 8.4,
+                        votesCount: '120K ratings',
+                        formats: ['IMAX Laser 3D', 'Dolby Atmos 7.1'],
+                        languages: ['Tamil', 'English'],
+                        genres: ['Action', 'Sci-Fi']
+                      }
+                    ].map((movie: any) => (
+                      <div
+                        key={movie.id}
+                        onClick={() => {
+                          setSelectedMovieForTheatres(movie);
+                          setShowTheatreModal(true);
+                        }}
+                        className="group flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 hover:border-[#ff6325]/50 overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer text-left"
+                      >
+                        {/* Movie Poster Aspect 2:3 */}
+                        <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-950">
+                          <img
+                            src={movie.posterUrl}
+                            alt={movie.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+
+                          {/* Top Rating Tag */}
+                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-amber-400 text-[10px] font-black border border-white/10">
+                            ★ {movie.rating}
+                            <span className="text-[9px] text-white/60 font-medium">({movie.votesCount.split(' ')[0]})</span>
+                          </div>
+
+                          {/* Top Right Certificate */}
+                          <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-white text-[9px] font-bold border border-white/10">
+                            {movie.certificate}
+                          </div>
+
+                          {/* Bottom Formats Pill on Poster */}
+                          <div className="absolute bottom-2 left-2 right-2 flex flex-wrap gap-1">
+                            {movie.formats.slice(0, 2).map((fmt: any, fIdx: number) => (
+                              <span key={fIdx} className="px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-white text-[9px] font-bold border border-white/15">
+                                {fmt.replace(' Standard', '').replace(' Motion', '')}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Movie Meta Information */}
+                        <div className="p-3 flex flex-col justify-between flex-1 space-y-2">
+                          <div>
+                            <h4 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-1 group-hover:text-[#ff6325] transition-colors">
+                              {movie.title}
+                            </h4>
+                            <p className="text-[10px] text-slate-400 font-semibold line-clamp-1 mt-0.5">
+                              {movie.languages.slice(0, 2).join(', ')} • {movie.genres.slice(0, 2).join('/')}
+                            </p>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                              {movie.runtime}
+                            </span>
+                            <span className="px-2 py-1 rounded-lg bg-[#ff6325]/10 text-[#ff6325] group-hover:bg-[#ff6325] group-hover:text-white text-[10px] font-black transition-colors uppercase tracking-wider flex items-center gap-0.5">
+                              Book <ChevronRight size={10} />
+                            </span>
+                          </div>
                         </div>
                       </div>
                     ))}
                   </div>
-                ) : filteredServices.length === 0 ? (
-                  <div className="col-span-full py-20 px-6 rounded-3xl border border-dashed border-slate-200 bg-white flex flex-col items-center justify-center text-center shadow-xs">
-                    <div className="h-16 w-16 bg-[#033266]/10 border border-[#033266]/20 rounded-2xl flex items-center justify-center mb-4 text-[#033266] shadow-inner">
-                      <Search size={30} />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-2">No {categoryName} found</h3>
-                    <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-                      There are no services available matching your criteria in {city} right now. Please explore other categories or adjust your filters.
-                    </p>
-                  </div>
-                ) : (
-                  <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5' : 'grid-cols-1 gap-4'}`}>
-                    {Object.values(filteredServices.reduce((acc: any, service: any) => {
-                      const mObj = service.merchantObj || (typeof service.merchant === 'string' ? { id: service.merchant, name: service.merchant } : service.merchant) || { name: 'BokSpot Merchant', id: 'unknown' };
-                      const branchName = service.branchName || service.metadata?.branchName || service.metadata?.facilityName;
-                      const branchAddress = service.address || service.metadata?.address || mObj.address;
-                      const mId = mObj.id && mObj.id !== 'unknown' ? mObj.id : (mObj.name || service.name || 'unknown');
-                      let groupKey = branchName ? `${mId}_${branchName.toLowerCase().replace(/\s+/g, '_')}` : (mObj.name ? mObj.name.toLowerCase().trim() : mId);
-                      if ((mObj.name || '').toLowerCase().includes('bokspot verified')) return acc;
-
-
-                      if (!acc[groupKey]) {
-                        acc[groupKey] = {
-                          groupKey: groupKey,
-                          branchName: branchName || mObj.name,
-                          address: branchAddress || mObj.address || service.address || null,
-                          merchantObj: {
-                            ...mObj,
-                            name: branchName || mObj.name
-                          },
-                          service: service,
-                          categories: new Set(),
-                          groupImageUrl: null,
-                          minPrice: service.basePrice || service.price || null,
-                          rating: service.rating || 4.8,
-                          reviewCount: service.reviewCount || 24,
-                          dist: (latitude !== null && longitude !== null && mObj.latitude && mObj.longitude)
-                            ? `${calculateDistance(latitude, longitude, mObj.latitude, mObj.longitude)} km`
-                            : '4.5 km',
-                        };
-                      }
-                      if (service.name === '__BOKSPOT_GROUP__') {
-                        acc[groupKey].groupImageUrl = service.metadata?.mainImageUrl || service.imageUrl;
-                        acc[groupKey].groupName = service.category;
-                        acc[groupKey].groupCity = service.city;
-                      }
-                      if (service.basePrice && (!acc[groupKey].minPrice || service.basePrice < acc[groupKey].minPrice)) {
-                        acc[groupKey].minPrice = service.basePrice;
-                      }
-
-                      if (service.metadata?.listings && Array.isArray(service.metadata.listings) && service.metadata.listings.length > 0) {
-                        if (!acc[groupKey].listings) acc[groupKey].listings = [];
-                        service.metadata.listings.forEach((l: any) => {
-                          acc[groupKey].listings.push(l);
-                          if (l.name) acc[groupKey].categories.add(l.name);
-                        });
-                        if (!acc[groupKey].primaryUnitName && service.metadata.listings[0]?.name) {
-                          acc[groupKey].primaryUnitName = service.metadata.listings[0].name;
-                        }
-                      }
-
-                      if (mObj.allCategories && Array.isArray(mObj.allCategories)) {
-                        mObj.allCategories.forEach((cat: any) => {
-                          if (typeof cat === 'string') acc[groupKey].categories.add(cat);
-                          else if (cat?.name) acc[groupKey].categories.add(cat.name);
-                        });
-                      } else if (service.name && service.name !== '__BOKSPOT_GROUP__') {
-                        if (typeof service.name === 'string') acc[groupKey].categories.add(service.name);
-                        else if ((service.name as any)?.name) acc[groupKey].categories.add((service.name as any).name);
-                      }
-                      return acc;
-                    }, {})).map((group: any, i: number) => {
-                      const m = group.merchantObj;
-                      const s = group.service;
-
-                      // Detect PG / Hostel stay context
-                      const isItemPgOrHostel = isPgCategory ||
-                        category === 'hostels' ||
-                        (categoryName || '').toLowerCase().includes('hostel') ||
-                        (m?.name || '').toLowerCase().includes('hostel') ||
-                        (s?.name || '').toLowerCase().includes('dorm') ||
-                        Boolean(m?.metadata?.isPgProperty);
-
-                      // Resolve live PG Configs dynamically from localStorage (Business Portal updates) or merchant metadata
-                      let livePgConfig: any = null;
-                      if (typeof window !== 'undefined') {
-                        try {
-                          const keys = [
-                            `pg_config_${m?.id}`,
-                            `pg_config_${m?.username}`,
-                            'pg_config_default'
-                          ];
-                          for (const k of keys) {
-                            const val = localStorage.getItem(k);
-                            if (val) {
-                              livePgConfig = JSON.parse(val);
-                              break;
-                            }
-                          }
-                          // Also check vendor-portal-storage-v10 if user edited in business portal
-                          if (!livePgConfig) {
-                            const busStore = localStorage.getItem('vendor-portal-storage-v10');
-                            if (busStore) {
-                              const parsed = JSON.parse(busStore);
-                              const curM = parsed.state?.currentMerchant;
-                              if (curM?.metadata?.pgGenderType) {
-                                livePgConfig = curM.metadata;
-                              }
-                            }
-                          }
-                        } catch { }
-                      }
-
-                      const pgGenderVal = livePgConfig?.pgGenderType || m?.metadata?.pgGenderType || (m?.name?.toLowerCase().includes('ladies') ? 'ladies' : (m?.name?.toLowerCase().includes('gents') ? 'gents' : 'coliving'));
-                      const pgFoodVal = livePgConfig?.pgFoodIncluded !== undefined ? livePgConfig.pgFoodIncluded : (m?.metadata?.pgFoodIncluded !== false);
-                      const pgCurfewVal = livePgConfig?.pgGateCurfew || m?.metadata?.pgGateCurfew || '24/7 Biometric Entry';
-
-                      const chips = Array.from(group.categories)
-                        .map((c: any) => (typeof c === 'string' ? c : (c?.name || '')))
-                        .filter(Boolean)
-                        .slice(0, 3);
-
-                      // Check whether merchant opted into Secret Mystery deals
-                      const checkMysteryOptIn = () => {
-                        if (typeof window !== 'undefined') {
-                          const mId = m?.id || group.merchantId;
-                          if (mId) {
-                            const directStore = localStorage.getItem(`hotel_mystery_optin_${mId}`);
-                            if (directStore !== null) return directStore === 'true';
-                          }
-                          const uStore = m?.username ? localStorage.getItem(`hotel_mystery_optin_${m?.username}`) : null;
-                          if (uStore !== null) return uStore === 'true';
-
-                          // Check business portal live storage (vendor-portal-storage-v10)
-                          try {
-                            const busStoreRaw = localStorage.getItem('vendor-portal-storage-v10');
-                            if (busStoreRaw) {
-                              const busData = JSON.parse(busStoreRaw);
-                              const curM = busData.state?.currentMerchant;
-                              if (curM) {
-                                // Match current active merchant by ID, username, or name
-                                const isSameMerchant = (mId && curM.id === mId) ||
-                                  (m?.username && curM.username === m.username) ||
-                                  ((m?.name || '').toLowerCase() === (curM.merchantName || '').toLowerCase()) ||
-                                  ((group.branchName || '').toLowerCase().includes((curM.merchantName || '').toLowerCase()));
-
-                                if (isSameMerchant) {
-                                  if (curM.isMysteryModeOptIn !== undefined) return Boolean(curM.isMysteryModeOptIn);
-                                  if (curM.metadata?.isMysteryModeOptIn !== undefined) return Boolean(curM.metadata.isMysteryModeOptIn);
-                                }
-                              }
-                            }
-                          } catch { }
-
-                          // Check explicit merchant keys before defaults
-                          const h101Store = localStorage.getItem('hotel_mystery_optin_H101');
-                          if ((m?.username === 'H101' || (m?.name || '').toLowerCase().includes('grand hotel')) && h101Store !== null) {
-                            return h101Store === 'true';
-                          }
-                          const defaultStore = localStorage.getItem('hotel_mystery_optin_default');
-                          if (defaultStore !== null) return defaultStore === 'true';
-                        }
-                        const mMeta = m?.metadata || s?.metadata || {};
-                        if (m?.isMysteryModeOptIn !== undefined) return Boolean(m.isMysteryModeOptIn);
-                        if (mMeta?.isMysteryModeOptIn !== undefined) return Boolean(mMeta.isMysteryModeOptIn);
-                        return true; // Default true so all qualified partners display Secret Mode when Just Luxury is enabled
-                      };
-                      const isMysteryOptedIn = checkMysteryOptIn();
-                      const isCardSecret = Boolean(isLuxuryMode && isMysteryOptedIn);
-
-                      // Check live vendor-portal-storage for costForTwo if dining
-                      let diningCostForTwo = 800;
-                      if (isDiningCategory) {
-                        if (typeof window !== 'undefined') {
-                          try {
-                            const mId = m?.id || group.merchantId;
-                            const uname = m?.username;
-                            const directStored = localStorage.getItem(`dining_cost_for_two_${mId}`) ||
-                              (uname ? localStorage.getItem(`dining_cost_for_two_${uname}`) : null) ||
-                              localStorage.getItem('dining_cost_for_two_grand-temple-dine') ||
-                              localStorage.getItem('dining_cost_for_two_default');
-
-                            const busStoreRaw = localStorage.getItem('vendor-portal-storage-v10');
-                            const busData = busStoreRaw ? JSON.parse(busStoreRaw) : null;
-                            const curM = busData?.state?.currentMerchant;
-
-                            if (directStored) {
-                              diningCostForTwo = Number(directStored);
-                            } else if (curM?.metadata?.costForTwo) {
-                              diningCostForTwo = Number(curM.metadata.costForTwo);
-                            } else if (curM?.costForTwo) {
-                              diningCostForTwo = Number(curM.costForTwo);
-                            } else if (m?.metadata?.costForTwo) {
-                              diningCostForTwo = Number(m.metadata.costForTwo);
-                            } else if (s?.metadata?.costForTwo) {
-                              diningCostForTwo = Number(s.metadata.costForTwo);
-                            }
-                          } catch { }
-                        }
-                      }
-                      return (
-                        <motion.div
-                          key={group.groupKey || `${m.id || 'm'}-${group.branchName || i}-${i}`}
-                          initial={{ opacity: 0, y: 15 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: Math.min(i * 0.05, 0.4) }}
-                          className="h-full"
-                        >
-                          <Link
-                            href={isHotelCategory
-                              ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?checkIn=${checkInDate}&checkOut=${checkOutDate}&adults=${adults}&children=${children}&childAges=${encodeURIComponent(JSON.stringify(childAges))}&rooms=${rooms}&pets=${pets}&petCount=${petCount}${isCardSecret ? '&isLuxury=true' : ''}`
-                              : isDiningCategory
-                                ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || todayStr)}&session=${encodeURIComponent(diningMealSession)}&guests=${diningGuestsCount}&zone=${encodeURIComponent(diningSeatingZone)}`
-                                : isSalonCategory
-                                  ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}&gender=${encodeURIComponent(salonGenderFilter)}&service=${encodeURIComponent(salonServiceInput || '')}&timeSlot=${encodeURIComponent(salonTimeSlot)}&slot=${encodeURIComponent(salonTimeSlot === 'CUSTOM' ? salonCustomTime : (salonTimeSlot === 'MORNING' ? '10:00 AM' : salonTimeSlot === 'AFTERNOON' ? '02:00 PM' : salonTimeSlot === 'EVENING' ? '06:00 PM' : '10:00 AM'))}`
-                                  : isStudioCategory
-                                    ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${studioCrewFilter > 0 ? `&crew=${studioCrewFilter}` : ''}`
-                                    : isWorkspaceCategory
-                                      ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${workspaceTypeFilter !== 'ALL' ? `&spaceType=${encodeURIComponent(workspaceTypeFilter)}` : ''}${workspaceSeatsFilter > 0 ? `&seats=${workspaceSeatsFilter}` : ''}`
-                                      : isBabysittingCategory
-                                        ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${babysittingAgeFilter !== 'ALL' ? `&ageGroup=${babysittingAgeFilter}` : ''}${babysittingModeFilter !== 'ALL' ? `&careMode=${babysittingModeFilter}` : ''}`
-                                        : isPetGroomingCategory
-                                          ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${petSpeciesFilter !== 'ALL' ? `&petType=${petSpeciesFilter}` : ''}${petVisitModeFilter !== 'ALL' ? `&visitMode=${petVisitModeFilter}` : ''}`
-                                          : `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || new Date().toISOString().split('T')[0])}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}`
-                            }
-                            className="block h-full"
-                          >
-                            <div className={`group relative flex flex-col h-full bg-[color:var(--color-surface)] rounded-2xl overflow-hidden border transition-all duration-300 cursor-pointer ${isCardSecret
-                              ? 'border-amber-400/50 hover:border-amber-400 hover:shadow-xl hover:shadow-amber-500/15'
-                              : 'border-[color:var(--color-outline-variant)]/30 hover:border-[#ff6325]/50 hover:shadow-xl hover:shadow-[#ff6325]/10'
-                              } ${viewMode === 'list' ? 'sm:flex-row' : ''}`}>
-                              {/* Compact Image Header with Hover Zoom */}
-                              <div className={`relative overflow-hidden bg-[color:var(--color-surface-dim)] shrink-0 ${viewMode === 'list' ? 'sm:w-64 h-44 sm:h-auto' : 'h-40 sm:h-44 w-full'}`}>
-                                <img
-                                  src={
-                                    group.listings?.[0]?.imageUrl ||
-                                    group.listings?.[0]?.coverImage ||
-                                    group.listings?.[0]?.image ||
-                                    group.listings?.[0]?.metadata?.gallery?.[0] ||
-                                    group.listings?.[0]?.images?.[0] ||
-                                    s?.metadata?.listings?.[0]?.imageUrl ||
-                                    s?.metadata?.listings?.[0]?.coverImage ||
-                                    s?.metadata?.listings?.[0]?.image ||
-                                    s?.metadata?.listings?.[0]?.metadata?.gallery?.[0] ||
-                                    (category.includes('pet-groom') || category.includes('pet-spa')
-                                      ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
-                                      : (s?.metadata?.mainImageUrl ||
-                                        s?.images?.[0] ||
-                                        s?.imageUrl ||
-                                        group.groupImageUrl ||
-                                        (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
-                                          ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
-                                          : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
-                                            ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
-                                            : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))))
-                                  }
-                                  alt={s?.metadata?.facilityName || s?.metadata?.branchName || m.name}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                                  onError={(e) => {
-                                    e.currentTarget.src = (category.includes('pet-groom') || category.includes('pet-spa'))
-                                      ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
-                                      : (category.includes('turf') || category.includes('football'))
-                                        ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
-                                        : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
-                                          ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
-                                          : 'https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80';
-                                  }}
-                                />
-
-                                {/* Subtle Gradient Overlay */}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
-
-                                {/* Verified Pill / Rating Badge */}
-                                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap max-w-[80%]">
-                                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-white text-[10px] font-bold shadow-sm">
-                                    <Star size={11} className={isCardSecret ? 'text-amber-400 fill-amber-400' : 'text-[#ff6325] fill-[#ff6325]'} />
-                                    <span>{group.rating || '4.8'}</span>
-                                    <span className="text-white/60 text-[9px]">({group.reviewCount || '20+'})</span>
-                                  </div>
-
-                                  {/* Babysitting Trust & Experience Badges */}
-                                  {isBabysittingCategory && (
-                                    <div className="flex items-center gap-1">
-                                      <span className="px-2 py-0.5 rounded-full bg-emerald-600/95 text-white text-[9px] font-black uppercase tracking-wider backdrop-blur-md shadow-sm flex items-center gap-1">
-                                        <ShieldCheck size={10} />
-                                        Police Verified
-                                      </span>
-                                      {(group.listings?.[0]?.metadata?.cprFirstAidCertified || s?.metadata?.cprFirstAidCertified) && (
-                                        <span className="px-2 py-0.5 rounded-full bg-[#033266]/95 text-white text-[9px] font-bold backdrop-blur-md shadow-sm hidden sm:inline-block">
-                                          CPR Certified
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  {/* PG / Hostel Gender Exclusivity & Food Badges Directly on the Card Header */}
-                                  {isItemPgOrHostel && (
-                                    <div className="flex items-center gap-1">
-                                      <span className={`px-2.5 py-0.5 rounded-full text-white text-[10px] font-black uppercase tracking-wider backdrop-blur-md shadow-sm ${pgGenderVal === 'ladies' ? 'bg-pink-600/95 ring-1 ring-white/20' : pgGenderVal === 'gents' ? 'bg-blue-600/95 ring-1 ring-white/20' : 'bg-purple-600/95 ring-1 ring-white/20'
-                                        }`}>
-                                        {pgGenderVal === 'ladies' ? 'Ladies PG' : pgGenderVal === 'gents' ? 'Gents PG' : 'Coliving'}
-                                      </span>
-                                      {pgFoodVal && (
-                                        <span className="px-2 py-0.5 rounded-full bg-emerald-600/95 text-white text-[9px] font-bold backdrop-blur-md shadow-sm hidden sm:inline-block">
-                                          3 Meals
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-
-                                {isCardSecret && (
-                                  <div className="absolute top-2.5 left-24 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 font-black text-[9px] uppercase tracking-wider shadow-sm flex items-center gap-1">
-                                    <Sparkles size={9} /> BokSpot Luxe
-                                  </div>
-                                )}
-
-                                <div className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white/80 hover:text-[#ff6325] hover:scale-110 transition-all shadow-sm">
-                                  <Heart size={13} />
-                                </div>
-
-                                {/* Bottom of Image: Price tag preview if available */}
-                                {group.minPrice && (
-                                  <div className={`absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md text-white font-extrabold text-[11px] shadow-md ${isCardSecret
-                                    ? 'bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950'
-                                    : 'bg-gradient-to-r from-[#ff6325] to-[#e04e13]'
-                                    }`}>
-                                    {isDiningCategory ? `₹${diningCostForTwo} for 2` : `From ₹${group.minPrice}`}
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Info Body - Compact & Clean */}
-                              <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between">
-                                <div>
-                                  <div className="flex items-start justify-between gap-1.5 mb-1">
-                                    <h3 className={`font-bold text-sm sm:text-base line-clamp-1 tracking-tight transition-colors ${isCardSecret
-                                      ? 'text-amber-500 dark:text-amber-300 font-extrabold'
-                                      : 'text-[color:var(--color-on-surface)] group-hover:text-[#ff6325]'
-                                      }`}>
-                                      {isCardSecret
-                                        ? (() => {
-                                          const rawPrimary = group.listings?.[0]?.name || Array.from(group.categories)[0] || '';
-                                          const primaryUnit = typeof rawPrimary === 'string' ? rawPrimary : (rawPrimary?.name || '');
-                                          const raw = `${typeof group.branchName === 'string' ? group.branchName : ''} ${typeof s?.name === 'string' ? s.name : ''} ${primaryUnit} ${category}`.toLowerCase();
-
-                                          let archetype = '5-Star Luxury Stay';
-                                          if (raw.includes('turf') || category.includes('turf') || raw.includes('arena') || raw.includes('court') || isSportsCategory) {
-                                            archetype = 'Secret Pro FIFA Arena';
-                                          } else if (raw.includes('villa') || category.includes('villa')) {
-                                            archetype = 'Secret Luxury Villa';
-                                          } else if (raw.includes('resort') || category.includes('resort')) {
-                                            archetype = 'Secret Luxury Resort';
-                                          } else if (raw.includes('palace') || raw.includes('heritage')) {
-                                            archetype = 'Secret Heritage Palace';
-                                          } else if (raw.includes('beach') || raw.includes('ocean')) {
-                                            archetype = 'Secret Coastal Haven';
-                                          } else if (raw.includes('city') || raw.includes('executive')) {
-                                            archetype = 'Secret Executive Sanctuary';
-                                          } else if (raw.includes('deluxe') || raw.includes('premier')) {
-                                            archetype = 'Secret Premier Residence';
-                                          }
-
-                                          if (primaryUnit) {
-                                            return `${archetype} • ${primaryUnit.replace(/\b(Standard|Non-AC|AC|Room)\b/gi, '').trim() || primaryUnit}`;
-                                          }
-                                          return archetype;
-                                        })()
-                                        : (() => {
-                                          const finalName = group.branchName || s?.branchName || s?.metadata?.branchName || s?.name || m?.name || 'BokSpot Stay';
-                                          return typeof finalName === 'string' ? finalName : (finalName?.name || 'BokSpot Stay');
-                                        })()}
-                                    </h3>
-                                  </div>
-
-                                  <div className="flex items-center text-[11px] font-medium text-[color:var(--color-on-surface-variant)] mb-2">
-                                    <MapPin size={12} className={isCardSecret ? 'text-amber-500 mr-1 shrink-0' : 'text-[#ff6325]/80 mr-1 shrink-0'} />
-                                    <span className="truncate max-w-[200px]">
-                                      {isCardSecret
-                                        ? `${city || 'Prime District'} • Full address revealed on booking`
-                                        : (group.address || group.groupCity || m?.address || city || 'Chennai')}
-                                    </span>
-                                    {group.dist && (
-                                      <>
-                                        <span className="mx-1.5 text-[color:var(--color-outline-variant)]">•</span>
-                                        <span className="shrink-0 font-semibold text-[color:var(--color-on-surface)]/80">{group.dist}</span>
-                                      </>
-                                    )}
-                                  </div>
-
-                                  {/* Dining Cuisines Tag Bar */}
-                                  {isDiningCategory && (
-                                    <div className="flex flex-wrap items-center gap-1 mb-2">
-                                      {(() => {
-                                        let cuisineList = m?.metadata?.cuisines || s?.metadata?.cuisines || ['South Indian Heritage', 'Chettinad Gourmet', 'North Indian', 'Tandoor & Grills'];
-                                        if (typeof window !== 'undefined') {
-                                          try {
-                                            const directCfg = localStorage.getItem('dining_config_grand-temple-dine') || localStorage.getItem('dining_config_default');
-                                            if (directCfg) {
-                                              const parsed = JSON.parse(directCfg);
-                                              if (parsed.cuisines && Array.isArray(parsed.cuisines) && parsed.cuisines.length > 0) {
-                                                cuisineList = parsed.cuisines;
-                                              }
-                                            }
-                                          } catch { }
-                                        }
-                                        return cuisineList.slice(0, 3).map((c: string, idx: number) => (
-                                          <span key={idx} className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-orange-500/10 text-[#ff6325] border border-[#ff6325]/20">
-                                            {c}
-                                          </span>
-                                        ));
-                                      })()}
-                                    </div>
-                                  )}
-                                  {isItemPgOrHostel && (
-                                    <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
-                                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-2xs ${pgGenderVal === 'ladies' ? 'bg-pink-500/15 text-pink-700 dark:text-pink-300 border border-pink-400/30' :
-                                        pgGenderVal === 'gents' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-400/30' :
-                                          'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-400/30'
-                                        }`}>
-                                        {pgGenderVal === 'ladies' ? 'Ladies PG' : pgGenderVal === 'gents' ? 'Gents Only PG' : 'Coliving Stay'}
-                                      </span>
-                                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-400/30 flex items-center gap-1">
-                                        {pgFoodVal ? '3 Meals Included' : 'Self-Cooking'}
-                                      </span>
-                                      <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 hidden sm:inline-flex items-center gap-1">
-                                        {pgCurfewVal}
-                                      </span>
-                                      {pgGenderVal === 'ladies' && (livePgConfig?.hasLadyWarden !== false && m?.metadata?.hasLadyWarden !== false) && (
-                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ff6325]/10 text-[#ff6325] border border-[#ff6325]/30 flex items-center gap-1">
-                                          Lady Warden
-                                        </span>
-                                      )}
-                                      {pgGenderVal === 'ladies' && (livePgConfig?.hasPackedLunchBox || m?.metadata?.hasPackedLunchBox) && (
-                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ff6325]/10 text-[#ff6325] border border-[#ff6325]/30 hidden sm:inline-flex items-center gap-1">
-                                          Lunch Box
-                                        </span>
-                                      )}
-                                      {(pgGenderVal === 'coliving' || pgGenderVal === 'unisex') && (livePgConfig?.hasCoworkingLounge !== false && m?.metadata?.hasCoworkingLounge !== false) && (
-                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 flex items-center gap-1">
-                                          Coworking
-                                        </span>
-                                      )}
-                                      {(pgGenderVal === 'coliving' || pgGenderVal === 'unisex') && (livePgConfig?.hasFullPowerBackup !== false && m?.metadata?.hasFullPowerBackup !== false) && (
-                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-400/30 hidden sm:inline-flex items-center gap-1">
-                                          100% Backup
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* Tags / Service Offerings */}
-                                {chips.length > 0 && (
-                                  <div className="flex flex-wrap gap-1 pt-1.5 border-t border-[color:var(--color-outline-variant)]/15 mt-1">
-                                    {chips.map((chip: any, idx: number) => {
-                                      const isCurrentCat = chip === categoryName;
-                                      return (
-                                        <span
-                                          key={idx}
-                                          className={`px-2 py-0.5 rounded-md text-[9px] font-bold tracking-wide transition-all ${isCurrentCat
-                                            ? 'bg-gradient-to-r from-[#ff6325] to-[#e04e13] text-white shadow-xs font-extrabold'
-                                            : 'bg-[color:var(--color-surface-dim)]/80 border border-[color:var(--color-outline-variant)]/30 text-[color:var(--color-on-surface)]/90 hover:border-[#ff6325]/40'
-                                            }`}
-                                        >
-                                          {typeof chip === 'string' ? chip : (chip?.name || '')}
-                                        </span>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-
-                                {/* Action Footer for Hotels & PGs - Compact */}
-                                {isHotelCategory && (
-                                  <div className="mt-2.5 pt-2.5 border-t border-[color:var(--color-outline-variant)]/15 flex items-center justify-between">
-                                    <div>
-                                      <span className="text-[9px] text-[color:var(--color-outline)] font-bold uppercase tracking-wider block leading-tight">
-                                        {isItemPgOrHostel ? 'Monthly Rent' : 'Starting from'}
-                                      </span>
-                                      <span className="text-sm sm:text-base font-black text-[#ff6325]">₹{group.minPrice || (isItemPgOrHostel ? '6,500' : '2,499')}</span>
-                                      <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">
-                                        {isItemPgOrHostel ? ' / month' : ' / night'}
-                                      </span>
-                                      {isItemPgOrHostel && pgFoodVal && (
-                                        <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
-                                          ✓ 3 Meals Included
-                                        </span>
-                                      )}
-                                    </div>
-                                    <span className="px-2.5 py-1.5 rounded-lg bg-[#0a3161] dark:bg-[#ff6325] text-white text-[11px] font-bold group-hover:brightness-110 flex items-center gap-1 shadow-xs transition-all">
-                                      <span>{isItemPgOrHostel ? 'View Beds' : 'View Rooms'}</span>
-                                      <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                                    </span>
-                                  </div>
-                                )}
-
-                                {/* Action Footer for Salon, Spa & Studio Appointments */}
-                                {isSalonCategory && !isDiningCategory && (
-                                  <div className="mt-2.5 pt-2.5 border-t border-[color:var(--color-outline-variant)]/15 flex items-center justify-between">
-                                    <div>
-                                      <span className="text-[9px] text-[color:var(--color-outline)] font-bold uppercase tracking-wider block leading-tight">
-                                        Starting from
-                                      </span>
-                                      <span className="text-sm sm:text-base font-black text-[#ff6325]">₹{group.minPrice || '499'}</span>
-                                      <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">
-                                        {' '}• Certified Specialists
-                                      </span>
-                                      <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
-                                        ✓ Instant Appointment Confirmation
-                                      </span>
-                                    </div>
-                                    <span className="px-2.5 py-1.5 rounded-lg bg-[#ff6325] text-white text-[11px] font-black group-hover:brightness-110 flex items-center gap-1 shadow-sm transition-all uppercase tracking-wider">
-                                      <span>Book Appointment</span>
-                                      <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                                    </span>
-                                  </div>
-                                )}
-
-                                {/* Action Footer for Dining & Restaurant Table Reservation */}
-                                {isDiningCategory && (
-                                  <div className="mt-2.5 pt-2.5 border-t border-[color:var(--color-outline-variant)]/15 flex items-center justify-between">
-                                    <div>
-                                      <span className="text-[9px] text-[color:var(--color-outline)] font-bold uppercase tracking-wider block leading-tight">
-                                        Average Cost
-                                      </span>
-                                      <span className="text-sm sm:text-base font-black text-[#ff6325]">₹{diningCostForTwo}</span>
-                                      <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">
-                                        {' '}for two
-                                      </span>
-                                      <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
-                                        ✓ Free Instant Reservation
-                                      </span>
-                                    </div>
-                                    <span className="px-2.5 py-1.5 rounded-lg bg-[#ff6325] text-white text-[11px] font-black group-hover:brightness-110 flex items-center gap-1 shadow-sm transition-all uppercase tracking-wider">
-                                      <span>Reserve Table</span>
-                                      <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </Link>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* =========================================================================
-       * BOOKMYSHOW STYLE THEATRE & MULTIPLEX SELECTION MODAL
-       * Triggered when user clicks any Movie poster or Book Tickets button
-       * ========================================================================= */}
-      <AnimatePresence>
-        {showTheatreModal && selectedMovieForTheatres && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowTheatreModal(false)}
-              className="fixed inset-0 bg-black/75 backdrop-blur-md"
-            />
-
-            {/* Modal Dialog Card */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col"
-            >
-              {/* Modal Header: Movie Overview */}
-              <div className="relative bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 border-b border-white/10 shrink-0">
-                {/* Background Movie Art Accent */}
-                <div
-                  className="absolute inset-0 bg-cover bg-center opacity-25 pointer-events-none"
-                  style={{ backgroundImage: `url("${selectedMovieForTheatres.bannerUrl}"), url("${selectedMovieForTheatres.posterUrl}")` }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-950/70" />
-
-                <div className="relative z-10 flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <img
-                      src={selectedMovieForTheatres.posterUrl}
-                      alt={selectedMovieForTheatres.title}
-                      className="w-16 h-24 sm:w-20 sm:h-28 rounded-xl object-cover border border-white/20 shadow-lg shrink-0"
-                    />
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white font-extrabold text-[10px] uppercase">
-                          {selectedMovieForTheatres.certificate}
-                        </span>
-                        <span className="text-amber-400 font-extrabold text-xs">
-                          ★ {selectedMovieForTheatres.rating}/10
-                        </span>
-                        <span className="text-white/60 text-xs">
-                          {selectedMovieForTheatres.runtime}
-                        </span>
-                      </div>
-                      <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight">
-                        {selectedMovieForTheatres.title}
-                      </h2>
-                      <p className="text-xs text-slate-300">
-                        {selectedMovieForTheatres.languages.join(', ')} • {selectedMovieForTheatres.genres.join(', ')}
-                      </p>
-                      <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
-                        {selectedMovieForTheatres.formats.map((fmt: any, fIdx: number) => (
-                          <span key={fIdx} className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/15 text-white/90">
-                            {fmt}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Close Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShowTheatreModal(false)}
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  >
-                    <X size={18} />
-                  </button>
                 </div>
+              </div>
+            )}
 
-                {/* Date Filter Strip */}
-                <div className="relative z-10 mt-5 pt-4 border-t border-white/10 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-                  <span className="text-xs font-bold text-slate-400 shrink-0 mr-1 flex items-center gap-1">
-                    <Calendar size={13} /> Select Date:
-                  </span>
-                  {[0, 1, 2, 3, 4].map((offset) => {
-                    const d = new Date();
-                    d.setDate(d.getDate() + offset);
-                    const isoDate = d.toISOString().split('T')[0];
-                    const dayName = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' });
-                    const dateNum = d.getDate();
-                    const monthName = d.toLocaleDateString('en-US', { month: 'short' });
-                    const isSelected = theatreFilterDate === isoDate;
-                    return (
+            {/* Standard fallback listing for all other categories (Excluded when Entertainment / Movies is active to prevent duplication) */}
+            {!isCustomBooking && !isEntertainmentCategory && (
+              <div className="space-y-6">
+                {isBabysittingCategory && (
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    {[
+                      { id: 'ALL', label: 'All Verified Sitters', onClick: () => { setBabysittingTrustFilter('ALL'); setBabysittingAgeFilter('ALL'); }, active: babysittingTrustFilter === 'ALL' && babysittingAgeFilter === 'ALL' },
+                      { id: 'POLICE', label: 'Police Verified', onClick: () => setBabysittingTrustFilter(babysittingTrustFilter === 'POLICE' ? 'ALL' : 'POLICE'), active: babysittingTrustFilter === 'POLICE' },
+                      { id: 'CPR', label: 'CPR / First Aid Certified', onClick: () => setBabysittingTrustFilter(babysittingTrustFilter === 'CPR' ? 'ALL' : 'CPR'), active: babysittingTrustFilter === 'CPR' },
+                      { id: 'INFANT', label: 'Infant Specialist (0–1 yr)', onClick: () => setBabysittingAgeFilter(babysittingAgeFilter === 'INFANT' ? 'ALL' : 'INFANT'), active: babysittingAgeFilter === 'INFANT' },
+                    ].map((pill) => (
                       <button
-                        key={isoDate}
+                        key={pill.id}
                         type="button"
-                        onClick={() => setTheatreFilterDate(isoDate)}
-                        className={`px-3 py-1.5 rounded-xl text-center shrink-0 cursor-pointer transition-all ${isSelected
-                          ? 'bg-[#ff6325] text-white shadow-md shadow-[#ff6325]/30 ring-2 ring-[#ff6325]/40'
-                          : 'bg-white/10 hover:bg-white/15 text-slate-200'
+                        onClick={pill.onClick}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${pill.active
+                          ? 'bg-[#033266] text-white border-[#033266] shadow-xs'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#ff6325]/50'
                           }`}
                       >
-                        <span className="block text-[10px] uppercase font-bold opacity-80">{dayName}</span>
-                        <span className="block text-xs font-black">{dateNum} {monthName}</span>
+                        <ShieldCheck size={12} className={pill.active ? 'text-white' : 'text-emerald-600'} />
+                        <span>{pill.label}</span>
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
+                    ))}
+                  </div>
+                )}
 
-              {/* Modal Body: Theatres List with Showtimes */}
-              <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
-                <div className="flex items-center justify-between pb-2">
-                  <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                    <MapPin size={16} className="text-[#ff6325]" />
-                    <span>Theatres playing in {city || 'Chennai'}</span>
-                  </h3>
-                  <span className="text-xs font-semibold text-slate-400">
-                    M-Ticket & Contactless QR available
-                  </span>
-                </div>
-
-                {/* Multiplex Branches */}
-                {(() => {
-                  const branches: any[] = [
-                    {
-                      id: 'branch-cinemax-omr',
-                      name: 'CineMax Multiplex — OMR Marina Mall',
-                      city: 'Chennai',
-                      address: 'Marina Mall, 4th Floor, Egatoor, OMR, Chennai',
-                      offeringsSummary: 'IMAX Laser 3D, Dolby Atmos Screen 2 & 3, VIP Recliner Lounge'
-                    },
-                    {
-                      id: 'branch-cinemax-vadapalani',
-                      name: 'CineMax Multiplex — Nexus Forum Vadapalani',
-                      city: 'Chennai',
-                      address: 'Nexus Forum Mall, 3rd Floor, Vadapalani, Chennai',
-                      offeringsSummary: '4DX Motion Cinema, Dolby Atmos 7.1, 8 Screens Multiplex'
-                    }
-                  ];
-
-                  return (
-                    <div className="space-y-4">
-                      {branches.map((branch: any, bIdx: number) => (
-                        <div
-                          key={branch.id || bIdx}
-                          className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-slate-800/40 hover:border-[#ff6325]/40 transition-colors"
-                        >
-                          {/* Theatre Details */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/10">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
-                                  {branch.name}
-                                </h4>
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20">
-                                  ✓ Verified Partner
-                                </span>
-                              </div>
-                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                {branch.address}
-                              </p>
-                              <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-1 flex items-center gap-1.5">
-                                <span className="text-[#ff6325]">★</span>
-                                <span>{branch.offeringsSummary}</span>
-                              </p>
-                            </div>
-
-                            <Link
-                              href={`/${bookingType}/${category}/635bce5c-6d3a-56b4-b7ed-9320ea055dae?movie=${selectedMovieForTheatres.slug}&branch=${branch.id}&date=${theatreFilterDate}`}
-                              onClick={() => setShowTheatreModal(false)}
-                              className="self-start sm:self-center px-4 py-2 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-[#ff6325] hover:text-white text-slate-800 dark:text-white text-xs font-bold transition-colors cursor-pointer"
-                            >
-                              View All Shows →
-                            </Link>
-                          </div>
-
-                          {/* Showtimes Pill Row */}
-                          <div className="pt-3.5">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-2">
-                              Available Timings & Screens:
-                            </span>
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                              {[
-                                { time: '10:30 AM', screen: 'Audi 1 (IMAX Laser)', status: 'Fast Filling', fillingFast: true },
-                                { time: '02:15 PM', screen: 'Audi 1 (IMAX Laser)', status: 'Available' },
-                                { time: '06:45 PM', screen: 'Audi 2 (Dolby Atmos)', status: 'Fast Filling', fillingFast: true },
-                                { time: '10:00 PM', screen: 'Audi 2 (Dolby Atmos)', status: 'Available' }
-                              ].map((st: any, sIdx: number) => (
-                                <Link
-                                  key={sIdx}
-                                  href={`/${bookingType}/${category}/635bce5c-6d3a-56b4-b7ed-9320ea055dae?movie=${selectedMovieForTheatres.slug}&branch=${branch.id}&date=${theatreFilterDate}&time=${encodeURIComponent(st.time)}`}
-                                  onClick={() => setShowTheatreModal(false)}
-                                  className="group/pill p-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 hover:border-[#ff6325] hover:bg-[#ff6325]/5 transition-all text-center min-w-[110px] cursor-pointer shadow-xs active:scale-95"
-                                >
-                                  <span className="block text-xs font-black text-slate-900 dark:text-white group-hover/pill:text-[#ff6325] transition-colors">
-                                    {st.time}
-                                  </span>
-                                  <span className="block text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate max-w-[120px] mt-0.5">
-                                    {st.screen}
-                                  </span>
-                                  {st.fillingFast && (
-                                    <span className="inline-block mt-1 text-[8px] font-black uppercase px-1.5 py-0.2 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded">
-                                      Filling Fast
-                                    </span>
-                                  )}
-                                </Link>
-                              ))}
-                            </div>
+                <div id="hotel-results-anchor" className="scroll-mt-6">
+                  {loading ? (
+                    <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5' : 'grid-cols-1 gap-4'}`}>
+                      {Array.from({ length: 8 }).map((_, i) => (
+                        <div key={`skel-${i}`} className="rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900 p-3 shadow-xs animate-pulse">
+                          <div className="w-full h-48 bg-slate-200 dark:bg-slate-800 rounded-2xl mb-3" />
+                          <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded-md w-3/4 mb-2" />
+                          <div className="h-3 bg-slate-100 dark:bg-slate-800/60 rounded-md w-1/2 mb-4" />
+                          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5">
+                            <div className="h-5 bg-slate-200 dark:bg-slate-800 rounded-md w-1/3" />
+                            <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded-xl w-24" />
                           </div>
                         </div>
                       ))}
                     </div>
-                  );
-                })()}
+                  ) : filteredServices.length === 0 ? (
+                    <div className="col-span-full py-20 px-6 rounded-3xl border border-dashed border-slate-200 bg-white flex flex-col items-center justify-center text-center shadow-xs">
+                      <div className="h-16 w-16 bg-[#033266]/10 border border-[#033266]/20 rounded-2xl flex items-center justify-center mb-4 text-[#033266] shadow-inner">
+                        <Search size={30} />
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-900 mb-2">No {categoryName} found</h3>
+                      <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+                        There are no services available matching your criteria in {city} right now. Please explore other categories or adjust your filters.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5' : 'grid-cols-1 gap-4'}`}>
+                      {Object.values(filteredServices.reduce((acc: any, service: any) => {
+                        const mObj = service.merchantObj || (typeof service.merchant === 'string' ? { id: service.merchant, name: service.merchant } : service.merchant) || { name: 'BokSpot Merchant', id: 'unknown' };
+                        const branchName = service.branchName || service.metadata?.branchName || service.metadata?.facilityName;
+                        const branchAddress = service.address || service.metadata?.address || mObj.address;
+                        const mId = mObj.id && mObj.id !== 'unknown' ? mObj.id : (mObj.name || service.name || 'unknown');
+                        let groupKey = branchName ? `${mId}_${branchName.toLowerCase().replace(/\s+/g, '_')}` : (mObj.name ? mObj.name.toLowerCase().trim() : mId);
+                        if ((mObj.name || '').toLowerCase().includes('bokspot verified')) return acc;
+
+
+                        if (!acc[groupKey]) {
+                          acc[groupKey] = {
+                            groupKey: groupKey,
+                            branchName: branchName || mObj.name,
+                            address: branchAddress || mObj.address || service.address || null,
+                            merchantObj: {
+                              ...mObj,
+                              name: branchName || mObj.name
+                            },
+                            service: service,
+                            categories: new Set(),
+                            groupImageUrl: null,
+                            minPrice: service.basePrice || service.price || null,
+                            rating: service.rating || 4.8,
+                            reviewCount: service.reviewCount || 24,
+                            dist: (latitude !== null && longitude !== null && mObj.latitude && mObj.longitude)
+                              ? `${calculateDistance(latitude, longitude, mObj.latitude, mObj.longitude)} km`
+                              : '4.5 km',
+                          };
+                        }
+                        if (service.name === '__BOKSPOT_GROUP__') {
+                          acc[groupKey].groupImageUrl = service.metadata?.mainImageUrl || service.imageUrl;
+                          acc[groupKey].groupName = service.category;
+                          acc[groupKey].groupCity = service.city;
+                        }
+                        if (service.basePrice && (!acc[groupKey].minPrice || service.basePrice < acc[groupKey].minPrice)) {
+                          acc[groupKey].minPrice = service.basePrice;
+                        }
+
+                        if (service.metadata?.listings && Array.isArray(service.metadata.listings) && service.metadata.listings.length > 0) {
+                          if (!acc[groupKey].listings) acc[groupKey].listings = [];
+                          service.metadata.listings.forEach((l: any) => {
+                            acc[groupKey].listings.push(l);
+                            if (l.name) acc[groupKey].categories.add(l.name);
+                          });
+                          if (!acc[groupKey].primaryUnitName && service.metadata.listings[0]?.name) {
+                            acc[groupKey].primaryUnitName = service.metadata.listings[0].name;
+                          }
+                        }
+
+                        if (mObj.allCategories && Array.isArray(mObj.allCategories)) {
+                          mObj.allCategories.forEach((cat: any) => {
+                            if (typeof cat === 'string') acc[groupKey].categories.add(cat);
+                            else if (cat?.name) acc[groupKey].categories.add(cat.name);
+                          });
+                        } else if (service.name && service.name !== '__BOKSPOT_GROUP__') {
+                          if (typeof service.name === 'string') acc[groupKey].categories.add(service.name);
+                          else if ((service.name as any)?.name) acc[groupKey].categories.add((service.name as any).name);
+                        }
+                        return acc;
+                      }, {})).map((group: any, i: number) => {
+                        const m = group.merchantObj;
+                        const s = group.service;
+
+                        // Detect PG / Hostel stay context
+                        const isItemPgOrHostel = isPgCategory ||
+                          category === 'hostels' ||
+                          (categoryName || '').toLowerCase().includes('hostel') ||
+                          (m?.name || '').toLowerCase().includes('hostel') ||
+                          (s?.name || '').toLowerCase().includes('dorm') ||
+                          Boolean(m?.metadata?.isPgProperty);
+
+                        // Resolve live PG Configs dynamically from localStorage (Business Portal updates) or merchant metadata
+                        let livePgConfig: any = null;
+                        if (typeof window !== 'undefined') {
+                          try {
+                            const keys = [
+                              `pg_config_${m?.id}`,
+                              `pg_config_${m?.username}`,
+                              'pg_config_default'
+                            ];
+                            for (const k of keys) {
+                              const val = localStorage.getItem(k);
+                              if (val) {
+                                livePgConfig = JSON.parse(val);
+                                break;
+                              }
+                            }
+                            // Also check vendor-portal-storage-v10 if user edited in business portal
+                            if (!livePgConfig) {
+                              const busStore = localStorage.getItem('vendor-portal-storage-v10');
+                              if (busStore) {
+                                const parsed = JSON.parse(busStore);
+                                const curM = parsed.state?.currentMerchant;
+                                if (curM?.metadata?.pgGenderType) {
+                                  livePgConfig = curM.metadata;
+                                }
+                              }
+                            }
+                          } catch { }
+                        }
+
+                        const pgGenderVal = livePgConfig?.pgGenderType || m?.metadata?.pgGenderType || (m?.name?.toLowerCase().includes('ladies') ? 'ladies' : (m?.name?.toLowerCase().includes('gents') ? 'gents' : 'coliving'));
+                        const pgFoodVal = livePgConfig?.pgFoodIncluded !== undefined ? livePgConfig.pgFoodIncluded : (m?.metadata?.pgFoodIncluded !== false);
+                        const pgCurfewVal = livePgConfig?.pgGateCurfew || m?.metadata?.pgGateCurfew || '24/7 Biometric Entry';
+
+                        const chips = Array.from(group.categories)
+                          .map((c: any) => (typeof c === 'string' ? c : (c?.name || '')))
+                          .filter(Boolean)
+                          .slice(0, 3);
+
+                        // Check whether merchant opted into Secret Mystery deals
+                        const checkMysteryOptIn = () => {
+                          if (typeof window !== 'undefined') {
+                            const mId = m?.id || group.merchantId;
+                            if (mId) {
+                              const directStore = localStorage.getItem(`hotel_mystery_optin_${mId}`);
+                              if (directStore !== null) return directStore === 'true';
+                            }
+                            const uStore = m?.username ? localStorage.getItem(`hotel_mystery_optin_${m?.username}`) : null;
+                            if (uStore !== null) return uStore === 'true';
+
+                            // Check business portal live storage (vendor-portal-storage-v10)
+                            try {
+                              const busStoreRaw = localStorage.getItem('vendor-portal-storage-v10');
+                              if (busStoreRaw) {
+                                const busData = JSON.parse(busStoreRaw);
+                                const curM = busData.state?.currentMerchant;
+                                if (curM) {
+                                  // Match current active merchant by ID, username, or name
+                                  const isSameMerchant = (mId && curM.id === mId) ||
+                                    (m?.username && curM.username === m.username) ||
+                                    ((m?.name || '').toLowerCase() === (curM.merchantName || '').toLowerCase()) ||
+                                    ((group.branchName || '').toLowerCase().includes((curM.merchantName || '').toLowerCase()));
+
+                                  if (isSameMerchant) {
+                                    if (curM.isMysteryModeOptIn !== undefined) return Boolean(curM.isMysteryModeOptIn);
+                                    if (curM.metadata?.isMysteryModeOptIn !== undefined) return Boolean(curM.metadata.isMysteryModeOptIn);
+                                  }
+                                }
+                              }
+                            } catch { }
+
+                            // Check explicit merchant keys before defaults
+                            const h101Store = localStorage.getItem('hotel_mystery_optin_H101');
+                            if ((m?.username === 'H101' || (m?.name || '').toLowerCase().includes('grand hotel')) && h101Store !== null) {
+                              return h101Store === 'true';
+                            }
+                            const defaultStore = localStorage.getItem('hotel_mystery_optin_default');
+                            if (defaultStore !== null) return defaultStore === 'true';
+                          }
+                          const mMeta = m?.metadata || s?.metadata || {};
+                          if (m?.isMysteryModeOptIn !== undefined) return Boolean(m.isMysteryModeOptIn);
+                          if (mMeta?.isMysteryModeOptIn !== undefined) return Boolean(mMeta.isMysteryModeOptIn);
+                          return true; // Default true so all qualified partners display Secret Mode when Just Luxury is enabled
+                        };
+                        const isMysteryOptedIn = checkMysteryOptIn();
+                        const isCardSecret = Boolean(isLuxuryMode && isMysteryOptedIn);
+
+                        // Check live vendor-portal-storage for costForTwo if dining
+                        let diningCostForTwo = 800;
+                        if (isDiningCategory) {
+                          if (typeof window !== 'undefined') {
+                            try {
+                              const mId = m?.id || group.merchantId;
+                              const uname = m?.username;
+                              const directStored = localStorage.getItem(`dining_cost_for_two_${mId}`) ||
+                                (uname ? localStorage.getItem(`dining_cost_for_two_${uname}`) : null) ||
+                                localStorage.getItem('dining_cost_for_two_grand-temple-dine') ||
+                                localStorage.getItem('dining_cost_for_two_default');
+
+                              const busStoreRaw = localStorage.getItem('vendor-portal-storage-v10');
+                              const busData = busStoreRaw ? JSON.parse(busStoreRaw) : null;
+                              const curM = busData?.state?.currentMerchant;
+
+                              if (directStored) {
+                                diningCostForTwo = Number(directStored);
+                              } else if (curM?.metadata?.costForTwo) {
+                                diningCostForTwo = Number(curM.metadata.costForTwo);
+                              } else if (curM?.costForTwo) {
+                                diningCostForTwo = Number(curM.costForTwo);
+                              } else if (m?.metadata?.costForTwo) {
+                                diningCostForTwo = Number(m.metadata.costForTwo);
+                              } else if (s?.metadata?.costForTwo) {
+                                diningCostForTwo = Number(s.metadata.costForTwo);
+                              }
+                            } catch { }
+                          }
+                        }
+                        return (
+                          <motion.div
+                            key={group.groupKey || `${m.id || 'm'}-${group.branchName || i}-${i}`}
+                            initial={{ opacity: 0, y: 15 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: Math.min(i * 0.05, 0.4) }}
+                            className="h-full"
+                          >
+                            <Link
+                              href={isHotelCategory
+                                ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?checkIn=${checkInDate}&checkOut=${checkOutDate}&adults=${adults}&children=${children}&childAges=${encodeURIComponent(JSON.stringify(childAges))}&rooms=${rooms}&pets=${pets}&petCount=${petCount}${isCardSecret ? '&isLuxury=true' : ''}`
+                                : isDiningCategory
+                                  ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || todayStr)}&session=${encodeURIComponent(diningMealSession)}&guests=${diningGuestsCount}&zone=${encodeURIComponent(diningSeatingZone)}`
+                                  : isSalonCategory
+                                    ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}&gender=${encodeURIComponent(salonGenderFilter)}&service=${encodeURIComponent(salonServiceInput || '')}&timeSlot=${encodeURIComponent(salonTimeSlot)}&slot=${encodeURIComponent(salonTimeSlot === 'CUSTOM' ? salonCustomTime : (salonTimeSlot === 'MORNING' ? '10:00 AM' : salonTimeSlot === 'AFTERNOON' ? '02:00 PM' : salonTimeSlot === 'EVENING' ? '06:00 PM' : '10:00 AM'))}`
+                                    : isStudioCategory
+                                      ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${studioCrewFilter > 0 ? `&crew=${studioCrewFilter}` : ''}`
+                                      : isWorkspaceCategory
+                                        ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${workspaceTypeFilter !== 'ALL' ? `&spaceType=${encodeURIComponent(workspaceTypeFilter)}` : ''}${workspaceSeatsFilter > 0 ? `&seats=${workspaceSeatsFilter}` : ''}`
+                                        : isBabysittingCategory
+                                          ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${babysittingAgeFilter !== 'ALL' ? `&ageGroup=${babysittingAgeFilter}` : ''}${babysittingModeFilter !== 'ALL' ? `&careMode=${babysittingModeFilter}` : ''}`
+                                          : isPetGroomingCategory
+                                            ? `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || todayStr)}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}${petSpeciesFilter !== 'ALL' ? `&petType=${petSpeciesFilter}` : ''}${petVisitModeFilter !== 'ALL' ? `&visitMode=${petVisitModeFilter}` : ''}`
+                                            : `/${bookingType}/${category}/${m.id || m.slug || 'merchant'}?date=${encodeURIComponent(sportsSlotDate || queryDate || new Date().toISOString().split('T')[0])}&city=${encodeURIComponent(queryCity || city || '')}&venue=${encodeURIComponent(queryVenue || m.name || '')}`
+                              }
+                              className="block h-full"
+                            >
+                              <div className={`group relative flex flex-col h-full bg-[color:var(--color-surface)] rounded-2xl overflow-hidden border transition-all duration-300 cursor-pointer ${isCardSecret
+                                ? 'border-amber-400/50 hover:border-amber-400 hover:shadow-xl hover:shadow-amber-500/15'
+                                : 'border-[color:var(--color-outline-variant)]/30 hover:border-[#ff6325]/50 hover:shadow-xl hover:shadow-[#ff6325]/10'
+                                } ${viewMode === 'list' ? 'sm:flex-row' : ''}`}>
+                                {/* Compact Image Header with Hover Zoom */}
+                                <div className={`relative overflow-hidden bg-[color:var(--color-surface-dim)] shrink-0 ${viewMode === 'list' ? 'sm:w-64 h-44 sm:h-auto' : 'h-40 sm:h-44 w-full'}`}>
+                                  <img
+                                    src={
+                                      group.listings?.[0]?.imageUrl ||
+                                      group.listings?.[0]?.coverImage ||
+                                      group.listings?.[0]?.image ||
+                                      group.listings?.[0]?.metadata?.gallery?.[0] ||
+                                      group.listings?.[0]?.images?.[0] ||
+                                      s?.metadata?.listings?.[0]?.imageUrl ||
+                                      s?.metadata?.listings?.[0]?.coverImage ||
+                                      s?.metadata?.listings?.[0]?.image ||
+                                      s?.metadata?.listings?.[0]?.metadata?.gallery?.[0] ||
+                                      (category.includes('pet-groom') || category.includes('pet-spa')
+                                        ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
+                                        : (s?.metadata?.mainImageUrl ||
+                                          s?.images?.[0] ||
+                                          s?.imageUrl ||
+                                          group.groupImageUrl ||
+                                          (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
+                                            ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
+                                            : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
+                                              ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
+                                              : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))))
+                                    }
+                                    alt={s?.metadata?.facilityName || s?.metadata?.branchName || m.name}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                                    onError={(e) => {
+                                      e.currentTarget.src = (category.includes('pet-groom') || category.includes('pet-spa'))
+                                        ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
+                                        : (category.includes('turf') || category.includes('football'))
+                                          ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
+                                          : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
+                                            ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
+                                            : 'https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80';
+                                    }}
+                                  />
+
+                                  {/* Subtle Gradient Overlay */}
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+
+                                  {/* Verified Pill / Rating Badge */}
+                                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap max-w-[80%]">
+                                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-white text-[10px] font-bold shadow-sm">
+                                      <Star size={11} className={isCardSecret ? 'text-amber-400 fill-amber-400' : 'text-[#ff6325] fill-[#ff6325]'} />
+                                      <span>{group.rating || '4.8'}</span>
+                                      <span className="text-white/60 text-[9px]">({group.reviewCount || '20+'})</span>
+                                    </div>
+
+                                    {/* Babysitting Trust & Experience Badges */}
+                                    {isBabysittingCategory && (
+                                      <div className="flex items-center gap-1">
+                                        <span className="px-2 py-0.5 rounded-full bg-emerald-600/95 text-white text-[9px] font-black uppercase tracking-wider backdrop-blur-md shadow-sm flex items-center gap-1">
+                                          <ShieldCheck size={10} />
+                                          Police Verified
+                                        </span>
+                                        {(group.listings?.[0]?.metadata?.cprFirstAidCertified || s?.metadata?.cprFirstAidCertified) && (
+                                          <span className="px-2 py-0.5 rounded-full bg-[#033266]/95 text-white text-[9px] font-bold backdrop-blur-md shadow-sm hidden sm:inline-block">
+                                            CPR Certified
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    {/* PG / Hostel Gender Exclusivity & Food Badges Directly on the Card Header */}
+                                    {isItemPgOrHostel && (
+                                      <div className="flex items-center gap-1">
+                                        <span className={`px-2.5 py-0.5 rounded-full text-white text-[10px] font-black uppercase tracking-wider backdrop-blur-md shadow-sm ${pgGenderVal === 'ladies' ? 'bg-pink-600/95 ring-1 ring-white/20' : pgGenderVal === 'gents' ? 'bg-blue-600/95 ring-1 ring-white/20' : 'bg-purple-600/95 ring-1 ring-white/20'
+                                          }`}>
+                                          {pgGenderVal === 'ladies' ? 'Ladies PG' : pgGenderVal === 'gents' ? 'Gents PG' : 'Coliving'}
+                                        </span>
+                                        {pgFoodVal && (
+                                          <span className="px-2 py-0.5 rounded-full bg-emerald-600/95 text-white text-[9px] font-bold backdrop-blur-md shadow-sm hidden sm:inline-block">
+                                            3 Meals
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {isCardSecret && (
+                                    <div className="absolute top-2.5 left-24 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 font-black text-[9px] uppercase tracking-wider shadow-sm flex items-center gap-1">
+                                      <Sparkles size={9} /> BokSpot Luxe
+                                    </div>
+                                  )}
+
+                                  <div className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white/80 hover:text-[#ff6325] hover:scale-110 transition-all shadow-sm">
+                                    <Heart size={13} />
+                                  </div>
+
+                                  {/* Bottom of Image: Price tag preview if available */}
+                                  {group.minPrice && (
+                                    <div className={`absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md text-white font-extrabold text-[11px] shadow-md ${isCardSecret
+                                      ? 'bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950'
+                                      : 'bg-gradient-to-r from-[#ff6325] to-[#e04e13]'
+                                      }`}>
+                                      {isDiningCategory ? `₹${diningCostForTwo} for 2` : `From ₹${group.minPrice}`}
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Info Body - Compact & Clean */}
+                                <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between">
+                                  <div>
+                                    <div className="flex items-start justify-between gap-1.5 mb-1">
+                                      <h3 className={`font-bold text-sm sm:text-base line-clamp-1 tracking-tight transition-colors ${isCardSecret
+                                        ? 'text-amber-500 dark:text-amber-300 font-extrabold'
+                                        : 'text-[color:var(--color-on-surface)] group-hover:text-[#ff6325]'
+                                        }`}>
+                                        {isCardSecret
+                                          ? (() => {
+                                            const rawPrimary = group.listings?.[0]?.name || Array.from(group.categories)[0] || '';
+                                            const primaryUnit = typeof rawPrimary === 'string' ? rawPrimary : (rawPrimary?.name || '');
+                                            const raw = `${typeof group.branchName === 'string' ? group.branchName : ''} ${typeof s?.name === 'string' ? s.name : ''} ${primaryUnit} ${category}`.toLowerCase();
+
+                                            let archetype = '5-Star Luxury Stay';
+                                            if (raw.includes('turf') || category.includes('turf') || raw.includes('arena') || raw.includes('court') || isSportsCategory) {
+                                              archetype = 'Secret Pro FIFA Arena';
+                                            } else if (raw.includes('villa') || category.includes('villa')) {
+                                              archetype = 'Secret Luxury Villa';
+                                            } else if (raw.includes('resort') || category.includes('resort')) {
+                                              archetype = 'Secret Luxury Resort';
+                                            } else if (raw.includes('palace') || raw.includes('heritage')) {
+                                              archetype = 'Secret Heritage Palace';
+                                            } else if (raw.includes('beach') || raw.includes('ocean')) {
+                                              archetype = 'Secret Coastal Haven';
+                                            } else if (raw.includes('city') || raw.includes('executive')) {
+                                              archetype = 'Secret Executive Sanctuary';
+                                            } else if (raw.includes('deluxe') || raw.includes('premier')) {
+                                              archetype = 'Secret Premier Residence';
+                                            }
+
+                                            if (primaryUnit) {
+                                              return `${archetype} • ${primaryUnit.replace(/\b(Standard|Non-AC|AC|Room)\b/gi, '').trim() || primaryUnit}`;
+                                            }
+                                            return archetype;
+                                          })()
+                                          : (() => {
+                                            const finalName = group.branchName || s?.branchName || s?.metadata?.branchName || s?.name || m?.name || 'BokSpot Stay';
+                                            return typeof finalName === 'string' ? finalName : (finalName?.name || 'BokSpot Stay');
+                                          })()}
+                                      </h3>
+                                    </div>
+
+                                    <div className="flex items-center text-[11px] font-medium text-[color:var(--color-on-surface-variant)] mb-2">
+                                      <MapPin size={12} className={isCardSecret ? 'text-amber-500 mr-1 shrink-0' : 'text-[#ff6325]/80 mr-1 shrink-0'} />
+                                      <span className="truncate max-w-[200px]">
+                                        {isCardSecret
+                                          ? `${city || 'Prime District'} • Full address revealed on booking`
+                                          : (group.address || group.groupCity || m?.address || city || 'Chennai')}
+                                      </span>
+                                      {group.dist && (
+                                        <>
+                                          <span className="mx-1.5 text-[color:var(--color-outline-variant)]">•</span>
+                                          <span className="shrink-0 font-semibold text-[color:var(--color-on-surface)]/80">{group.dist}</span>
+                                        </>
+                                      )}
+                                    </div>
+
+                                    {/* Dining Cuisines Tag Bar */}
+                                    {isDiningCategory && (
+                                      <div className="flex flex-wrap items-center gap-1 mb-2">
+                                        {(() => {
+                                          let cuisineList = m?.metadata?.cuisines || s?.metadata?.cuisines || ['South Indian Heritage', 'Chettinad Gourmet', 'North Indian', 'Tandoor & Grills'];
+                                          if (typeof window !== 'undefined') {
+                                            try {
+                                              const directCfg = localStorage.getItem('dining_config_grand-temple-dine') || localStorage.getItem('dining_config_default');
+                                              if (directCfg) {
+                                                const parsed = JSON.parse(directCfg);
+                                                if (parsed.cuisines && Array.isArray(parsed.cuisines) && parsed.cuisines.length > 0) {
+                                                  cuisineList = parsed.cuisines;
+                                                }
+                                              }
+                                            } catch { }
+                                          }
+                                          return cuisineList.slice(0, 3).map((c: string, idx: number) => (
+                                            <span key={idx} className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-orange-500/10 text-[#ff6325] border border-[#ff6325]/20">
+                                              {c}
+                                            </span>
+                                          ));
+                                        })()}
+                                      </div>
+                                    )}
+                                    {isItemPgOrHostel && (
+                                      <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-2xs ${pgGenderVal === 'ladies' ? 'bg-pink-500/15 text-pink-700 dark:text-pink-300 border border-pink-400/30' :
+                                          pgGenderVal === 'gents' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-400/30' :
+                                            'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-400/30'
+                                          }`}>
+                                          {pgGenderVal === 'ladies' ? 'Ladies PG' : pgGenderVal === 'gents' ? 'Gents Only PG' : 'Coliving Stay'}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-400/30 flex items-center gap-1">
+                                          {pgFoodVal ? '3 Meals Included' : 'Self-Cooking'}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 hidden sm:inline-flex items-center gap-1">
+                                          {pgCurfewVal}
+                                        </span>
+                                        {pgGenderVal === 'ladies' && (livePgConfig?.hasLadyWarden !== false && m?.metadata?.hasLadyWarden !== false) && (
+                                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ff6325]/10 text-[#ff6325] border border-[#ff6325]/30 flex items-center gap-1">
+                                            Lady Warden
+                                          </span>
+                                        )}
+                                        {pgGenderVal === 'ladies' && (livePgConfig?.hasPackedLunchBox || m?.metadata?.hasPackedLunchBox) && (
+                                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ff6325]/10 text-[#ff6325] border border-[#ff6325]/30 hidden sm:inline-flex items-center gap-1">
+                                            Lunch Box
+                                          </span>
+                                        )}
+                                        {(pgGenderVal === 'coliving' || pgGenderVal === 'unisex') && (livePgConfig?.hasCoworkingLounge !== false && m?.metadata?.hasCoworkingLounge !== false) && (
+                                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 flex items-center gap-1">
+                                            Coworking
+                                          </span>
+                                        )}
+                                        {(pgGenderVal === 'coliving' || pgGenderVal === 'unisex') && (livePgConfig?.hasFullPowerBackup !== false && m?.metadata?.hasFullPowerBackup !== false) && (
+                                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-400/30 hidden sm:inline-flex items-center gap-1">
+                                            100% Backup
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Tags / Service Offerings */}
+                                  {chips.length > 0 && (
+                                    <div className="flex flex-wrap gap-1 pt-1.5 border-t border-[color:var(--color-outline-variant)]/15 mt-1">
+                                      {chips.map((chip: any, idx: number) => {
+                                        const isCurrentCat = chip === categoryName;
+                                        return (
+                                          <span
+                                            key={idx}
+                                            className={`px-2 py-0.5 rounded-md text-[9px] font-bold tracking-wide transition-all ${isCurrentCat
+                                              ? 'bg-gradient-to-r from-[#ff6325] to-[#e04e13] text-white shadow-xs font-extrabold'
+                                              : 'bg-[color:var(--color-surface-dim)]/80 border border-[color:var(--color-outline-variant)]/30 text-[color:var(--color-on-surface)]/90 hover:border-[#ff6325]/40'
+                                              }`}
+                                          >
+                                            {typeof chip === 'string' ? chip : (chip?.name || '')}
+                                          </span>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+
+                                  {/* Action Footer for Hotels & PGs - Compact */}
+                                  {isHotelCategory && (
+                                    <div className="mt-2.5 pt-2.5 border-t border-[color:var(--color-outline-variant)]/15 flex items-center justify-between">
+                                      <div>
+                                        <span className="text-[9px] text-[color:var(--color-outline)] font-bold uppercase tracking-wider block leading-tight">
+                                          {isItemPgOrHostel ? 'Monthly Rent' : 'Starting from'}
+                                        </span>
+                                        <span className="text-sm sm:text-base font-black text-[#ff6325]">₹{group.minPrice || (isItemPgOrHostel ? '6,500' : '2,499')}</span>
+                                        <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">
+                                          {isItemPgOrHostel ? ' / month' : ' / night'}
+                                        </span>
+                                        {isItemPgOrHostel && pgFoodVal && (
+                                          <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                            ✓ 3 Meals Included
+                                          </span>
+                                        )}
+                                      </div>
+                                      <span className="px-2.5 py-1.5 rounded-lg bg-[#0a3161] dark:bg-[#ff6325] text-white text-[11px] font-bold group-hover:brightness-110 flex items-center gap-1 shadow-xs transition-all">
+                                        <span>{isItemPgOrHostel ? 'View Beds' : 'View Rooms'}</span>
+                                        <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {/* Action Footer for Salon, Spa & Studio Appointments */}
+                                  {isSalonCategory && !isDiningCategory && (
+                                    <div className="mt-2.5 pt-2.5 border-t border-[color:var(--color-outline-variant)]/15 flex items-center justify-between">
+                                      <div>
+                                        <span className="text-[9px] text-[color:var(--color-outline)] font-bold uppercase tracking-wider block leading-tight">
+                                          Starting from
+                                        </span>
+                                        <span className="text-sm sm:text-base font-black text-[#ff6325]">₹{group.minPrice || '499'}</span>
+                                        <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">
+                                          {' '}• Certified Specialists
+                                        </span>
+                                        <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                          ✓ Instant Appointment Confirmation
+                                        </span>
+                                      </div>
+                                      <span className="px-2.5 py-1.5 rounded-lg bg-[#ff6325] text-white text-[11px] font-black group-hover:brightness-110 flex items-center gap-1 shadow-sm transition-all uppercase tracking-wider">
+                                        <span>Book Appointment</span>
+                                        <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {/* Action Footer for Dining & Restaurant Table Reservation */}
+                                  {isDiningCategory && (
+                                    <div className="mt-2.5 pt-2.5 border-t border-[color:var(--color-outline-variant)]/15 flex items-center justify-between">
+                                      <div>
+                                        <span className="text-[9px] text-[color:var(--color-outline)] font-bold uppercase tracking-wider block leading-tight">
+                                          Average Cost
+                                        </span>
+                                        <span className="text-sm sm:text-base font-black text-[#ff6325]">₹{diningCostForTwo}</span>
+                                        <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">
+                                          {' '}for two
+                                        </span>
+                                        <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                          ✓ Free Instant Reservation
+                                        </span>
+                                      </div>
+                                      <span className="px-2.5 py-1.5 rounded-lg bg-[#ff6325] text-white text-[11px] font-black group-hover:brightness-110 flex items-center gap-1 shadow-sm transition-all uppercase tracking-wider">
+                                        <span>Reserve Table</span>
+                                        <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </Link>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
-            </motion.div>
+            )}
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+
+        {/* =========================================================================
+       * BOOKMYSHOW STYLE THEATRE & MULTIPLEX SELECTION MODAL
+       * Triggered when user clicks any Movie poster or Book Tickets button
+       * ========================================================================= */}
+        <AnimatePresence>
+          {showTheatreModal && selectedMovieForTheatres && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+              {/* Backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setShowTheatreModal(false)}
+                className="fixed inset-0 bg-black/75 backdrop-blur-md"
+              />
+
+              {/* Modal Dialog Card */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col"
+              >
+                {/* Modal Header: Movie Overview */}
+                <div className="relative bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 border-b border-white/10 shrink-0">
+                  {/* Background Movie Art Accent */}
+                  <div
+                    className="absolute inset-0 bg-cover bg-center opacity-25 pointer-events-none"
+                    style={{ backgroundImage: `url("${selectedMovieForTheatres.bannerUrl}"), url("${selectedMovieForTheatres.posterUrl}")` }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-950/70" />
+
+                  <div className="relative z-10 flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={selectedMovieForTheatres.posterUrl}
+                        alt={selectedMovieForTheatres.title}
+                        className="w-16 h-24 sm:w-20 sm:h-28 rounded-xl object-cover border border-white/20 shadow-lg shrink-0"
+                      />
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white font-extrabold text-[10px] uppercase">
+                            {selectedMovieForTheatres.certificate}
+                          </span>
+                          <span className="text-amber-400 font-extrabold text-xs">
+                            ★ {selectedMovieForTheatres.rating}/10
+                          </span>
+                          <span className="text-white/60 text-xs">
+                            {selectedMovieForTheatres.runtime}
+                          </span>
+                        </div>
+                        <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight">
+                          {selectedMovieForTheatres.title}
+                        </h2>
+                        <p className="text-xs text-slate-300">
+                          {selectedMovieForTheatres.languages.join(', ')} • {selectedMovieForTheatres.genres.join(', ')}
+                        </p>
+                        <div className="flex items-center gap-1.5 pt-0.5 flex-wrap">
+                          {selectedMovieForTheatres.formats.map((fmt: any, fIdx: number) => (
+                            <span key={fIdx} className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/15 text-white/90">
+                              {fmt}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Close Button */}
+                    <button
+                      type="button"
+                      onClick={() => setShowTheatreModal(false)}
+                      className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  {/* Date Filter Strip */}
+                  <div className="relative z-10 mt-5 pt-4 border-t border-white/10 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                    <span className="text-xs font-bold text-slate-400 shrink-0 mr-1 flex items-center gap-1">
+                      <Calendar size={13} /> Select Date:
+                    </span>
+                    {[0, 1, 2, 3, 4].map((offset) => {
+                      const d = new Date();
+                      d.setDate(d.getDate() + offset);
+                      const isoDate = d.toISOString().split('T')[0];
+                      const dayName = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' });
+                      const dateNum = d.getDate();
+                      const monthName = d.toLocaleDateString('en-US', { month: 'short' });
+                      const isSelected = theatreFilterDate === isoDate;
+                      return (
+                        <button
+                          key={isoDate}
+                          type="button"
+                          onClick={() => setTheatreFilterDate(isoDate)}
+                          className={`px-3 py-1.5 rounded-xl text-center shrink-0 cursor-pointer transition-all ${isSelected
+                            ? 'bg-[#ff6325] text-white shadow-md shadow-[#ff6325]/30 ring-2 ring-[#ff6325]/40'
+                            : 'bg-white/10 hover:bg-white/15 text-slate-200'
+                            }`}
+                        >
+                          <span className="block text-[10px] uppercase font-bold opacity-80">{dayName}</span>
+                          <span className="block text-xs font-black">{dateNum} {monthName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Modal Body: Theatres List with Showtimes */}
+                <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                  <div className="flex items-center justify-between pb-2">
+                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                      <MapPin size={16} className="text-[#ff6325]" />
+                      <span>Theatres playing in {city || 'Chennai'}</span>
+                    </h3>
+                    <span className="text-xs font-semibold text-slate-400">
+                      M-Ticket & Contactless QR available
+                    </span>
+                  </div>
+
+                  {/* Multiplex Branches */}
+                  {(() => {
+                    const branches: any[] = [
+                      {
+                        id: 'branch-cinemax-omr',
+                        name: 'CineMax Multiplex — OMR Marina Mall',
+                        city: 'Chennai',
+                        address: 'Marina Mall, 4th Floor, Egatoor, OMR, Chennai',
+                        offeringsSummary: 'IMAX Laser 3D, Dolby Atmos Screen 2 & 3, VIP Recliner Lounge'
+                      },
+                      {
+                        id: 'branch-cinemax-vadapalani',
+                        name: 'CineMax Multiplex — Nexus Forum Vadapalani',
+                        city: 'Chennai',
+                        address: 'Nexus Forum Mall, 3rd Floor, Vadapalani, Chennai',
+                        offeringsSummary: '4DX Motion Cinema, Dolby Atmos 7.1, 8 Screens Multiplex'
+                      }
+                    ];
+
+                    return (
+                      <div className="space-y-4">
+                        {branches.map((branch: any, bIdx: number) => (
+                          <div
+                            key={branch.id || bIdx}
+                            className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-slate-800/40 hover:border-[#ff6325]/40 transition-colors"
+                          >
+                            {/* Theatre Details */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/10">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
+                                    {branch.name}
+                                  </h4>
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20">
+                                    ✓ Verified Partner
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                  {branch.address}
+                                </p>
+                                <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-1 flex items-center gap-1.5">
+                                  <span className="text-[#ff6325]">★</span>
+                                  <span>{branch.offeringsSummary}</span>
+                                </p>
+                              </div>
+
+                              <Link
+                                href={`/${bookingType}/${category}/635bce5c-6d3a-56b4-b7ed-9320ea055dae?movie=${selectedMovieForTheatres.slug}&branch=${branch.id}&date=${theatreFilterDate}`}
+                                onClick={() => setShowTheatreModal(false)}
+                                className="self-start sm:self-center px-4 py-2 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-[#ff6325] hover:text-white text-slate-800 dark:text-white text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                View All Shows →
+                              </Link>
+                            </div>
+
+                            {/* Showtimes Pill Row */}
+                            <div className="pt-3.5">
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-2">
+                                Available Timings & Screens:
+                              </span>
+                              <div className="flex items-center gap-2.5 flex-wrap">
+                                {[
+                                  { time: '10:30 AM', screen: 'Audi 1 (IMAX Laser)', status: 'Fast Filling', fillingFast: true },
+                                  { time: '02:15 PM', screen: 'Audi 1 (IMAX Laser)', status: 'Available' },
+                                  { time: '06:45 PM', screen: 'Audi 2 (Dolby Atmos)', status: 'Fast Filling', fillingFast: true },
+                                  { time: '10:00 PM', screen: 'Audi 2 (Dolby Atmos)', status: 'Available' }
+                                ].map((st: any, sIdx: number) => (
+                                  <Link
+                                    key={sIdx}
+                                    href={`/${bookingType}/${category}/635bce5c-6d3a-56b4-b7ed-9320ea055dae?movie=${selectedMovieForTheatres.slug}&branch=${branch.id}&date=${theatreFilterDate}&time=${encodeURIComponent(st.time)}`}
+                                    onClick={() => setShowTheatreModal(false)}
+                                    className="group/pill p-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 hover:border-[#ff6325] hover:bg-[#ff6325]/5 transition-all text-center min-w-[110px] cursor-pointer shadow-xs active:scale-95"
+                                  >
+                                    <span className="block text-xs font-black text-slate-900 dark:text-white group-hover/pill:text-[#ff6325] transition-colors">
+                                      {st.time}
+                                    </span>
+                                    <span className="block text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate max-w-[120px] mt-0.5">
+                                      {st.screen}
+                                    </span>
+                                    {st.fillingFast && (
+                                      <span className="inline-block mt-1 text-[8px] font-black uppercase px-1.5 py-0.2 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded">
+                                        Filling Fast
+                                      </span>
+                                    )}
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
     </main>
   );
 }
