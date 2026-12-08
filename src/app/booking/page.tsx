@@ -674,6 +674,38 @@ function TracksContent() {
                       </button>
                       <button
                         type="button"
+                        onClick={() => {
+                          const { useTasksStore } = require('../../lib/tasksStore');
+                          const { useUserStore } = require('../../lib/store');
+                          const ownerKey = useUserStore.getState().user?.id || 'guest';
+                          const nowIso = new Date().toISOString();
+                          const bId = activeModeBooking?.id || displayPnr;
+                          useTasksStore.getState().addTask(ownerKey, {
+                            id: `gt-rem-${Date.now()}`,
+                            title: `Reminder: ${activeModeBooking?.serviceName || tpl.title} (${displayPnr})`,
+                            notes: `${displayDate} • ${displayTime}`,
+                            subtasks: [],
+                            dueAt: null,
+                            starred: true,
+                            completed: false,
+                            completedAt: null,
+                            repeat: 'none',
+                            reminderEnabled: true,
+                            position: 0,
+                            listId: 'bookings',
+                            bookingId: bId,
+                            source: 'manual',
+                            autoKey: null,
+                            createdAt: nowIso,
+                            updatedAt: nowIso,
+                          });
+                        }}
+                        className="h-[38px] px-3.5 rounded-[10px] bg-[#FF5201]/10 hover:bg-[#FF5201]/20 border border-[#FF5201]/30 text-[#FF5201] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span>🔔 Remind me</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => navigator.share?.({ title: `${modeKey.toUpperCase()} ${displayPnr}`, url: window.location.href }).catch(() => {})}
                         className="h-[38px] px-4 rounded-[10px] bg-[#0A3161] hover:bg-[#072448] text-white text-[13px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
                       >

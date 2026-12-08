@@ -20,7 +20,15 @@ import {
   GripVertical,
   Repeat,
   Bell,
+  Mic,
+  MicOff,
+  LayoutTemplate,
+  AlertTriangle,
+  ExternalLink,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useBookingFlowStore } from '../lib/store';
+import { CHECKLIST_TEMPLATES } from '../lib/taskTemplates';
 import {
   TaskRecord,
   TaskListRecord,
@@ -157,6 +165,89 @@ export default function TasksPanel({
   const [sortBy, setSortBy] = useState<'starred' | 'date' | 'manual'>('starred');
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<'en-IN' | 'ta-IN'>('en-IN');
+
+  const router = useRouter();
+  const { bookings } = useBookingFlowStore();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (SR) setVoiceSupported(true);
+    }
+  }, []);
+
+  const urgentNudge = useMemo(() => {
+    for (const b of bookings) {
+      if (b.status === 'CANCELLED' || b.status === 'COMPLETED') continue;
+      const isFull = (b.payMode || '').toLowerCase().includes('full');
+      const bal =
+        typeof b.balanceAtVenue === 'number'
+          ? b.balanceAtVenue
+          : typeof b.advancePaid === 'number'
+          ? Math.max(0, (b.amount || 0) - b.advancePaid)
+          : 0;
+      if (!isFull && bal > 0) {
+        return {
+          ref: b.ref,
+          text: `Balance ₹${bal.toLocaleString('en-IN')} due for ${b.serviceName} (${b.ref})`,
+        };
+      }
+    }
+    return null;
+  }, [bookings]);
+
+  const handleVoiceAdd = () => {
+    if (typeof window === 'undefined') return;
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return;
+    const recognition = new SR();
+    recognition.lang = voiceLang;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    setIsListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setNewTitle(transcript);
+        addInputRef.current?.focus();
+      }
+      setIsListening(false);
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+    recognition.start();
+  };
+
+  const applyChecklistTemplate = (tplId: string) => {
+    const tpl = CHECKLIST_TEMPLATES.find((t) => t.id === tplId);
+    if (!tpl) return;
+    const nowIso = new Date().toISOString();
+    tpl.items.forEach((item, idx) => {
+      onAddTask({
+        id: `gt-tpl-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+        title: item,
+        notes: `From ${tpl.label} template`,
+        subtasks: [],
+        dueAt: null,
+        starred: false,
+        completed: false,
+        completedAt: null,
+        repeat: 'none',
+        position: idx,
+        listId: activeListId,
+        bookingId: null,
+        source: 'manual',
+        autoKey: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    });
+    setShowTemplates(false);
+  };
 
   const [deletedToast, setDeletedToast] = useState<{ task: TaskRecord; timerId: number } | null>(null);
 
@@ -451,8 +542,27 @@ export default function TasksPanel({
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder={`Add a task to ${currentList.name}...`}
               aria-label="New task title"
-              className="w-full h-9 pl-3 pr-8 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF5201]"
+              className="w-full h-9 pl-3 pr-14 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FF5201]"
             />
+            {voiceSupported && (
+              <button
+                type="button"
+                onClick={handleVoiceAdd}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setVoiceLang((l) => (l === 'en-IN' ? 'ta-IN' : 'en-IN'));
+                }}
+                aria-label={`Voice add (${voiceLang === 'en-IN' ? 'English' : 'Tamil'})`}
+                title={`Voice add (${voiceLang === 'en-IN' ? 'EN' : 'TA'} — right-click to switch)`}
+                className={`absolute right-7 p-1 rounded-md transition-colors ${
+                  isListening
+                    ? 'text-rose-500 animate-pulse'
+                    : 'text-slate-400 hover:text-[#FF5201]'
+                }`}
+              >
+                {isListening ? <MicOff size={13} /> : <Mic size={13} />}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowAddDatePicker((v) => !v)}
@@ -468,6 +578,19 @@ export default function TasksPanel({
             </button>
           </div>
           <button
+            type="button"
+            onClick={() => setShowTemplates((v) => !v)}
+            aria-label="Checklist templates"
+            title="Checklist templates"
+            className={`h-9 w-9 rounded-xl border flex items-center justify-center transition-colors shrink-0 ${
+              showTemplates
+                ? 'bg-[#0A3161] text-white border-[#0A3161]'
+                : 'bg-slate-50 dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-white/10 hover:border-[#0A3161]'
+            }`}
+          >
+            <LayoutTemplate size={14} />
+          </button>
+          <button
             type="submit"
             aria-label="Add task"
             className="h-9 px-3 rounded-xl bg-[#FF5201] hover:bg-[#e04800] text-white text-xs font-semibold flex items-center gap-1 transition-colors shrink-0"
@@ -476,6 +599,30 @@ export default function TasksPanel({
             <span>Add</span>
           </button>
         </form>
+
+        {/* Smart Nudge Banner */}
+        {urgentNudge && (
+          <div className="px-2.5 py-2 rounded-xl bg-[#FF5201]/10 border border-[#FF5201]/25 flex items-center gap-2 text-[11px] text-[#0A3161] dark:text-orange-200">
+            <AlertTriangle size={13} className="text-[#FF5201] shrink-0" />
+            <span className="flex-1 font-medium truncate">{urgentNudge.text}</span>
+          </div>
+        )}
+
+        {/* Checklist Templates */}
+        {showTemplates && (
+          <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 flex flex-wrap gap-1.5">
+            {CHECKLIST_TEMPLATES.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => applyChecklistTemplate(tpl.id)}
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 text-[11px] font-medium text-[#0A3161] dark:text-slate-200 hover:border-[#FF5201] hover:text-[#FF5201] transition-colors"
+              >
+                + {tpl.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {showAddDatePicker && (
           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 space-y-2 text-[11px]">
@@ -751,6 +898,21 @@ export default function TasksPanel({
                               <span className="capitalize">{task.repeat}</span>
                             </span>
                           )}
+
+                          {task.bookingId && (() => {
+                            const linked = bookings.find((b) => b.id === task.bookingId || b.ref === task.bookingId);
+                            const refLabel = linked?.ref || task.bookingId;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => router.push(`/booking?ref=${encodeURIComponent(refLabel)}`)}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#FF5201]/10 text-[#FF5201] hover:bg-[#FF5201]/20 transition-colors"
+                              >
+                                <span>{refLabel}</span>
+                                <ExternalLink size={9} />
+                              </button>
+                            );
+                          })()}
                         </div>
                       </div>
 

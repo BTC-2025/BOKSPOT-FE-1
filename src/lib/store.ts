@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import axios from 'axios';
+import { syncBookingAutoTasks } from './taskTemplates';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9000/api/v1';
 
 export interface ServiceItem {
@@ -263,6 +264,7 @@ export const useBookingFlowStore = create<BookingFlowState>()((set, get) => ({
       console.error("Failed to add booking to DB", error);
       set((state) => ({ bookings: [booking, ...state.bookings] }));
     }
+    syncBookingAutoTasks(useUserStore.getState().user?.id || 'guest', booking);
   },
 
   updateBooking: async (bookingId, updates, syncToBackend = false) => {
@@ -271,6 +273,10 @@ export const useBookingFlowStore = create<BookingFlowState>()((set, get) => ({
         b.id === bookingId ? { ...b, ...updates } : b
       ),
     }));
+    const updatedBooking = get().bookings.find((b) => b.id === bookingId);
+    if (updatedBooking && updates.status) {
+      syncBookingAutoTasks(useUserStore.getState().user?.id || 'guest', updatedBooking);
+    }
     if (syncToBackend) {
       try {
         const current = get().bookings.find(b => b.id === bookingId);
