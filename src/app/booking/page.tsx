@@ -397,7 +397,7 @@ function TracksContent() {
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
                     {selectedMode === 'cab'
                       ? 'One BokSpot ID for cabs, temples, events and more.'
-                      : 'Real-time tracking across flights, trains, buses and cabs.'}
+                      : 'Real-time tracking across all your bookings.'}
                   </p>
                 </div>
                 <form

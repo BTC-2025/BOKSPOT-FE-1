@@ -300,9 +300,11 @@ export function SmartSlotFinder() {
                           />
                         </div>
                       ) : (
-                        <span className="material-symbols-outlined text-[15px] text-[#0A3161] dark:text-blue-300 shrink-0">
-                          category
-                        </span>
+                        <img
+                          src="/images/transport/more-step-2.png"
+                          alt="Category"
+                          className="w-6 h-6 object-contain shrink-0"
+                        />
                       )}
                       <span className={`text-[13px] font-semibold leading-tight line-clamp-2 min-w-0 flex-1 text-left ${activeCategory ? 'text-[#0A3161] dark:text-white' : 'text-[#0A3161] dark:text-blue-300'}`}>
                         {activeCategory ? activeCategory.label : 'Select Category'}
@@ -1192,7 +1194,7 @@ export function SmartSlotFinder() {
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#ff6325] text-[20px]">category</span>
+                  <img src="/images/transport/more-step-2.png" alt="Category" className="w-6 h-6 object-contain shrink-0" />
                   <span>Select Category (9 Main Verticals)</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

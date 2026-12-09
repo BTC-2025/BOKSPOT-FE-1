@@ -40,23 +40,23 @@ const ALL_SEARCHABLE_SERVICES: SearchableService[] = SERVICE_GROUPS.flatMap((gro
 
 const SERVICE_IMAGE_MAP: Record<string, string> = {
   // Travel
-  'Bus Booking': '/images/travel_icons/bus.png',
-  'Train Booking': '/images/travel_icons/train.png',
-  'Metro Booking': '/images/transport/metro.png',
-  'Flight Booking': '/images/travel_icons/flight.png',
-  'Ferry / Boat Booking': '/images/travel_icons/ferry.png',
-  'Shuttle / Van Booking': '/images/travel_icons/shuttle.png',
-  'Helicopter Booking (Premium)': '/images/travel_icons/helicopter.png',
-  'Cab / Taxi Booking': '/images/travel_icons/cab.png',
-  'Bike Rental': '/images/travel_icons/bike.png',
-  'Self-Drive Car Rental': '/images/travel_icons/car.png',
+  'Bus Booking': '/images/categories/travel/bus.jpg?v=3',
+  'Train Booking': '/images/categories/travel/train.jpg?v=3',
+  'Metro Booking': '/images/categories/travel/metro.jpg?v=3',
+  'Flight Booking': '/images/categories/travel/flight.jpg?v=3',
+  'Ferry / Boat Booking': '/images/categories/travel/ferry.jpg?v=3',
+  'Shuttle / Van Booking': '/images/categories/travel/shuttle.jpg?v=3',
+  'Helicopter Booking (Premium)': '/images/categories/travel/helicopter.jpg?v=3',
+  'Cab / Taxi Booking': '/images/categories/travel/cab.jpg?v=3',
+  'Bike Rental': '/images/categories/travel/bike-rental.jpg?v=3',
+  'Self-Drive Car Rental': '/images/categories/travel/car-rental.jpg?v=3',
 
   // Stay
-  'Hotel Booking': '/images/stay_icons/hotel.png?v=5',
-  'Resort Booking': '/images/stay_icons/resort.png?v=5',
-  'Homestay / Villa': '/images/stay_icons/villa.png?v=5',
-  'Hostel Booking': '/images/stay_icons/hostel.png?v=5',
-  'Camping Booking': '/images/stay_icons/camping.png?v=5',
+  'Hotel Booking': '/images/categories/stay/hotel.jpg',
+  'Resort Booking': '/images/categories/stay/resort.jpg',
+  'Homestay / Villa': '/images/categories/stay/villa.jpg',
+  'Hostel Booking': '/images/categories/stay/hostel.jpg',
+  'Camping Booking': '/images/categories/stay/camping.jpg',
 
   // Entertainment
   'Cinema / Movie Tickets': '/images/entertainment_icons/cinema.png?v=2',
@@ -735,7 +735,7 @@ function CategoriesContent() {
                 const subtitle = getServiceSubtitle(item.name);
 
                 const imgSrc = getServiceImage(item.name);
-                const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/transport/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/');
+                const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/transport/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/') || imgSrc.startsWith('/images/categories/travel/') || imgSrc.startsWith('/images/categories/stay/');
 
                 return (
                   <div
@@ -746,11 +746,11 @@ function CategoriesContent() {
                     {/* Col 1: Icon + Name + Group */}
                     <div className="w-full md:col-span-5 flex items-center gap-4">
                       {is3dIcon ? (
-                        <div className="w-[72px] flex justify-start items-center shrink-0">
+                        <div className="w-[72px] flex justify-center items-center shrink-0 overflow-hidden">
                           <img
                             src={imgSrc}
                             alt={item.name}
-                            className="h-[58px] w-auto max-w-[72px] object-contain block transition-transform duration-200 ease-in-out group-hover:scale-[1.06] group-hover:-translate-y-[2px] drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]"
+                            className={`h-[58px] w-auto max-w-[72px] object-contain block transition-transform duration-200 ease-in-out group-hover:-translate-y-[2px] ${imgSrc.includes('/images/categories/travel/bus.jpg') ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.55] group-hover:scale-[1.62]' : (imgSrc.startsWith('/images/categories/travel/') || imgSrc.startsWith('/images/categories/stay/')) ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.35] group-hover:scale-[1.42]' : 'group-hover:scale-[1.06] drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]'}`}
                             loading="lazy"
                           />
                         </div>
