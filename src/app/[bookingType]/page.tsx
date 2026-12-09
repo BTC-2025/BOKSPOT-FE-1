@@ -9,8 +9,72 @@ import { useLocationStore } from '../../lib/store';
 import { AVAILABLE_SHORTCUTS } from '../../store/useShortcutStore';
 
 const SLUG_IMAGE_OVERRIDES: Record<string, string> = {
-  gym: '/images/lifestyle_icons/gym.png',
-  yoga: '/images/lifestyle_icons/yoga.png',
+  // Travel
+  buses: '/images/categories/travel/bus.jpg',
+  trains: '/images/categories/travel/train.jpg',
+  metro: '/images/categories/travel/metro.jpg',
+  flights: '/images/categories/travel/flight.jpg',
+  ferry: '/images/categories/travel/ferry.jpg',
+  shuttle: '/images/categories/travel/shuttle.jpg',
+  helicopter: '/images/categories/travel/helicopter.jpg',
+  cabs: '/images/categories/travel/cab.jpg',
+  'bike-rental': '/images/categories/travel/bike-rental.jpg',
+  'car-rental': '/images/categories/travel/car-rental.jpg',
+  // Stay
+  hotels: '/images/categories/stay/hotel.jpg',
+  resorts: '/images/categories/stay/resort.jpg',
+  villas: '/images/categories/stay/villa.jpg',
+  hostels: '/images/categories/stay/hostel.jpg',
+  camping: '/images/categories/stay/camping.jpg',
+  // Entertainment
+  movies: '/images/categories/entertainment/cinema.jpg',
+  theatre: '/images/categories/entertainment/theatre.jpg',
+  concerts: '/images/categories/entertainment/concerts.jpg',
+  events: '/images/categories/entertainment/events.jpg',
+  exhibitions: '/images/categories/entertainment/exhibitions.jpg',
+  workshops: '/images/categories/entertainment/workshops.jpg',
+  gaming: '/images/categories/entertainment/gaming.jpg',
+  // Sports
+  'football-turf': '/images/categories/sports/football.jpg',
+  'cricket-ground': '/images/categories/sports/cricket.jpg',
+  badminton: '/images/categories/sports/badminton.jpg',
+  tennis: '/images/categories/sports/tennis.jpg',
+  basketball: '/images/categories/sports/basketball.jpg',
+  swimming: '/images/categories/sports/swimming.jpg',
+  'play-arena': '/images/categories/sports/play-arena.jpg',
+  // Lifestyle
+  dining: '/images/categories/lifestyle/dining.jpg',
+  salons: '/images/categories/lifestyle/salon.jpg',
+  spa: '/images/categories/lifestyle/spa.jpg',
+  gym: '/images/categories/lifestyle/gym.jpg',
+  yoga: '/images/categories/lifestyle/yoga.jpg',
+  doctor: '/images/categories/lifestyle/doctor.jpg',
+  electrician: '/images/categories/lifestyle/electrician.jpg',
+  plumber: '/images/categories/lifestyle/plumber.jpg',
+  cleaning: '/images/categories/lifestyle/cleaning.jpg',
+  technician: '/images/categories/lifestyle/technician.jpg',
+  studio: '/images/categories/lifestyle/studio.jpg',
+  // Business
+  coworking: '/images/categories/business/coworking.jpg',
+  'meeting-room': '/images/categories/business/meeting-room.jpg',
+  podcast: '/images/categories/business/podcast.jpg',
+  conference: '/images/categories/business/conference.jpg',
+  training: '/images/categories/business/training.jpg',
+  // Religious
+  darshan: '/images/categories/religious/darshan.jpg',
+  pooja: '/images/categories/religious/pooja.jpg',
+  pilgrimage: '/images/categories/religious/pilgrimage.jpg',
+  // Equipment
+  'cycle-rental': '/images/categories/equipment/cycle-rental.jpg',
+  'sports-bike': '/images/categories/equipment/sports-bike.jpg',
+  camera: '/images/categories/equipment/camera.jpg',
+  'sound-system': '/images/categories/equipment/sound-system.jpg',
+  'event-equip': '/images/categories/equipment/event-equip.jpg',
+  // Personal
+  'pet-grooming': '/images/categories/personal/pet-grooming.jpg',
+  babysitting: '/images/categories/personal/babysitting.jpg',
+  'elder-care': '/images/categories/personal/elder-care.jpg',
+  'event-organizer': '/images/categories/personal/event-organizer.jpg',
 };
 
 function getCategoryCardImage(slug: string): string | undefined {
@@ -34,6 +98,7 @@ const CATEGORY_DATA: Record<string, {
         categories: [
           { name: 'Bus Booking', emoji: '🚌', slug: 'buses', desc: 'Book intercity and local sleeper/seated bus tickets' },
           { name: 'Train Booking', emoji: '🚆', slug: 'trains', desc: 'Book express and passenger train tickets' },
+          { name: 'Metro Booking', emoji: '🚇', slug: 'metro', desc: 'Book urban metro rail QR tickets and passes' },
           { name: 'Flight Booking', emoji: '✈️', slug: 'flights', desc: 'Book domestic and international flight tickets' },
           { name: 'Ferry / Boat Booking', emoji: '⛴️', slug: 'ferry', desc: 'Book passenger ferry and boat tickets' },
           { name: 'Shuttle / Van Booking', emoji: '🚐', slug: 'shuttle', desc: 'Shared shuttle and passenger van transfers' },
@@ -318,7 +383,7 @@ export default function CategoryPage() {
                               <img
                                 src={iconImg}
                                 alt={cat.name}
-                                className="h-[48px] w-auto max-w-[64px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)] group-hover:scale-110 transition-transform duration-300 origin-bottom-left"
+                                className={`h-[48px] w-auto max-w-[64px] object-contain block group-hover:scale-110 transition-transform duration-300 origin-bottom-left ${iconImg.startsWith('/images/categories/') ? 'mix-blend-multiply dark:mix-blend-normal' : 'drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]'}`}
                               />
                             </div>
                           ) : (
