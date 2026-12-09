@@ -7,7 +7,7 @@ import {
   CheckCircle2, Clock, MapPin, XCircle,
   Train, Bus, Plane, Car, Navigation, Compass,
   Calendar, ChevronRight, ChevronLeft, Bookmark, Radio, ShieldCheck,
-  Shield, Hotel, Coffee, Zap, User, Mail, Phone, Building2, Key, QrCode, DoorClosed, Lock, Unlock, Search, Ticket, Share2
+  Shield, Hotel, Coffee, Zap, User, Users, Mail, Phone, Building2, Key, QrCode, DoorClosed, Lock, Unlock, Search, Ticket, Share2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useBookingFlowStore, useUserStore } from '../../lib/store';
@@ -314,9 +314,9 @@ function TracksContent() {
                 },
                 {
                   id: 'cab',
-                  icon: Car,
-                  label: 'Cabs',
-                  subtitle: 'Outstation',
+                  icon: QrCode,
+                  label: 'More Bookings',
+                  subtitle: 'All Your Services in One Place',
                   tag: 'ETA',
                   iconBg: 'bg-emerald-500/15 text-emerald-500',
                 },
@@ -339,9 +339,9 @@ function TracksContent() {
                   >
                     {/* Left: 3D Pop-out Icon */}
                     <img
-                      src={`/images/transport/${id}.png`}
+                      src={id === 'cab' ? '/images/transport/more-bookings.jpg?v=2' : `/images/transport/${id}.png`}
                       alt={label}
-                      className="w-20 h-20 -my-3 -ml-1 object-contain shrink-0 drop-shadow-md transition-transform group-hover:scale-105"
+                      className={`w-20 h-20 -my-3 -ml-1 object-contain shrink-0 transition-transform group-hover:scale-105 ${id === 'cab' ? 'mix-blend-multiply dark:mix-blend-normal' : 'drop-shadow-md'}`}
                     />
 
                     {/* Middle: Title & Subtitle */}
@@ -380,12 +380,24 @@ function TracksContent() {
                   </div>
 
                   <h2 className="text-xl sm:text-2xl font-bold text-[#0A3161] dark:text-white tracking-tight flex items-center gap-2">
-                    <span>Track Your Journey &amp;</span>
-                    <span className="text-[#ff6325]">Live</span>
-                    <span>PNR</span>
+                    {selectedMode === 'cab' ? (
+                      <>
+                        <span>Track your booking &amp;</span>
+                        <span className="text-[#ff6325]">live</span>
+                        <span>status</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Track Your Journey &amp;</span>
+                        <span className="text-[#ff6325]">Live</span>
+                        <span>PNR</span>
+                      </>
+                    )}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                    Real-time tracking across flights, trains, buses and cabs.
+                    {selectedMode === 'cab'
+                      ? 'One BokSpot ID for cabs, temples, events and more.'
+                      : 'Real-time tracking across flights, trains, buses and cabs.'}
                   </p>
                 </div>
                 <form
@@ -408,7 +420,7 @@ function TracksContent() {
                         (selectedMode || 'flight') === 'flight' ? 'Quick Paste PNR (e.g. 6E-421)...' :
                         selectedMode === 'train' ? 'Train PNR (e.g. 4819284729)...' :
                         selectedMode === 'bus' ? 'Bus Ticket ID (e.g. BUS-TN09)...' :
-                        'Booking REF or Cab Code...'
+                        'Enter BokSpot ID (e.g. BK-J8G51B)...'
                       }
                       className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none py-0.5"
                     />
@@ -437,6 +449,29 @@ function TracksContent() {
                   </button>
                 </form>
 
+                {selectedMode === 'cab' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-[11px] font-bold text-slate-400">Try:</span>
+                    {(mergedBookings.length > 0 ? mergedBookings.slice(0, 3) : [{ ref: 'BK-J8G51B', serviceName: 'Temple' }]).map((b: any, idx: number) => {
+                      const code = b.ref || b.id || `BK-${idx}`;
+                      const tag = b.category || b.serviceType || 'booking';
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => {
+                            setPnr(code);
+                            setHasTracked(true);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-[#ff6325] hover:text-[#ff6325] transition-colors cursor-pointer"
+                        >
+                          {code} <span className="opacity-60 font-medium">{tag}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {/* Sub status line under search box (only after tracking) */}
                 {hasTracked && pnr.trim() && (
                 <div className="flex items-center justify-between text-xs px-1">
@@ -458,7 +493,117 @@ function TracksContent() {
               </div>
 
               {/* Right Side: Tracked Booking Summary Card (or clean placeholder before tracking) */}
-              {hasTracked && pnr.trim() ? (() => {
+              {hasTracked && pnr.trim() && selectedMode === 'cab' ? (() => {
+                const code = pnr.trim();
+                const matched = mergedBookings.find((b: any) =>
+                  String(b.ref || '').toLowerCase() === code.toLowerCase() ||
+                  String(b.id || '').toLowerCase() === code.toLowerCase()
+                );
+                const bType = matched?.serviceName || matched?.category || 'Temple Darshan';
+                const validOn = matched?.date
+                  ? `${matched.date}${matched?.timeSlot ? `, ${matched.timeSlot}` : ''}`
+                  : '09 Dec, 06:00 to 12:00';
+                const showAt = matched?.metadata?.showTicketAt || matched?.metadata?.entryGate || 'Main Entrance';
+                const people = matched?.guests || matched?.metadata?.devotees || matched?.metadata?.guestCount || 2;
+                const status = matched?.status || 'CONFIRMED';
+
+                return (
+                  <div className="flex-1 w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/90 p-5 shadow-sm space-y-4">
+                    {/* Top Row */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#0A3161]/10 text-[#0A3161] dark:text-white flex items-center justify-center shrink-0">
+                          <QrCode size={20} />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">{bType}</h3>
+                          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                            {code} • {matched?.category || 'BokSpot ID'} • Live
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-[11px] font-bold shrink-0">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        {status}
+                      </span>
+                    </div>
+
+                    {/* Middle Row: 2x2 Info Grid + QR */}
+                    <div className="flex flex-col sm:flex-row items-stretch gap-3">
+                      <div className="flex-1 grid grid-cols-2 gap-2.5">
+                        <div className="rounded-xl bg-[#F4F7FB] dark:bg-slate-900/60 px-3.5 py-2.5 flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-[#0A3161]/10 text-[#0A3161] dark:text-white flex items-center justify-center shrink-0">
+                            <Calendar size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold text-slate-400 block">Valid on</span>
+                            <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate block">{validOn}</span>
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-[#F4F7FB] dark:bg-slate-900/60 px-3.5 py-2.5 flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-[#0A3161]/10 text-[#0A3161] dark:text-white flex items-center justify-center shrink-0">
+                            <Ticket size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold text-slate-400 block">Show ticket at</span>
+                            <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate block">{showAt}</span>
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-[#F4F7FB] dark:bg-slate-900/60 px-3.5 py-2.5 flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-[#0A3161]/10 text-[#0A3161] dark:text-white flex items-center justify-center shrink-0">
+                            <Users size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold text-slate-400 block">People</span>
+                            <span className="text-xs font-extrabold text-slate-900 dark:text-white">{people}</span>
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-[#F4F7FB] dark:bg-slate-900/60 px-3.5 py-2.5 flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-[#0A3161]/10 text-[#0A3161] dark:text-white flex items-center justify-center shrink-0">
+                            <ShieldCheck size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold text-slate-400 block">BokSpot ID</span>
+                            <span className="text-xs font-mono font-extrabold text-slate-900 dark:text-white">{code}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-center justify-center rounded-xl bg-[#F4F7FB] dark:bg-slate-900/60 px-4 py-2.5 shrink-0">
+                        <div className="w-20 h-20 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center">
+                          <img
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(code)}`}
+                            alt={code}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <span className="text-[10px] font-mono font-bold text-slate-500 mt-1.5">{code}</span>
+                      </div>
+                    </div>
+
+                    {/* Bottom Row */}
+                    <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                        <span className="w-5 h-5 rounded-full bg-orange-500/10 text-[#ff6325] inline-flex items-center justify-center text-[10px]">⚡</span>
+                        Ready for entry • <span className="text-[#ff6325] font-bold">Instant QR Verification</span>
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                          href={`/booking/success?ref=${encodeURIComponent(code)}`}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#ff6325]/40 text-[#ff6325] hover:bg-orange-50 text-xs font-bold transition-colors"
+                        >
+                          Download Ticket
+                        </Link>
+                        <Link
+                          href={`/booking/track?ref=${encodeURIComponent(code)}`}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A3161] hover:bg-[#134686] text-white text-xs font-bold transition-colors"
+                        >
+                          View Full Page →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })() : hasTracked && pnr.trim() ? (() => {
                 const modeKey = (selectedMode || 'flight') as 'metro' | 'flight' | 'train' | 'bus' | 'cab';
                 const templates = {
                   metro: {
@@ -729,27 +874,28 @@ function TracksContent() {
                   <div className="space-y-2 min-w-0 flex-1">
                     <div>
                       <h3 className="text-[#0B2447] dark:text-white tracking-tight" style={{ fontSize: '18px', fontWeight: 700 }}>
-                        Your live status shows here
+                        {selectedMode === 'cab' ? 'Your booking opens here' : 'Your live status shows here'}
                       </h3>
                       <p className="text-slate-500 dark:text-slate-400" style={{ fontSize: '14px' }}>
-                        Enter a PNR to see where your trip is right now.
+                        {selectedMode === 'cab'
+                          ? 'Enter a BokSpot ID to view your ticket, QR and live status.'
+                          : 'Enter a PNR to see where your trip is right now.'}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-[28px] pt-0.5">
-                      {[
-                        'Enter or scan PNR',
-                        'Track any travel mode',
-                        'Live status & alerts'
-                      ].map((stepText, idx) => (
+                    <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-4 gap-y-2 pt-0.5">
+                      {(selectedMode === 'cab'
+                        ? ['Enter or scan BokSpot ID', 'All booking types', 'Ticket with QR & price']
+                        : ['Enter or scan PNR', 'Track any travel mode', 'Live status & alerts']
+                      ).map((stepText, idx) => (
                         <div
                           key={idx}
                           className="flex items-center gap-[10px] text-[#0B2447] dark:text-slate-200 min-w-0"
-                          style={{ fontSize: '15px', fontWeight: 600 }}
+                          style={{ fontSize: '13.5px', fontWeight: 600, whiteSpace: 'nowrap' }}
                         >
                           <img
-                            src={`/images/transport/step-${idx + 1}.png`}
+                            src={selectedMode === 'cab' ? (idx === 0 ? '/images/transport/step-1.png' : `/images/transport/more-step-${idx + 1}.png`) : `/images/transport/step-${idx + 1}.png`}
                             alt=""
-                            className="w-[26px] h-[26px] object-contain shrink-0 drop-shadow-xs"
+                            className="w-8 h-8 object-contain shrink-0 drop-shadow-xs"
                           />
                           <span>{stepText}</span>
                         </div>

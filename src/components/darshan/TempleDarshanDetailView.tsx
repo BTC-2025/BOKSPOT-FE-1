@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   MapPin, Clock, Users, ShieldCheck, Calendar, CheckCircle2,
   ChevronRight, Phone, Info, Sparkles, Plus, Minus, ArrowLeft, X, Check
 } from 'lucide-react';
-import { useUserStore } from '@/lib/store';
+import { useUserStore, useBookingFlowStore } from '@/lib/store';
 
 interface TempleDarshanDetailViewProps {
   service: any;
@@ -25,6 +26,7 @@ export default function TempleDarshanDetailView({
   bookingType,
   category,
 }: TempleDarshanDetailViewProps) {
+  const router = useRouter();
   const { user: currentUser } = useUserStore() as any;
   const rawListings: any[] = service?.listings || service?.metadata?.listings || [];
   const listings = rawListings.length > 0
@@ -35,12 +37,23 @@ export default function TempleDarshanDetailView({
   const [detailModalListing, setDetailModalListing] = useState<any | null>(null);
   const [bookingModalListing, setBookingModalListing] = useState<any | null>(null);
 
+  useEffect(() => {
+    if (detailModalListing || bookingModalListing) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prev;
+      };
+    }
+  }, [detailModalListing, bookingModalListing]);
+
   // Booking modal states
   const [selectedTierId, setSelectedTierId] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [selectedSlot, setSelectedSlot] = useState<string>('');
   const [devotees, setDevotees] = useState<number>(2);
-  const [contactPhone, setContactPhone] = useState<string>(currentUser?.phone || '');
+  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [contactPhone, setContactPhone] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState<string | null>(null);
@@ -76,6 +89,9 @@ export default function TempleDarshanDetailView({
     const sharedSlots = Array.isArray(d.sharedSlots) ? d.sharedSlots : [];
 
     setSelectedTierId(tiers[0]?.id || 'tier-1');
+    setDevotees((v) => Math.min(v, Number(tiers[0]?.maxPersons || 20)));
+    setSelectedAddons([]);
+    setContactPhone('');
     setSelectedSlot(
       sharedSlots[0]
         ? `${sharedSlots[0].start} - ${sharedSlots[0].end}`
@@ -94,31 +110,57 @@ export default function TempleDarshanDetailView({
       ? d.tiers
       : [{ id: 'tier-1', name: 'Special Darshan', price: bookingModalListing?.price ?? 100 }];
     const selectedTier = tiers.find((t: any) => t.id === selectedTierId) || tiers[0];
-    const totalAmount = Number(selectedTier?.price || 0) * devotees;
+    const addonsList: any[] = Array.isArray(d.addons) ? d.addons : [];
+    const addonsTotal = addonsList
+      .filter((a: any) => selectedAddons.includes(a.name))
+      .reduce((sum: number, a: any) => sum + (Number(a.price) || 0), 0);
+    const totalAmount = Number(selectedTier?.price || 0) * devotees + addonsTotal;
     const templeName = d.templeName || bookingModalListing?.name || venueName;
 
     setBookingError(null);
     setBookingSuccess(null);
     setBookingLoading(true);
     try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          serviceId: service.id,
-          date: selectedDate,
-          timeSlot: selectedSlot,
-          guests: devotees,
-          totalAmount,
-          notes: `Temple: ${templeName} | Tier: ${selectedTier?.name || 'Darshan'} | Devotees: ${devotees}${notes ? ` | ${notes}` : ''}`,
-          customerName: currentUser?.name || 'Devotee',
-          customerPhone: contactPhone || currentUser?.phone || '',
-        }),
+      const serviceObj: any = {
+        id: service.id,
+        name: `${templeName} (${selectedTier?.name || 'Darshan'})`,
+        price: totalAmount,
+        category: 'darshan',
+        merchantId: service.merchantId || service.merchantObj?.id || '',
+        merchantName: templeName,
+        image: d.coverPhoto || bookingModalListing?.images?.[0] || service?.image || '',
+        metadata: {
+          ...(service.metadata || {}),
+          emergencyPhone: contactPhone,
+          notes,
+          devotees,
+          darshanTier: selectedTier?.name || 'Darshan',
+          addons: addonsList.filter((a: any) => selectedAddons.includes(a.name)),
+          selectedAddons: addonsList
+            .filter((a: any) => selectedAddons.includes(a.name))
+            .map((a: any, idx: number) => ({ id: a.id || `addon-${idx}`, name: a.name, price: Number(a.price || 0) })),
+        },
+      };
+      const slotObj: any = {
+        id: `slot-${selectedDate}`,
+        time: selectedSlot,
+        date: selectedDate,
+        price: totalAmount,
+      };
+      const chosenAddons = addonsList
+        .filter((a: any) => selectedAddons.includes(a.name))
+        .map((a: any, idx: number) => ({ id: a.id || `addon-${idx}`, name: a.name, price: Number(a.price || 0) }));
+      useBookingFlowStore.setState({
+        selectedService: serviceObj,
+        selectedSlot: slotObj,
+        adults: devotees,
+        children: 0,
+        selectedAddons: chosenAddons,
       });
-      if (!res.ok) throw new Error('Booking request failed');
-      setBookingSuccess(`Darshan Pass Confirmed for ${devotees} devotee(s) on ${selectedDate} (${selectedSlot}).`);
+      setBookingModalListing(null);
+      router.push('/booking/checkout');
     } catch (err: any) {
-      setBookingError(err?.message || 'Booking could not be completed. Please try again.');
+      setBookingError(err?.message || 'Could not proceed to checkout.');
     } finally {
       setBookingLoading(false);
     }
@@ -143,7 +185,31 @@ export default function TempleDarshanDetailView({
     const minPrice = tiers.length ? Math.min(...tiers.map((t: any) => Number(t.price) || 0)) : Number(listing?.price || 0);
     const photo = d.coverPhoto || listing?.images?.[0] || service?.image || '';
     const isInfoOnly = d.ticketMode === 'info_only';
-    return { templeName, mainDeity, fullAddress, description, facilities, dressCode, showTicketAt, sessions, tiers, sharedSlots, minPrice, photo, isInfoOnly, helpline: d.helpline || '' };
+    const pincode = d.pincode ? ` – ${d.pincode}` : '';
+    const addressLine = `${fullAddress}${pincode}`;
+    const addons: any[] = Array.isArray(d.addons) ? d.addons : [];
+    const openDaysSummary = (() => {
+      if (!d.weeklySchedule || typeof d.weeklySchedule !== 'object') return '';
+      const dayLabels: Record<string, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
+      const open: string[] = [];
+      const closed: string[] = [];
+      Object.entries(dayLabels).forEach(([k, lbl]) => {
+        if (d.weeklySchedule[k]?.closed) closed.push(lbl);
+        else open.push(lbl);
+      });
+      const parts: string[] = [];
+      if (open.length) parts.push(open.join(', '));
+      if (closed.length) parts.push(`${closed.join(', ')} closed`);
+      return parts.join(' • ');
+    })();
+    const policyParts: string[] = [];
+    if (d.cancellationPolicy) policyParts.push(d.cancellationPolicy);
+    if (d.idProofRequired) policyParts.push('Original ID proof required at entry');
+    if (dressCode) policyParts.push(`Dress code: ${dressCode}`);
+    const bookingWindowText = d.bookingWindowDays
+      ? `Booking opens ${d.bookingWindowDays} days ahead${d.reportingBufferMins ? ` • closes ${d.reportingBufferMins} min before closing` : ''}`
+      : '';
+    return { templeName, mainDeity, fullAddress: addressLine, description, facilities, dressCode, showTicketAt, sessions, tiers, sharedSlots, minPrice, photo, isInfoOnly, helpline: d.helpline || '', addons, openDaysSummary, policyParts, bookingWindowText };
   };
 
   return (
@@ -208,8 +274,8 @@ export default function TempleDarshanDetailView({
                     {m.photo ? (
                       <img src={m.photo} alt={m.templeName} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white font-bold">
-                        {m.templeName}
+                      <div className="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400 text-xs font-semibold">
+                        Temple cover photo
                       </div>
                     )}
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F294A]/90 text-white text-[10px] font-extrabold uppercase tracking-wider">
@@ -224,7 +290,8 @@ export default function TempleDarshanDetailView({
                       </span>
                       <span className="text-xs font-semibold text-slate-600">{m.mainDeity}</span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">{m.description}</p>
+                    <p className="text-xs text-slate-500 mt-1">{m.fullAddress}</p>
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{m.description}</p>
                   </div>
                 </div>
 
@@ -240,36 +307,59 @@ export default function TempleDarshanDetailView({
                   </div>
 
                   <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 space-y-2 text-xs text-slate-700">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <div className="flex items-center gap-1.5 font-semibold">
-                        <Clock size={13} className="text-orange-500 shrink-0" />
-                        <span className="truncate">{m.sessions[0]?.name}: {m.sessions[0]?.start}–{m.sessions[0]?.end}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 font-semibold">
-                        <MapPin size={13} className="text-orange-500 shrink-0" />
-                        <span className="truncate">Gate: {m.showTicketAt}</span>
-                      </div>
+                    <div className="flex items-start gap-1.5 font-semibold">
+                      <Clock size={13} className="text-orange-500 shrink-0 mt-0.5" />
+                      <span>{m.sessions.map((s: any) => `${s.name}: ${s.start}–${s.end}`).join(' • ')}</span>
                     </div>
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <MapPin size={13} className="text-orange-500 shrink-0" />
+                      <span>Gate: {m.showTicketAt}</span>
+                    </div>
+                    {m.openDaysSummary && (
+                      <div className="flex items-start gap-1.5 text-slate-600">
+                        <Calendar size={13} className="text-orange-500 shrink-0 mt-0.5" />
+                        <span>Open: {m.openDaysSummary}</span>
+                      </div>
+                    )}
                     {m.facilities.length > 0 && (
-                      <div className="flex items-start gap-1.5 text-slate-600 pt-1">
+                      <div className="flex items-start gap-1.5 text-slate-600">
                         <Sparkles size={13} className="text-orange-500 shrink-0 mt-0.5" />
                         <span className="line-clamp-2">{m.facilities.join(', ')}</span>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {m.tiers.map((t: any) => (
-                      <span key={t.id || t.name} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">
-                        <Check size={11} className="text-emerald-600" /> {t.name}
-                      </span>
-                    ))}
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">DARSHAN TIERS</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {m.tiers.map((t: any) => (
+                        <span key={t.id || t.name} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">
+                          <span className="font-bold text-slate-900">{t.name}</span>
+                          <span className="text-orange-600 font-bold">₹{Number(t.price || 0)}</span>
+                          {t.maxPersons ? <span className="text-slate-400">• up to {t.maxPersons} persons</span> : null}
+                        </span>
+                      ))}
+                    </div>
                   </div>
+
+                  {m.addons.length > 0 && (
+                    <div className="text-[11px] text-slate-600">
+                      <span className="font-bold text-slate-800">Add-ons: </span>
+                      {m.addons.map((a: any) => `${a.name} ₹${a.price}`).join(' • ')}
+                    </div>
+                  )}
+                  {m.policyParts.length > 0 && (
+                    <div className="text-[11px] text-slate-500">
+                      <span className="font-bold text-slate-700">Policy: </span>
+                      {m.policyParts.join(' • ')}
+                    </div>
+                  )}
                 </div>
 
                 {/* Right: Price & CTA */}
                 <div className="lg:col-span-3 flex flex-col items-start lg:items-end justify-between gap-3 border-t lg:border-t-0 lg:border-l border-slate-100 pt-4 lg:pt-0 lg:pl-6">
                   <div className="lg:text-right">
+                    <div className="text-[11px] font-semibold text-slate-400">Starting from</div>
                     <div className="text-2xl font-black text-slate-900">
                       ₹{m.minPrice} <span className="text-xs font-semibold text-slate-500">/ ticket</span>
                     </div>
@@ -302,9 +392,9 @@ export default function TempleDarshanDetailView({
                     </button>
                   )}
 
-                  {m.dressCode && (
-                    <div className="w-full px-3 py-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-600 truncate">
-                      Dress Code: {m.dressCode}
+                  {m.bookingWindowText && (
+                    <div className="text-[11px] text-slate-400 lg:text-right leading-snug">
+                      {m.bookingWindowText}
                     </div>
                   )}
                 </div>
@@ -318,7 +408,7 @@ export default function TempleDarshanDetailView({
       {detailModalListing && (() => {
         const m = getListingMeta(detailModalListing);
         return (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setDetailModalListing(null)}>
+          <div className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 pt-28" onClick={() => setDetailModalListing(null)}>
             <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <div className="relative h-56 bg-slate-900">
                 {m.photo && <img src={m.photo} alt={m.templeName} className="w-full h-full object-cover opacity-80" />}
@@ -374,13 +464,50 @@ export default function TempleDarshanDetailView({
       {/* Booking Modal */}
       {bookingModalListing && (() => {
         const m = getListingMeta(bookingModalListing);
+        const d = bookingModalListing?.darshanData || {};
         const selectedTier = m.tiers.find((t: any) => t.id === selectedTierId) || m.tiers[0];
-        const totalAmount = Number(selectedTier?.price || 0) * devotees;
+        const maxPersons = Number(selectedTier?.maxPersons || 20);
+        const addonsTotal = m.addons
+          .filter((a: any) => selectedAddons.includes(a.name))
+          .reduce((sum: number, a: any) => sum + (Number(a.price) || 0), 0);
+        const totalAmount = Number(selectedTier?.price || 0) * devotees + addonsTotal;
         const slots = m.sharedSlots.length > 0 ? m.sharedSlots : m.sessions;
 
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const maxDateStr = (() => {
+          if (!d.bookingWindowDays) return undefined;
+          const dt = new Date();
+          dt.setDate(dt.getDate() + Number(d.bookingWindowDays));
+          return dt.toISOString().slice(0, 10);
+        })();
+
+        const dateValidationError = (() => {
+          if (!selectedDate) return 'Please select a darshan date.';
+          if (selectedDate < todayIso) return 'Past dates cannot be booked.';
+          if (maxDateStr && selectedDate > maxDateStr) {
+            return `Bookings are only open up to ${d.bookingWindowDays} days ahead.`;
+          }
+          if (d.weeklySchedule && typeof d.weeklySchedule === 'object') {
+            const dayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+            const dayKey = dayKeys[new Date(`${selectedDate}T00:00:00`).getDay()];
+            if (d.weeklySchedule[dayKey]?.closed) {
+              return 'Temple is closed on this day of the week.';
+            }
+          }
+          if (Array.isArray(d.specialDates)) {
+            const match = d.specialDates.find(
+              (sd: any) => selectedDate >= sd.dateFrom && selectedDate <= (sd.dateTo || sd.dateFrom)
+            );
+            if (match && String(match.type || '').toLowerCase().includes('closed')) {
+              return `Temple closed on ${selectedDate} (${match.reason || match.type}).`;
+            }
+          }
+          return null;
+        })();
+
         return (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setBookingModalListing(null)}>
-            <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 pt-28" onClick={() => setBookingModalListing(null)}>
+            <div className="bg-white rounded-3xl max-w-xl w-full max-h-[calc(100vh-8rem)] flex flex-col overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-black text-slate-900">{m.templeName}</h3>
@@ -404,7 +531,10 @@ export default function TempleDarshanDetailView({
                       <button
                         key={t.id}
                         type="button"
-                        onClick={() => setSelectedTierId(t.id)}
+                        onClick={() => {
+                          setSelectedTierId(t.id);
+                          setDevotees((v) => Math.min(v, Number(t.maxPersons || 20)));
+                        }}
                         className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
                           selectedTierId === t.id
                             ? 'bg-orange-500 text-white'
@@ -424,19 +554,25 @@ export default function TempleDarshanDetailView({
                     <input
                       type="date"
                       value={selectedDate}
-                      min={new Date().toISOString().slice(0, 10)}
+                      min={todayIso}
+                      max={maxDateStr}
                       onChange={(e) => setSelectedDate(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold"
                     />
+                    {dateValidationError && (
+                      <p className="text-[11px] font-semibold text-red-600">{dateValidationError}</p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Devotees</label>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                      Devotees (Max {maxPersons})
+                    </label>
                     <div className="flex items-center justify-between border border-slate-200 rounded-xl px-3 py-1.5">
                       <button type="button" onClick={() => setDevotees((v) => Math.max(1, v - 1))} className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center">
                         <Minus size={14} />
                       </button>
                       <span className="text-sm font-black">{devotees}</span>
-                      <button type="button" onClick={() => setDevotees((v) => Math.min(20, v + 1))} className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center">
+                      <button type="button" onClick={() => setDevotees((v) => Math.min(maxPersons, v + 1))} className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center">
                         <Plus size={14} />
                       </button>
                     </div>
@@ -467,16 +603,56 @@ export default function TempleDarshanDetailView({
                   </div>
                 </div>
 
+                {/* Add-ons */}
+                {m.addons.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Optional Add-ons</label>
+                    <div className="space-y-2">
+                      {m.addons.map((a: any) => {
+                        const checked = selectedAddons.includes(a.name);
+                        return (
+                          <label
+                            key={a.name}
+                            className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border cursor-pointer transition-all ${
+                              checked ? 'border-orange-500 bg-orange-50' : 'border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setSelectedAddons((prev) =>
+                                    checked ? prev.filter((x) => x !== a.name) : [...prev, a.name]
+                                  )
+                                }
+                                className="accent-orange-500"
+                              />
+                              <span className="text-xs font-bold text-slate-800">{a.name}</span>
+                            </div>
+                            <span className="text-xs font-extrabold text-orange-600">+₹{Number(a.price || 0)}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Contact & Notes */}
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Contact Number</label>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Contact Number *</label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     placeholder="e.g. 9876543210"
                     value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
+                    onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
                   />
+                  {contactPhone.length > 0 && contactPhone.length < 10 && (
+                    <p className="text-[11px] font-semibold text-red-600">Enter a valid 10-digit mobile number.</p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -507,7 +683,7 @@ export default function TempleDarshanDetailView({
                 </div>
                 <button
                   type="button"
-                  disabled={bookingLoading}
+                  disabled={bookingLoading || Boolean(dateValidationError) || contactPhone.length !== 10}
                   onClick={handleBookNow}
                   className="px-6 py-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold tracking-wide disabled:opacity-60"
                 >
