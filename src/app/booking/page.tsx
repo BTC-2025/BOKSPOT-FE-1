@@ -495,7 +495,7 @@ function TracksContent() {
               {/* Right Side: Tracked Booking Summary Card (or clean placeholder before tracking) */}
               {hasTracked && pnr.trim() && selectedMode === 'cab' ? (() => {
                 const code = pnr.trim();
-                const matched = mergedBookings.find((b: any) =>
+                const matched: any = mergedBookings.find((b: any) =>
                   String(b.ref || '').toLowerCase() === code.toLowerCase() ||
                   String(b.id || '').toLowerCase() === code.toLowerCase()
                 );

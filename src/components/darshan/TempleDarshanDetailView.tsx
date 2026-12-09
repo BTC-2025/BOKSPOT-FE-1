@@ -156,7 +156,7 @@ export default function TempleDarshanDetailView({
         adults: devotees,
         children: 0,
         selectedAddons: chosenAddons,
-      });
+      } as any);
       setBookingModalListing(null);
       router.push('/booking/checkout');
     } catch (err: any) {
