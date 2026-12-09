@@ -692,15 +692,15 @@ function CategoriesContent() {
         </div>
 
         {/* ── HIGH-SPEED DIRECTORY TABLE / LIST (Apple Glass Card) ─────────────────── */}
-        <div ref={listRef} className="scroll-mt-24 rounded-[28px] border border-black/5 dark:border-white/10 bg-white/75 dark:bg-[#121722]/80 backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.03)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.4)] overflow-hidden">
+        <div ref={listRef} className="scroll-mt-24 rounded-3xl border border-slate-200/70 bg-white shadow-[0_8px_30px_rgba(10,49,97,0.07)]">
 
           {/* Table Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-b border-black/5 dark:border-white/10 bg-slate-50/60 dark:bg-slate-900/40 gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 rounded-t-3xl border-b border-slate-100 bg-gradient-to-b from-white to-slate-50 gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-[color:var(--color-primary)] animate-pulse shrink-0" />
-              <h2 className="text-xs font-black uppercase tracking-wider text-[color:var(--color-on-surface)] flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#FF5201] animate-pulse shrink-0" />
+              <h2 className="text-xs font-black uppercase tracking-wide text-slate-900 flex items-center gap-2">
                 <span>Direct Booking Registry</span>
-                <span className="text-[10px] text-[color:var(--color-outline)] font-normal normal-case">
+                <span className="text-[11px] text-slate-500 font-medium normal-case">
                   ({activeGroup === 'ALL' ? 'Showing all categories' : `Filtered by: ${activeGroup}`})
                 </span>
               </h2>
@@ -708,7 +708,7 @@ function CategoriesContent() {
             {activeGroup !== 'ALL' && (
               <button
                 onClick={() => setActiveGroup('ALL')}
-                className="text-[11px] font-bold text-[color:var(--color-primary)] hover:underline cursor-pointer self-start sm:self-auto"
+                className="text-[11px] font-bold text-[#FF5201] hover:underline cursor-pointer self-start sm:self-auto"
               >
                 Reset Filter (Show All 56 Services) &rarr;
               </button>
@@ -716,7 +716,7 @@ function CategoriesContent() {
           </div>
 
           {/* Desktop Table Headers (>= md) */}
-          <div className="hidden md:grid md:grid-cols-12 gap-3 px-6 py-2.5 text-[10px] font-black uppercase tracking-wider text-[color:var(--color-outline)] border-b border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02]">
+          <div className="sticky top-0 z-10 hidden md:grid md:grid-cols-12 gap-3 px-6 py-2.5 text-[10px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-100 bg-slate-50/95 backdrop-blur-xs">
             <span className="col-span-5">Service &amp; Category</span>
             <span className="col-span-3">Features &amp; Highlights</span>
             <span className="col-span-2">Starting Tariff</span>
@@ -741,63 +741,57 @@ function CategoriesContent() {
                 return (
                   <div
                     key={`${item.groupTitle}-${item.name}`}
-                    style={{ height: 80 }}
-                    className="flex flex-col md:grid md:grid-cols-12 gap-3 px-6 py-0 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors items-center group"
+                    className="flex flex-col md:grid md:grid-cols-12 gap-3 px-4 sm:px-6 min-h-[84px] py-3 border-b border-slate-100 last:border-b-0 hover:bg-orange-50/40 transition-colors duration-200 items-center group"
                   >
                     {/* Col 1: Icon + Name + Group */}
-                    <div className="w-full md:col-span-5 flex items-center gap-4">
-                      {is3dIcon ? (
-                        <div className="w-[72px] flex justify-center items-center shrink-0 overflow-hidden">
-                          <img
-                            src={imgSrc}
-                            alt={item.name}
-                            className={`h-[58px] w-auto max-w-[72px] object-contain block transition-transform duration-200 ease-in-out group-hover:-translate-y-[2px] ${imgSrc.includes('/images/categories/travel/bus.jpg') ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.55] group-hover:scale-[1.62]' : imgSrc.startsWith('/images/categories/') ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.35] group-hover:scale-[1.42]' : 'group-hover:scale-[1.06] drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]'}`}
-                            loading="lazy"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-[72px] flex justify-start items-center shrink-0">
-                          <div className="w-[58px] h-[58px] rounded-[18px] overflow-hidden shrink-0 bg-slate-900 border border-black/5 dark:border-white/10 relative shadow-2xs">
-                            <img
-                              src={imgSrc}
-                              alt={item.name}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
-                              loading="lazy"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-                          </div>
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <h3 className="font-extrabold text-xs text-[color:var(--color-on-surface)] group-hover:text-[color:var(--color-primary)] transition-colors truncate">
-                            {item.name}
-                          </h3>
-                        </div>
-                        <p className="text-[10px] text-[color:var(--color-outline)] font-medium truncate mt-0.5">
+                    <div className="w-full md:col-span-5 grid grid-cols-[56px_1fr] sm:grid-cols-[64px_1fr] gap-4 items-center">
+                      <div className="relative shrink-0 grid place-items-center h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-sm">
+                        <img
+                          src={imgSrc}
+                          alt={item.name}
+                          width={64}
+                          height={64}
+                          className="h-full w-full object-contain object-center p-1.5 transition-transform duration-200 ease-out group-hover:scale-[1.06]"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-extrabold text-xs text-slate-900 group-hover:text-[#FF5201] transition-colors truncate">
+                          {item.name}
+                        </h3>
+                        <p className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
                           {item.groupTitle} &bull; {item.subCategoryName}
                         </p>
                       </div>
                     </div>
 
                     {/* Col 2: Subtitle / Highlights */}
-                    <div className="w-full md:col-span-3 flex items-center gap-2 text-[11px] text-[color:var(--color-outline)] font-medium">
+                    <div className="hidden md:flex md:col-span-3 items-center gap-2 text-[11px] text-slate-500 font-medium">
                       <span className="text-amber-500 font-extrabold text-xs">★ 4.9</span>
                       <span className="truncate">{subtitle}</span>
                     </div>
 
                     {/* Col 3: Price Tag */}
-                    <div className="w-full md:col-span-2 flex items-center">
-                      <span className="text-xs font-extrabold text-[color:var(--color-on-surface)] px-2.5 py-1 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-black/5 dark:border-white/10 shadow-2xs">
+                    <div className="w-full md:col-span-2 flex items-center justify-between md:justify-start">
+                      <span className="text-xs font-extrabold text-slate-900 px-2.5 py-1 rounded-xl bg-slate-100/80 border border-slate-200/70">
                         {price}
                       </span>
+                      <div className="md:hidden">
+                        <Link
+                          href={serviceHref}
+                          className="px-4 py-2 rounded-xl bg-[#FF5201] hover:shadow-md active:scale-[0.98] text-white font-extrabold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                        >
+                          <span>Book Slot</span>
+                          <ArrowRight size={13} />
+                        </Link>
+                      </div>
                     </div>
 
                     {/* Col 4: Book CTA Button */}
-                    <div className="w-full md:col-span-2 flex items-center justify-end">
+                    <div className="hidden md:flex md:col-span-2 items-center justify-end">
                       <Link
                         href={serviceHref}
-                        className="w-full md:w-auto px-4 py-2 rounded-xl bg-[color:var(--color-primary)] hover:brightness-110 active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md shadow-[color:var(--color-primary)]/20 transition-all cursor-pointer"
+                        className="px-4 py-2 rounded-xl bg-[#FF5201] hover:shadow-md active:scale-[0.98] text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
                       >
                         <span>Book Slot</span>
                         <ArrowRight size={13} />
