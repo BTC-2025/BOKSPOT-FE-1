@@ -59,60 +59,61 @@ const SERVICE_IMAGE_MAP: Record<string, string> = {
   'Camping Booking': '/images/categories/stay/camping.jpg',
 
   // Entertainment
-  'Cinema / Movie Tickets': '/images/entertainment_icons/cinema.png?v=2',
-  'Theatre Shows': '/images/entertainment_icons/theatre.png?v=2',
-  'Concert Tickets': '/images/entertainment_icons/concert.png?v=2',
-  'Events & Festivals': '/images/entertainment_icons/events.png?v=2',
-  'Exhibition Entry': '/images/entertainment_icons/exhibition.png?v=2',
-  'Workshops / Classes': '/images/entertainment_icons/workshops.png?v=2',
-  'Gaming Arena Booking': '/images/entertainment_icons/gaming.png?v=2',
+  'Cinema / Movie Tickets': '/images/categories/entertainment/cinema.jpg',
+  'Theatre Shows': '/images/categories/entertainment/theatre.jpg',
+  'Concert Tickets': '/images/categories/entertainment/concerts.jpg',
+  'Events & Festivals': '/images/categories/entertainment/events.jpg',
+  'Exhibition Entry': '/images/categories/entertainment/exhibitions.jpg',
+  'Workshops / Classes': '/images/categories/entertainment/workshops.jpg',
+  'Gaming Arena Booking': '/images/categories/entertainment/gaming.jpg',
 
   // Sports
-  'Football Turf': '/images/sports_icons/football.png',
-  'Cricket Ground': '/images/sports_icons/cricket.png',
-  'Badminton Court': '/images/sports_icons/badminton.png',
-  'Tennis Court': '/images/sports_icons/tennis.png',
-  'Basketball Court': '/images/sports_icons/basketball.png',
-  'Swimming Pool Slots': '/images/sports_icons/swimming.png',
-  'Indoor Play Arena': '/images/sports_icons/play-arena.png',
+  'Football Turf': '/images/categories/sports/football.jpg',
+  'Cricket Ground': '/images/categories/sports/cricket.jpg',
+  'Badminton Court': '/images/categories/sports/badminton.jpg',
+  'Tennis Court': '/images/categories/sports/tennis.jpg',
+  'Basketball Court': '/images/categories/sports/basketball.jpg',
+  'Swimming Pool Slots': '/images/categories/sports/swimming.jpg',
+  'Indoor Play Arena': '/images/categories/sports/play-arena.jpg',
 
   // Lifestyle
-  'Restaurant Table Reservation': '/images/lifestyle_icons/dining.png',
-  'Salon / Spa Appointment': '/images/lifestyle_icons/salon.png',
-  'Gym Booking': '/images/lifestyle_icons/gym.png',
-  'Yoga Booking': '/images/lifestyle_icons/yoga.png',
-  'Gym / Yoga Slot Booking': '/images/lifestyle_icons/yoga.png',
-  'Doctor Appointment': '/images/lifestyle_icons/doctor.png',
-  'Electrician Booking': '/images/lifestyle_icons/electrician.png',
-  'Plumber Booking': '/images/lifestyle_icons/plumber.png',
-  'Cleaning Service': '/images/lifestyle_icons/cleaning.png',
-  'Technician Service': '/images/lifestyle_icons/technician.png',
-  'Studio Booking': '/images/lifestyle_icons/studio.png',
+  'Restaurant Table Reservation': '/images/categories/lifestyle/dining.jpg',
+  'Salon / Spa Appointment': '/images/categories/lifestyle/salon.jpg',
+  'Spa & Wellness Treatments': '/images/categories/lifestyle/spa.jpg',
+  'Gym Booking': '/images/categories/lifestyle/gym.jpg',
+  'Yoga Booking': '/images/categories/lifestyle/yoga.jpg',
+  'Gym / Yoga Slot Booking': '/images/categories/lifestyle/yoga.jpg',
+  'Doctor Appointment': '/images/categories/lifestyle/doctor.jpg',
+  'Electrician Booking': '/images/categories/lifestyle/electrician.jpg',
+  'Plumber Booking': '/images/categories/lifestyle/plumber.jpg',
+  'Cleaning Service': '/images/categories/lifestyle/cleaning.jpg',
+  'Technician Service': '/images/categories/lifestyle/technician.jpg',
+  'Studio Booking': '/images/categories/lifestyle/studio.jpg',
 
   // Business
-  'Co-working Space': '/images/workspace_icons/coworking.png',
-  'Meeting Room': '/images/workspace_icons/meeting.png',
-  'Podcast Studio': '/images/workspace_icons/podcast.png',
-  'Conference Hall': '/images/workspace_icons/conference.png',
-  'Training Sessions': '/images/workspace_icons/training.png',
+  'Co-working Space': '/images/categories/business/coworking.jpg',
+  'Meeting Room': '/images/categories/business/meeting-room.jpg',
+  'Podcast Studio': '/images/categories/business/podcast.jpg',
+  'Conference Hall': '/images/categories/business/conference.jpg',
+  'Training Sessions': '/images/categories/business/training.jpg',
 
   // Religious
-  'Temple Darshan Booking': '/images/religious_icons/temple-darshan.png',
-  'Pooja Slot Booking': '/images/religious_icons/pooja-slot.png',
-  'Pilgrimage Packages': '/images/religious_icons/pilgrimage.png',
+  'Temple Darshan Booking': '/images/categories/religious/darshan.jpg',
+  'Pooja Slot Booking': '/images/categories/religious/pooja.jpg',
+  'Pilgrimage Packages': '/images/categories/religious/pilgrimage.jpg',
 
   // Equipment Rentals
-  'Cycle Rental': '/images/equipment_icons/cycle.png',
-  'Sports Bike Rental': '/images/equipment_icons/sports-bike.png',
-  'Camera Rental': '/images/equipment_icons/camera.png',
-  'Sound System Rental': '/images/equipment_icons/sound-system.png',
-  'Event Equipment Rental': '/images/equipment_icons/event-equipment.png',
+  'Cycle Rental': '/images/categories/equipment/cycle-rental.jpg',
+  'Sports Bike Rental': '/images/categories/equipment/sports-bike.jpg',
+  'Camera Rental': '/images/categories/equipment/camera.jpg',
+  'Sound System Rental': '/images/categories/equipment/sound-system.jpg',
+  'Event Equipment Rental': '/images/categories/equipment/event-equip.jpg',
 
   // Personal Services
-  'Pet Grooming Appointment': '/images/personal_icons/pet-grooming.png',
-  'Babysitting Service': '/images/personal_icons/babysitting.png',
-  'Elder Care Service': '/images/personal_icons/elder-care.png',
-  'Event Organizer Booking': '/images/personal_icons/event-organizer.png'
+  'Pet Grooming Appointment': '/images/categories/personal/pet-grooming.jpg',
+  'Babysitting Service': '/images/categories/personal/babysitting.jpg',
+  'Elder Care Service': '/images/categories/personal/elder-care.jpg',
+  'Event Organizer Booking': '/images/categories/personal/event-organizer.jpg'
 };
 
 function getServiceImage(name: string): string {
@@ -735,7 +736,7 @@ function CategoriesContent() {
                 const subtitle = getServiceSubtitle(item.name);
 
                 const imgSrc = getServiceImage(item.name);
-                const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/transport/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/') || imgSrc.startsWith('/images/categories/travel/') || imgSrc.startsWith('/images/categories/stay/');
+                const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/transport/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/') || imgSrc.startsWith('/images/categories/');
 
                 return (
                   <div
@@ -750,7 +751,7 @@ function CategoriesContent() {
                           <img
                             src={imgSrc}
                             alt={item.name}
-                            className={`h-[58px] w-auto max-w-[72px] object-contain block transition-transform duration-200 ease-in-out group-hover:-translate-y-[2px] ${imgSrc.includes('/images/categories/travel/bus.jpg') ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.55] group-hover:scale-[1.62]' : (imgSrc.startsWith('/images/categories/travel/') || imgSrc.startsWith('/images/categories/stay/')) ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.35] group-hover:scale-[1.42]' : 'group-hover:scale-[1.06] drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]'}`}
+                            className={`h-[58px] w-auto max-w-[72px] object-contain block transition-transform duration-200 ease-in-out group-hover:-translate-y-[2px] ${imgSrc.includes('/images/categories/travel/bus.jpg') ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.55] group-hover:scale-[1.62]' : imgSrc.startsWith('/images/categories/') ? 'mix-blend-multiply dark:mix-blend-normal scale-[1.35] group-hover:scale-[1.42]' : 'group-hover:scale-[1.06] drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]'}`}
                             loading="lazy"
                           />
                         </div>
