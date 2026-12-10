@@ -51,8 +51,14 @@ export default function TempleDarshanDetailView({
   const [selectedTierId, setSelectedTierId] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [selectedSlot, setSelectedSlot] = useState<string>('');
+  const isPooja = category === 'pooja';
   const [devotees, setDevotees] = useState<number>(2);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [sankalpamName, setSankalpamName] = useState<string>('');
+  const [nakshatra, setNakshatra] = useState<string>('');
+  const [gotra, setGotra] = useState<string>('');
+  const [occasion, setOccasion] = useState<string>('General Blessing');
+  const [prasadamMode, setPrasadamMode] = useState<'temple' | 'courier'>('temple');
   const [contactPhone, setContactPhone] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [bookingLoading, setBookingLoading] = useState(false);
@@ -135,6 +141,14 @@ export default function TempleDarshanDetailView({
           notes,
           devotees,
           darshanTier: selectedTier?.name || 'Darshan',
+          ...(isPooja ? {
+            poojaType: d.poojaType || 'Archana',
+            sankalpamName,
+            nakshatra,
+            gotra,
+            occasion,
+            prasadamMode,
+          } : {}),
           addons: addonsList.filter((a: any) => selectedAddons.includes(a.name)),
           selectedAddons: addonsList
             .filter((a: any) => selectedAddons.includes(a.name))
@@ -178,9 +192,21 @@ export default function TempleDarshanDetailView({
     const sessions: any[] = Array.isArray(d.sessions) && d.sessions.length > 0
       ? d.sessions
       : [{ id: 'ses-1', name: 'Morning Darshan', start: '06:00', end: '12:00' }];
-    const tiers: any[] = Array.isArray(d.tiers) && d.tiers.length > 0
-      ? d.tiers
-      : [{ id: 'tier-1', name: 'Special Darshan', price: listing?.price ?? 100 }];
+    const poojaItems: any[] = Array.isArray(d.poojaItems) ? d.poojaItems : [];
+    const tiers: any[] = isPooja && poojaItems.length > 0
+      ? poojaItems.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          duration: p.duration,
+          timings: p.timings,
+          samagriMode: p.samagriMode,
+          samagriItems: p.samagriItems,
+          maxPersons: 6,
+        }))
+      : Array.isArray(d.tiers) && d.tiers.length > 0
+        ? d.tiers
+        : [{ id: 'tier-1', name: isPooja ? 'Archana' : 'Special Darshan', price: listing?.price ?? 100 }];
     const sharedSlots: any[] = Array.isArray(d.sharedSlots) ? d.sharedSlots : [];
     const minPrice = tiers.length ? Math.min(...tiers.map((t: any) => Number(t.price) || 0)) : Number(listing?.price || 0);
     const photo = d.coverPhoto || listing?.images?.[0] || service?.image || '';
@@ -279,7 +305,7 @@ export default function TempleDarshanDetailView({
                       </div>
                     )}
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F294A]/90 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                      {m.isInfoOnly ? 'INFO ONLY' : 'SPECIAL DARSHAN'}
+                      {m.isInfoOnly ? 'INFO ONLY' : isPooja ? (d.poojaType || 'POOJA SLOT') : 'SPECIAL DARSHAN'}
                     </span>
                   </div>
                   <div>
@@ -302,7 +328,7 @@ export default function TempleDarshanDetailView({
                       <CheckCircle2 size={12} /> Instant Confirmation
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-[11px] font-bold">
-                      <ShieldCheck size={12} /> Verified Temple
+                      <ShieldCheck size={12} /> {isPooja ? (d.samagriMode === 'bring_own' ? 'Bring Own Samagri' : 'Samagri Included') : 'Verified Temple'}
                     </span>
                   </div>
 
@@ -471,7 +497,19 @@ export default function TempleDarshanDetailView({
           .filter((a: any) => selectedAddons.includes(a.name))
           .reduce((sum: number, a: any) => sum + (Number(a.price) || 0), 0);
         const totalAmount = Number(selectedTier?.price || 0) * devotees + addonsTotal;
-        const slots = m.sharedSlots.length > 0 ? m.sharedSlots : m.sessions;
+        const slots = (() => {
+          if (isPooja && selectedTier?.timings) {
+            return String(selectedTier.timings)
+              .split(',')
+              .map((s: string) => s.trim())
+              .filter(Boolean)
+              .map((t: string, i: number) => {
+                const [start, end] = t.split('-').map((x: string) => x.trim());
+                return { id: `ps-${i}`, start: start || t, end: end || '' };
+              });
+          }
+          return m.sharedSlots.length > 0 ? m.sharedSlots : m.sessions;
+        })();
 
         const todayIso = new Date().toISOString().slice(0, 10);
         const maxDateStr = (() => {
@@ -579,6 +617,20 @@ export default function TempleDarshanDetailView({
                   </div>
                 </div>
 
+                {/* Pooja Samagri & Duration Info */}
+                {isPooja && (selectedTier?.samagriItems || selectedTier?.duration) && (
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                    {selectedTier?.duration && (
+                      <div><strong>Duration:</strong> {selectedTier.duration}</div>
+                    )}
+                    <div>
+                      <strong>Samagri:</strong>{' '}
+                      {selectedTier?.samagriMode === 'bring_own' ? 'Devotee Brings Own' : 'Included by Temple'}
+                      {selectedTier?.samagriItems ? ` (${selectedTier.samagriItems})` : ''}
+                    </div>
+                  </div>
+                )}
+
                 {/* Time Slot */}
                 <div className="space-y-2">
                   <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Time Slot</label>
@@ -634,6 +686,56 @@ export default function TempleDarshanDetailView({
                           </label>
                         );
                       })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Sankalpam Details (Pooja only) */}
+                {isPooja && (
+                  <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200/70 space-y-3">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">Sankalpam Details</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[10px] font-bold uppercase text-slate-600 block mb-1">Devotee Name *</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Karthik R"
+                          value={sankalpamName}
+                          onChange={(e) => setSankalpamName(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold uppercase text-slate-600 block mb-1">Nakshatra (Birth Star)</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Rohini"
+                          value={nakshatra}
+                          onChange={(e) => setNakshatra(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold uppercase text-slate-600 block mb-1">Gotra (Optional)</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Bharadwaja"
+                          value={gotra}
+                          onChange={(e) => setGotra(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold uppercase text-slate-600 block mb-1">Prasadam</label>
+                        <select
+                          value={prasadamMode}
+                          onChange={(e) => setPrasadamMode(e.target.value as 'temple' | 'courier')}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                        >
+                          <option value="temple">Collect at Temple</option>
+                          <option value="courier">Prasadam Courier</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
                 )}

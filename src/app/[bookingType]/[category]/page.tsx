@@ -7435,7 +7435,7 @@ export default function ProviderDiscoveryPage() {
                     <Calendar size={18} />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{category === 'darshan' ? 'DARSHAN DATE' : 'CHECK-IN'}</span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{category === 'pooja' ? 'POOJA DATE' : category === 'darshan' ? 'DARSHAN DATE' : 'CHECK-IN'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
                       {(() => {
                         try {
@@ -7546,7 +7546,7 @@ export default function ProviderDiscoveryPage() {
               </div>
 
               {/* 3. Check-out Date */}
-              {category !== 'darshan' && (
+              {category !== 'darshan' && category !== 'pooja' && (
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <button
                     type="button"
@@ -7678,9 +7678,9 @@ export default function ProviderDiscoveryPage() {
                     <Users size={18} />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{category === 'darshan' ? 'DEVOTEES' : 'WHO'}</span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{(category === 'darshan' || category === 'pooja') ? 'DEVOTEES' : 'WHO'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                      {category === 'darshan'
+                      {(category === 'darshan' || category === 'pooja')
                         ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''}`
                         : `${adults + children} Guest${adults + children > 1 ? 's' : ''} • ${rooms} Room${rooms > 1 ? 's' : ''}${petCount > 0 ? ` • ${petCount} Pet${petCount > 1 ? 's' : ''}` : ''}`}
                     </span>
@@ -7751,7 +7751,7 @@ export default function ProviderDiscoveryPage() {
                         </div>
                       </div>
 
-                      {category !== 'darshan' && (
+                      {category !== 'darshan' && category !== 'pooja' && (
                         <>
                           <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
                             <div>

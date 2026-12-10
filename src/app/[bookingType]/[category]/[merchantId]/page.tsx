@@ -1618,14 +1618,14 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
+                      {category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {category === 'darshan'
+                      {(category === 'darshan' || category === 'pooja')
                         ? new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                         : `${new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${new Date(checkOut).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
                     </span>
-                    {category !== 'darshan' && (
+                    {category !== 'darshan' && category !== 'pooja' && (
                       <span className="text-[10px] text-[#033266] dark:text-[#ff6325] font-bold ml-1.5 px-2 py-0.5 rounded-md bg-[#033266]/10 dark:bg-[#ff6325]/15">
                         {nights} Night{nights > 1 ? 's' : ''}
                       </span>
@@ -1642,10 +1642,10 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {category === 'darshan' ? 'Devotees' : 'Guests & Units'}
+                      {(category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {category === 'darshan'
+                      {(category === 'darshan' || category === 'pooja')
                         ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
                         : `${adults + children} Guest${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''}) • ${rooms} Room${rooms > 1 ? 's' : ''}`}
                     </span>
@@ -1677,7 +1677,7 @@ export default function VenueProfilePage() {
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -4614,7 +4614,7 @@ export default function VenueProfilePage() {
                     {/* Check-in */}
                     <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
+                        {category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
                       </label>
                       <button
                         type="button"
@@ -5421,7 +5421,7 @@ export default function VenueProfilePage() {
           </div>
         )}
 
-        {category === 'darshan' && (
+        {(category === 'darshan' || category === 'pooja') && (
           <div className="mb-12">
             <TempleDarshanDetailView
               service={liveServices[0]}

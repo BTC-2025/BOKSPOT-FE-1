@@ -751,7 +751,7 @@ function CategoriesContent() {
                           alt={item.name}
                           width={64}
                           height={64}
-                          className="h-full w-full object-contain object-center p-1.5 transition-transform duration-200 ease-out group-hover:scale-[1.06]"
+                          className="h-full w-full object-contain object-center p-0.5 mix-blend-multiply transition-transform duration-200 ease-out group-hover:scale-[1.06]"
                           loading="lazy"
                         />
                       </div>
