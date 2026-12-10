@@ -57,11 +57,13 @@ export function HorizontalQuickShortcuts() {
           const buttonContent = (
             <>
               {shortcut.image ? (
-                <div className="w-[48px] flex justify-center items-center shrink-0">
+                <div className="relative shrink-0 grid place-items-center h-11 w-11 rounded-xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-xs">
                   <img
                     src={shortcut.image}
                     alt={shortcut.label}
-                    className="h-[40px] w-auto max-w-[48px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)] transition-transform duration-200 ease-in-out group-hover:scale-[1.06] group-hover:-translate-y-[2px]"
+                    width={44}
+                    height={44}
+                    className="h-full w-full object-contain object-center p-0.5 mix-blend-multiply transition-transform duration-200 ease-out group-hover:scale-[1.06]"
                   />
                 </div>
               ) : (

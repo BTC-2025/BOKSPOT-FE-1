@@ -81,25 +81,31 @@ export function ShortcutManagerModal() {
                   }
                   toggleShortcut(item.id);
                 }}
-                className={`flex items-center justify-between h-[76px] px-3 rounded-xl text-left border transition-all cursor-pointer ${
+                className={`group flex items-center justify-between min-h-[80px] py-2.5 px-3 rounded-xl text-left border transition-all duration-200 cursor-pointer ${
                   isSelected 
                     ? 'bg-[#0A3161]/10 border-[#0A3161] text-[#0A3161] dark:text-blue-400 shadow-xs' 
-                    : 'bg-slate-50/80 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800/80 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                    : 'bg-slate-50/80 dark:bg-slate-900/50 hover:bg-orange-50/40 dark:hover:bg-slate-800/80 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   {item.image ? (
-                    <div className="w-[50px] flex justify-center items-center shrink-0">
-                      <img src={item.image} alt={item.label} className="h-[48px] w-auto max-w-[50px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]" />
+                    <div className="relative shrink-0 grid place-items-center h-14 w-14 rounded-2xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-sm">
+                      <img
+                        src={item.image}
+                        alt={item.label}
+                        width={56}
+                        height={56}
+                        className="h-full w-full object-contain object-center p-0.5 mix-blend-multiply transition-transform duration-200 ease-out group-hover:scale-[1.06]"
+                      />
                     </div>
                   ) : (
-                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${
                       isSelected ? 'bg-[#0A3161] text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500'
                     }`}>
-                      <span className="material-symbols-outlined text-[16px]">{item.icon}</span>
+                      <span className="material-symbols-outlined text-[22px]">{item.icon}</span>
                     </div>
                   )}
-                  <span className="text-[13px] font-semibold leading-tight line-clamp-2 break-words min-w-0 flex-1">{item.label}</span>
+                  <span className="text-[15px] font-bold leading-snug line-clamp-2 break-words min-w-0 flex-1">{item.label}</span>
                 </div>
 
                 <div className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ml-2 transition-all ${
@@ -123,7 +129,7 @@ export function ShortcutManagerModal() {
         </div>
 
         {/* Clean minimal footer */}
-        <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between">
+        <div className="sticky bottom-0 z-10 px-6 py-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/95 backdrop-blur-sm dark:bg-slate-900/95 flex items-center justify-between">
           <button
             onClick={() => {
               useShortcutStore.setState({ activeShortcuts: ['buses', 'trains', 'flights', 'hotels', 'movies', 'football-turf', 'dining', 'cabs'] });

@@ -49,6 +49,7 @@ export default function TempleDarshanDetailView({
 
   // Booking modal states
   const [selectedTierId, setSelectedTierId] = useState<string>('');
+  const [withSamagri, setWithSamagri] = useState<boolean>(true);
   const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [selectedSlot, setSelectedSlot] = useState<string>('');
   const isPooja = category === 'pooja';
@@ -112,15 +113,28 @@ export default function TempleDarshanDetailView({
   const handleBookNow = async () => {
     if (!bookingModalListing) return;
     const d = bookingModalListing?.darshanData || {};
-    const tiers = Array.isArray(d.tiers) && d.tiers.length > 0
+    const poojaItems: any[] = Array.isArray(d.poojaItems) ? d.poojaItems : [];
+    const tiers = isPooja && poojaItems.length > 0
+      ? poojaItems.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          samagriMode: p.samagriMode,
+          samagriPrice: Number(p.samagriPrice) || 0,
+          maxPersons: Number(p.maxPersons) || 4,
+        }))
+      : Array.isArray(d.tiers) && d.tiers.length > 0
       ? d.tiers
-      : [{ id: 'tier-1', name: 'Special Darshan', price: bookingModalListing?.price ?? 100 }];
+      : [{ id: 'tier-1', name: isPoojaBooking ? 'Archana' : 'Special Darshan', price: bookingModalListing?.price ?? 100 }];
     const selectedTier = tiers.find((t: any) => t.id === selectedTierId) || tiers[0];
     const addonsList: any[] = Array.isArray(d.addons) ? d.addons : [];
     const addonsTotal = addonsList
       .filter((a: any) => selectedAddons.includes(a.name))
       .reduce((sum: number, a: any) => sum + (Number(a.price) || 0), 0);
-    const totalAmount = Number(selectedTier?.price || 0) * devotees + addonsTotal;
+    const samagriExtra = isPooja
+      ? (selectedTier?.samagriMode === 'optional' && withSamagri ? Number(selectedTier?.samagriPrice || 0) : 0)
+      : 0;
+    const totalAmount = (Number(selectedTier?.price || 0) + samagriExtra) * devotees + addonsTotal;
     const templeName = d.templeName || bookingModalListing?.name || venueName;
 
     setBookingError(null);
@@ -201,8 +215,9 @@ export default function TempleDarshanDetailView({
           duration: p.duration,
           timings: p.timings,
           samagriMode: p.samagriMode,
+          samagriPrice: Number(p.samagriPrice) || 0,
           samagriItems: p.samagriItems,
-          maxPersons: 6,
+          maxPersons: Number(p.maxPersons) || 4,
         }))
       : Array.isArray(d.tiers) && d.tiers.length > 0
         ? d.tiers
@@ -246,9 +261,11 @@ export default function TempleDarshanDetailView({
           <div>
             <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-orange-600 mb-1">
               <span className="w-2 h-2 rounded-full bg-orange-500" />
-              VERIFIED TEMPLE DARSHAN
+              {isPooja ? 'VERIFIED TEMPLE POOJA' : 'VERIFIED TEMPLE DARSHAN'}
             </div>
-            <h1 className="text-2xl font-black text-slate-900">Select Darshan Pass & Temple</h1>
+            <h1 className="text-2xl font-black text-slate-900">
+              {isPooja ? 'Select Pooja & Temple' : 'Select Darshan Pass & Temple'}
+            </h1>
           </div>
           <span className="text-xs font-semibold text-slate-500">
             {filteredListings.length} {filteredListings.length === 1 ? 'Temple' : 'Temples'} Available
@@ -266,7 +283,7 @@ export default function TempleDarshanDetailView({
                 : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300'
             }`}
           >
-            All Darshans
+            {isPooja ? 'All Poojas' : 'All Darshans'}
           </button>
           {allTierNames.map((tName) => (
             <button
@@ -305,7 +322,7 @@ export default function TempleDarshanDetailView({
                       </div>
                     )}
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F294A]/90 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                      {m.isInfoOnly ? 'INFO ONLY' : isPooja ? (d.poojaType || 'POOJA SLOT') : 'SPECIAL DARSHAN'}
+                      {m.isInfoOnly ? 'INFO ONLY' : isPooja ? (m.d?.poojaType || 'POOJA SLOT') : 'SPECIAL DARSHAN'}
                     </span>
                   </div>
                   <div>
@@ -328,7 +345,7 @@ export default function TempleDarshanDetailView({
                       <CheckCircle2 size={12} /> Instant Confirmation
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-[11px] font-bold">
-                      <ShieldCheck size={12} /> {isPooja ? (d.samagriMode === 'bring_own' ? 'Bring Own Samagri' : 'Samagri Included') : 'Verified Temple'}
+                      <ShieldCheck size={12} /> {isPooja ? (m.d?.samagriMode === 'bring_own' ? 'Bring Own Samagri' : 'Samagri Included') : 'Verified Temple'}
                     </span>
                   </div>
 
@@ -356,7 +373,9 @@ export default function TempleDarshanDetailView({
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">DARSHAN TIERS</div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                      {isPooja ? 'POOJA PACKAGES' : 'DARSHAN TIERS'}
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       {m.tiers.map((t: any) => (
                         <span key={t.id || t.name} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">
@@ -390,7 +409,7 @@ export default function TempleDarshanDetailView({
                       ₹{m.minPrice} <span className="text-xs font-semibold text-slate-500">/ ticket</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      {m.tiers.length} Darshan Tier(s)
+                      {m.tiers.length} {isPooja ? 'Pooja Package(s)' : 'Darshan Tier(s)'}
                     </div>
                   </div>
 
@@ -403,7 +422,7 @@ export default function TempleDarshanDetailView({
                       }}
                       className="w-full py-3 px-5 rounded-full bg-[#0F294A] hover:bg-[#173b69] text-white text-xs font-extrabold tracking-wide transition-colors"
                     >
-                      BOOK DARSHAN PASS →
+                      {isPooja ? 'BOOK POOJA SLOT →' : 'BOOK DARSHAN PASS →'}
                     </button>
                   ) : (
                     <button
@@ -460,15 +479,17 @@ export default function TempleDarshanDetailView({
               <div className="p-6 space-y-4">
                 <p className="text-sm text-slate-600 leading-relaxed">{m.description}</p>
                 <div className="rounded-2xl bg-slate-50 p-4 space-y-2 text-xs text-slate-700">
-                  <div><strong>Darshan Sessions:</strong> {m.sessions.map((s: any) => `${s.name} (${s.start}–${s.end})`).join(' • ')}</div>
-                  <div><strong>Entry Gate:</strong> {m.showTicketAt}</div>
+                  <div><strong>{isPooja ? 'Pooja Sessions:' : 'Darshan Sessions:'}</strong> {m.sessions.map((s: any) => `${s.name} (${s.start}–${s.end})`).join(' • ')}</div>
+                  <div><strong>{isPooja ? 'Pooja Counter:' : 'Entry Gate:'}</strong> {m.showTicketAt}</div>
                   {m.helpline && <div><strong>Helpline:</strong> {m.helpline}</div>}
                   {m.dressCode && <div><strong>Dress Code:</strong> {m.dressCode}</div>}
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                   <div>
-                    <div className="text-[11px] font-bold uppercase text-slate-400">Starting Pass</div>
+                    <div className="text-[11px] font-bold uppercase text-slate-400">
+                      {isPooja ? 'Starting Pooja' : 'Starting Pass'}
+                    </div>
                     <div className="text-xl font-black text-slate-900">₹{m.minPrice}</div>
                   </div>
                   {!m.isInfoOnly && (
@@ -477,7 +498,7 @@ export default function TempleDarshanDetailView({
                       onClick={() => openBookingModal(detailModalListing)}
                       className="px-6 py-3 rounded-full bg-[#0F294A] hover:bg-[#173b69] text-white text-xs font-extrabold"
                     >
-                      BOOK DARSHAN PASS →
+                      {isPooja ? 'BOOK POOJA SLOT →' : 'BOOK DARSHAN PASS →'}
                     </button>
                   )}
                 </div>
@@ -496,7 +517,8 @@ export default function TempleDarshanDetailView({
         const addonsTotal = m.addons
           .filter((a: any) => selectedAddons.includes(a.name))
           .reduce((sum: number, a: any) => sum + (Number(a.price) || 0), 0);
-        const totalAmount = Number(selectedTier?.price || 0) * devotees + addonsTotal;
+        const samagriExtra = isPooja && selectedTier?.samagriMode === 'optional' && withSamagri ? Number(selectedTier?.samagriPrice || 0) : 0;
+        const totalAmount = (Number(selectedTier?.price || 0) + samagriExtra) * devotees + addonsTotal;
         const slots = (() => {
           if (isPooja && selectedTier?.timings) {
             return String(selectedTier.timings)
@@ -563,7 +585,9 @@ export default function TempleDarshanDetailView({
               <div className="p-6 overflow-y-auto space-y-5">
                 {/* Darshan Tier */}
                 <div className="space-y-2">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Darshan Tier</label>
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                    {isPooja ? 'Pooja Package' : 'Darshan Tier'}
+                  </label>
                   <div className="flex flex-wrap gap-2">
                     {m.tiers.map((t: any) => (
                       <button
@@ -588,7 +612,9 @@ export default function TempleDarshanDetailView({
                 {/* Date & Devotees */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Darshan Date</label>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                      {isPooja ? 'Pooja Date' : 'Darshan Date'}
+                    </label>
                     <input
                       type="date"
                       value={selectedDate}
@@ -618,16 +644,49 @@ export default function TempleDarshanDetailView({
                 </div>
 
                 {/* Pooja Samagri & Duration Info */}
-                {isPooja && (selectedTier?.samagriItems || selectedTier?.duration) && (
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                {isPooja && (selectedTier?.samagriItems || selectedTier?.duration || selectedTier?.samagriMode === 'optional') && (
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
                     {selectedTier?.duration && (
                       <div><strong>Duration:</strong> {selectedTier.duration}</div>
                     )}
-                    <div>
-                      <strong>Samagri:</strong>{' '}
-                      {selectedTier?.samagriMode === 'bring_own' ? 'Devotee Brings Own' : 'Included by Temple'}
-                      {selectedTier?.samagriItems ? ` (${selectedTier.samagriItems})` : ''}
-                    </div>
+                    {selectedTier?.samagriMode === 'optional' ? (
+                      <div className="space-y-1.5">
+                        <div className="font-bold text-slate-700">Samagri Option:</div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setWithSamagri(false)}
+                            className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                              !withSamagri
+                                ? 'bg-[#0A3161] text-white border-[#0A3161]'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            Without Samagri (₹{Number(selectedTier?.price || 0)})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setWithSamagri(true)}
+                            className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                              withSamagri
+                                ? 'bg-[#FF5201] text-white border-[#FF5201]'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            With Samagri (+₹{Number(selectedTier?.samagriPrice || 0)})
+                          </button>
+                        </div>
+                        {selectedTier?.samagriItems && (
+                          <div className="text-[11px] text-slate-500">Items: {selectedTier.samagriItems}</div>
+                        )}
+                      </div>
+                    ) : (
+                      <div>
+                        <strong>Samagri:</strong>{' '}
+                        {selectedTier?.samagriMode === 'bring_own' ? 'Devotee Brings Own' : 'Included by Temple'}
+                        {selectedTier?.samagriItems ? ` (${selectedTier.samagriItems})` : ''}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -732,8 +791,12 @@ export default function TempleDarshanDetailView({
                           onChange={(e) => setPrasadamMode(e.target.value as 'temple' | 'courier')}
                           className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
                         >
-                          <option value="temple">Collect at Temple</option>
-                          <option value="courier">Prasadam Courier</option>
+                          {(Array.isArray(bookingModalListing?.darshanData?.prasadamOptions) && bookingModalListing.darshanData.prasadamOptions.length > 0
+                            ? bookingModalListing.darshanData.prasadamOptions
+                            : ['Collect at Temple']
+                          ).map((opt: string) => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
                         </select>
                       </div>
                     </div>
@@ -761,7 +824,7 @@ export default function TempleDarshanDetailView({
                   <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Gotra / Special Notes (Optional)</label>
                   <textarea
                     rows={2}
-                    placeholder="Any special darshan or wheelchair assistance notes..."
+                    placeholder={isPooja ? 'Any special pooja or sankalpam notes...' : 'Any special darshan or wheelchair assistance notes...'}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"

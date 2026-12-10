@@ -336,8 +336,14 @@ export function SmartSlotFinder() {
                 >
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     {activeService?.image && (
-                      <div className="w-[32px] flex justify-center items-center shrink-0">
-                        <img src={activeService.image} alt={activeService.label} className="h-[28px] w-auto max-w-[32px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]" />
+                      <div className="relative shrink-0 grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-2xs">
+                        <img
+                          src={activeService.image}
+                          alt={activeService.label}
+                          width={36}
+                          height={36}
+                          className="h-full w-full object-contain object-center p-0.5 mix-blend-multiply"
+                        />
                       </div>
                     )}
                     <span className={`text-[13px] font-semibold leading-tight line-clamp-2 min-w-0 flex-1 text-left ${activeService ? 'text-slate-800 dark:text-white' : 'text-slate-400'}`}>
@@ -378,8 +384,14 @@ export function SmartSlotFinder() {
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
                               {service.image && (
-                                <div className="w-[36px] flex justify-center items-center shrink-0">
-                                  <img src={service.image} alt={service.label} className="h-[32px] w-auto max-w-[36px] object-contain block drop-shadow-[0_2px_3px_rgba(0,0,0,0.10)]" />
+                                <div className="relative shrink-0 grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-2xs">
+                                  <img
+                                    src={service.image}
+                                    alt={service.label}
+                                    width={36}
+                                    height={36}
+                                    className="h-full w-full object-contain object-center p-0.5 mix-blend-multiply"
+                                  />
                                 </div>
                               )}
                               <span className="truncate">{service.label}</span>
