@@ -125,7 +125,7 @@ export default function TempleDarshanDetailView({
         }))
       : Array.isArray(d.tiers) && d.tiers.length > 0
       ? d.tiers
-      : [{ id: 'tier-1', name: isPoojaBooking ? 'Archana' : 'Special Darshan', price: bookingModalListing?.price ?? 100 }];
+      : [{ id: 'tier-1', name: isPooja ? 'Archana' : 'Special Darshan', price: bookingModalListing?.price ?? 100 }];
     const selectedTier = tiers.find((t: any) => t.id === selectedTierId) || tiers[0];
     const addonsList: any[] = Array.isArray(d.addons) ? d.addons : [];
     const addonsTotal = addonsList
@@ -322,7 +322,7 @@ export default function TempleDarshanDetailView({
                       </div>
                     )}
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F294A]/90 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                      {m.isInfoOnly ? 'INFO ONLY' : isPooja ? (m.d?.poojaType || 'POOJA SLOT') : 'SPECIAL DARSHAN'}
+                      {m.isInfoOnly ? 'INFO ONLY' : isPooja ? ((m as any).d?.poojaType || 'POOJA SLOT') : 'SPECIAL DARSHAN'}
                     </span>
                   </div>
                   <div>
@@ -345,7 +345,7 @@ export default function TempleDarshanDetailView({
                       <CheckCircle2 size={12} /> Instant Confirmation
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-[11px] font-bold">
-                      <ShieldCheck size={12} /> {isPooja ? (m.d?.samagriMode === 'bring_own' ? 'Bring Own Samagri' : 'Samagri Included') : 'Verified Temple'}
+                      <ShieldCheck size={12} /> {isPooja ? ((m as any).d?.samagriMode === 'bring_own' ? 'Bring Own Samagri' : 'Samagri Included') : 'Verified Temple'}
                     </span>
                   </div>
 
