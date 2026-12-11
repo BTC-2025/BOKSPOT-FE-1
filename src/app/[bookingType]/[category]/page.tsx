@@ -385,9 +385,9 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
       title: `Book ${cleanTitleName} in ${cityName}`,
       description: `Confirmed sanctum entry, specialized pooja rituals, and sacred pilgrimage passes with verified coordinators.`,
       badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
-      whereLabel: 'TEMPLE / DEITY / REGION',
-      wherePlaceholder: `Search temple, deity or shrine in ${cityName}...`,
-      searchBtnLabel: cName.toLowerCase().includes('pooja') ? 'Book Pooja Slot' : 'Book Darshan Slot',
+      whereLabel: 'TEMPLE / CHURCH / DARGAH / CITY',
+      wherePlaceholder: `Search temple, church, dargah or shrine in ${cityName}...`,
+      searchBtnLabel: cName.toLowerCase().includes('pooja') ? 'Find Prayer / Pooja Slots' : 'Find Visit / Darshan Slots',
     };
   }
 
