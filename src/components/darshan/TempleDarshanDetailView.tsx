@@ -49,6 +49,7 @@ export default function TempleDarshanDetailView({
 
   // Booking modal states
   const [selectedTierId, setSelectedTierId] = useState<string>('');
+  const [faithFilter, setFaithFilter] = useState<'all' | 'hindu' | 'christian' | 'muslim'>('all');
   const [withSamagri, setWithSamagri] = useState<boolean>(true);
   const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [selectedSlot, setSelectedSlot] = useState<string>('');
@@ -291,7 +292,22 @@ export default function TempleDarshanDetailView({
         </div>
 
         {/* Filter Pills */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(['all', 'hindu', 'christian', 'muslim'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFaithFilter(f)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                faithFilter === f
+                  ? 'bg-[#FF5201] text-white shadow-xs'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'
+              }`}
+            >
+              {f === 'all' ? 'All Faiths' : f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+          <span className="h-4 w-px bg-slate-200 mx-1" />
           <button
             type="button"
             onClick={() => setTierFilter('ALL')}
