@@ -57,7 +57,7 @@ export function HorizontalQuickShortcuts() {
           const buttonContent = (
             <>
               {shortcut.image ? (
-                <div className="relative shrink-0 grid place-items-center h-11 w-11 rounded-xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-xs">
+                <div className="relative shrink-0 grid place-items-center h-11 w-11">
                   <img
                     src={shortcut.image}
                     alt={shortcut.label}

@@ -89,7 +89,7 @@ export function ShortcutManagerModal() {
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   {item.image ? (
-                    <div className="relative shrink-0 grid place-items-center h-14 w-14 rounded-2xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-sm">
+                    <div className="relative shrink-0 grid place-items-center h-14 w-14">
                       <img
                         src={item.image}
                         alt={item.label}

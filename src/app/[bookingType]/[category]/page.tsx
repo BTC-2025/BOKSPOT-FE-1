@@ -387,7 +387,7 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
       badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
       whereLabel: 'TEMPLE / DEITY / REGION',
       wherePlaceholder: `Search temple, deity or shrine in ${cityName}...`,
-      searchBtnLabel: 'Book Darshan Slot',
+      searchBtnLabel: cName.toLowerCase().includes('pooja') ? 'Book Pooja Slot' : 'Book Darshan Slot',
     };
   }
 

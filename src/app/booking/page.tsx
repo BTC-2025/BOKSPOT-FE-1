@@ -283,40 +283,40 @@ function TracksContent() {
                 {
                   id: 'metro',
                   icon: Train,
-                  label: 'Metro',
-                  subtitle: 'Urban Rail',
+                  label: 'Track Metro',
+                  subtitle: 'Track your metro trip',
                   tag: 'Live',
                   iconBg: 'bg-orange-500/15 text-orange-500',
                 },
                 {
                   id: 'flight',
                   icon: Plane,
-                  label: 'Flights',
-                  subtitle: 'Terminals',
+                  label: 'Track Flights',
+                  subtitle: 'Track any flight live',
                   tag: 'Live',
                   iconBg: 'bg-blue-500/15 text-blue-500',
                 },
                 {
                   id: 'train',
                   icon: Train,
-                  label: 'Trains',
-                  subtitle: 'IRCTC',
+                  label: 'Track Trains',
+                  subtitle: 'Track PNR & train status',
                   tag: 'Platform',
                   iconBg: 'bg-indigo-500/15 text-indigo-500',
                 },
                 {
                   id: 'bus',
                   icon: Bus,
-                  label: 'Buses',
-                  subtitle: 'Intercity',
+                  label: 'Track Buses',
+                  subtitle: 'Track bus live on map',
                   tag: 'GPS',
                   iconBg: 'bg-amber-500/15 text-amber-500',
                 },
                 {
                   id: 'cab',
                   icon: QrCode,
-                  label: 'More Bookings',
-                  subtitle: 'All Your Services in One Place',
+                  label: 'Track Others',
+                  subtitle: 'Track any BokSpot ID',
                   tag: 'ETA',
                   iconBg: 'bg-emerald-500/15 text-emerald-500',
                 },
@@ -341,7 +341,7 @@ function TracksContent() {
                     <img
                       src={id === 'cab' ? '/images/transport/more-bookings.jpg?v=2' : `/images/transport/${id}.png`}
                       alt={label}
-                      className={`w-20 h-20 -my-3 -ml-1 object-contain shrink-0 transition-transform group-hover:scale-105 ${id === 'cab' ? 'mix-blend-multiply dark:mix-blend-normal' : 'drop-shadow-md'}`}
+                      className={`w-20 h-20 -my-3 -ml-1 object-contain shrink-0 transition-transform group-hover:scale-105 mix-blend-multiply dark:mix-blend-normal ${id === 'metro' || id === 'flight' ? 'scale-110' : ''}`}
                     />
 
                     {/* Middle: Title & Subtitle */}
@@ -352,16 +352,6 @@ function TracksContent() {
                       </span>
                     </div>
 
-                    {/* Right: Simplified Live Count Badge (hidden when 0) */}
-                    {matchingCount > 0 && (
-                      <span
-                        title={`${matchingCount} trips with live tracking`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E7F6EE] text-[#0F7A4B] text-[12px] font-semibold shrink-0 mr-1"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0F7A4B] shrink-0" />
-                        <span>{matchingCount} live</span>
-                      </span>
-                    )}
                   </button>
                 );
               })}

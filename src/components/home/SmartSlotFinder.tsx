@@ -336,7 +336,7 @@ export function SmartSlotFinder() {
                 >
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     {activeService?.image && (
-                      <div className="relative shrink-0 grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-2xs">
+                      <div className="relative shrink-0 grid place-items-center h-9 w-9">
                         <img
                           src={activeService.image}
                           alt={activeService.label}
@@ -384,7 +384,7 @@ export function SmartSlotFinder() {
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
                               {service.image && (
-                                <div className="relative shrink-0 grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-2xs">
+                                <div className="relative shrink-0 grid place-items-center h-9 w-9">
                                   <img
                                     src={service.image}
                                     alt={service.label}

@@ -745,7 +745,7 @@ function CategoriesContent() {
                   >
                     {/* Col 1: Icon + Name + Group */}
                     <div className="w-full md:col-span-5 grid grid-cols-[56px_1fr] sm:grid-cols-[64px_1fr] gap-4 items-center">
-                      <div className="relative shrink-0 grid place-items-center h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-gradient-to-b from-white to-slate-50 ring-1 ring-slate-100 shadow-sm">
+                      <div className="relative shrink-0 grid place-items-center h-14 w-14 sm:h-16 sm:w-16">
                         <img
                           src={imgSrc}
                           alt={item.name}
