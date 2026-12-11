@@ -31,23 +31,23 @@ export default function ConnectedJourneysPage() {
           const list = Array.isArray(data?.data)
             ? data.data
             : Array.isArray(data?.bookings)
-            ? data.bookings
-            : Array.isArray(data)
-            ? data
-            : [];
+              ? data.bookings
+              : Array.isArray(data)
+                ? data
+                : [];
           if (active && list.length > 0) {
             setBookings(list);
             return;
           }
         }
-      } catch {}
+      } catch { }
       try {
         const raw = localStorage.getItem('bokspot_bookings') || localStorage.getItem('bookings');
         if (raw && active) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) setBookings(parsed);
         }
-      } catch {}
+      } catch { }
     })();
     return () => { active = false; };
   }, []);
@@ -167,11 +167,10 @@ export default function ConnectedJourneysPage() {
                   key={j.id}
                   type="button"
                   onClick={() => setActiveJourneyId(j.id)}
-                  className={`px-4 py-2 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
-                    active
+                  className={`px-4 py-2 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${active
                       ? 'bg-[#0A3161] text-white border-[#0A3161] shadow-sm'
                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-slate-300'
-                  }`}
+                    }`}
                 >
                   {j.title} <span className="opacity-70 ml-1">({j.id})</span>
                 </button>
@@ -343,9 +342,9 @@ export default function ConnectedJourneysPage() {
               </p>
             ) : (
               <div className="max-h-72 overflow-y-auto space-y-2">
-                {availableBookings.map((b: any) => (
+                {availableBookings.map((b: any, idx: number) => (
                   <button
-                    key={b.id}
+                    key={`${b.id || b.bookingCode || 'bk'}-${idx}`}
                     type="button"
                     onClick={() => {
                       addBookingToJourney(selectedJourney.id, b.id);
