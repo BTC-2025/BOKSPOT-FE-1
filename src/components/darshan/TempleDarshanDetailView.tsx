@@ -127,7 +127,15 @@ export default function TempleDarshanDetailView({
       ? d.tiers
       : [{ id: 'tier-1', name: isPooja ? 'Archana' : 'Special Darshan', price: bookingModalListing?.price ?? 100 }];
     const selectedTier = tiers.find((t: any) => t.id === selectedTierId) || tiers[0];
-    const addonsList: any[] = Array.isArray(d.addons) ? d.addons : [];
+    const paidInfoAddons: any[] = Array.isArray(d.templeInfoItems)
+      ? d.templeInfoItems
+          .filter((x: any) => x.feeType === 'paid' && Number(x.price) > 0)
+          .map((x: any) => ({ id: x.id || x.name, name: x.name, price: Number(x.price) }))
+      : [];
+    const addonsList: any[] = [
+      ...(Array.isArray(d.addons) ? d.addons : []),
+      ...paidInfoAddons.filter((p) => !(Array.isArray(d.addons) ? d.addons : []).some((a: any) => a.name === p.name)),
+    ];
     const addonsTotal = addonsList
       .filter((a: any) => selectedAddons.includes(a.name))
       .reduce((sum: number, a: any) => sum + (Number(a.price) || 0), 0);
@@ -156,6 +164,7 @@ export default function TempleDarshanDetailView({
           devotees,
           darshanTier: selectedTier?.name || 'Darshan',
           ...(isPooja ? {
+            faith: d.faith || 'hindu',
             poojaType: d.poojaType || 'Archana',
             sankalpamName,
             nakshatra,
@@ -228,7 +237,16 @@ export default function TempleDarshanDetailView({
     const isInfoOnly = d.ticketMode === 'info_only';
     const pincode = d.pincode ? ` – ${d.pincode}` : '';
     const addressLine = `${fullAddress}${pincode}`;
-    const addons: any[] = Array.isArray(d.addons) ? d.addons : [];
+    const paidInfoAddons: any[] = Array.isArray(d.templeInfoItems)
+      ? d.templeInfoItems
+          .filter((x: any) => x.feeType === 'paid' && Number(x.price) > 0)
+          .map((x: any) => ({ id: x.id || x.name, name: x.name, price: Number(x.price) }))
+      : [];
+    const baseAddons: any[] = Array.isArray(d.addons) ? d.addons : [];
+    const addons: any[] = [
+      ...baseAddons,
+      ...paidInfoAddons.filter((p) => !baseAddons.some((a: any) => a.name === p.name)),
+    ];
     const openDaysSummary = (() => {
       if (!d.weeklySchedule || typeof d.weeklySchedule !== 'object') return '';
       const dayLabels: Record<string, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
@@ -322,7 +340,11 @@ export default function TempleDarshanDetailView({
                       </div>
                     )}
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0F294A]/90 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                      {m.isInfoOnly ? 'INFO ONLY' : isPooja ? ((m as any).d?.poojaType || 'POOJA SLOT') : 'SPECIAL DARSHAN'}
+                      {m.isInfoOnly
+                        ? 'INFO ONLY'
+                        : isPooja
+                        ? ((m as any).d?.faith === 'christian' ? 'MASS INTENTION' : (m as any).d?.faith === 'muslim' ? 'OFFERING / DUA' : ((m as any).d?.poojaType || 'POOJA SLOT'))
+                        : ((m as any).d?.faith === 'christian' ? 'VISIT SLOT' : (m as any).d?.faith === 'muslim' ? 'ZIYARAT SLOT' : 'SPECIAL DARSHAN')}
                     </span>
                   </div>
                   <div>
@@ -399,6 +421,22 @@ export default function TempleDarshanDetailView({
                       {m.policyParts.join(' • ')}
                     </div>
                   )}
+                  {Array.isArray((m as any).d?.templeInfoItems) && (m as any).d.templeInfoItems.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {(m as any).d.templeInfoItems.map((item: any) => (
+                        <span key={item.id || item.name} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200/70">
+                          {item.name}: {item.feeType === 'paid' ? `₹${item.price || 0}` : 'Free'}
+                          {(item.timing || item.place || item.note) ? ` (${[item.timing, item.place, item.note].filter(Boolean).join(' • ')})` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {Array.isArray((m as any).d?.restrictions) && (m as any).d.restrictions.length > 0 && (
+                    <div className="text-[11px] text-rose-600 font-semibold">
+                      <span className="font-bold">Restrictions: </span>
+                      {(m as any).d.restrictions.join(' • ')}
+                    </div>
+                  )}
                 </div>
 
                 {/* Right: Price & CTA */}
@@ -422,7 +460,9 @@ export default function TempleDarshanDetailView({
                       }}
                       className="w-full py-3 px-5 rounded-full bg-[#0F294A] hover:bg-[#173b69] text-white text-xs font-extrabold tracking-wide transition-colors"
                     >
-                      {isPooja ? 'BOOK POOJA SLOT →' : 'BOOK DARSHAN PASS →'}
+                      {isPooja
+                        ? ((m as any).d?.faith === 'christian' ? 'BOOK PRAYER SLOT →' : (m as any).d?.faith === 'muslim' ? 'BOOK OFFERING SLOT →' : 'BOOK POOJA SLOT →')
+                        : ((m as any).d?.faith === 'christian' ? 'BOOK VISIT SLOT →' : (m as any).d?.faith === 'muslim' ? 'BOOK ZIYARAT SLOT →' : 'BOOK DARSHAN PASS →')}
                     </button>
                   ) : (
                     <button
@@ -498,7 +538,9 @@ export default function TempleDarshanDetailView({
                       onClick={() => openBookingModal(detailModalListing)}
                       className="px-6 py-3 rounded-full bg-[#0F294A] hover:bg-[#173b69] text-white text-xs font-extrabold"
                     >
-                      {isPooja ? 'BOOK POOJA SLOT →' : 'BOOK DARSHAN PASS →'}
+                      {isPooja
+                        ? ((m as any).d?.faith === 'christian' ? 'BOOK PRAYER SLOT →' : (m as any).d?.faith === 'muslim' ? 'BOOK OFFERING SLOT →' : 'BOOK POOJA SLOT →')
+                        : ((m as any).d?.faith === 'christian' ? 'BOOK VISIT SLOT →' : (m as any).d?.faith === 'muslim' ? 'BOOK ZIYARAT SLOT →' : 'BOOK DARSHAN PASS →')}
                     </button>
                   )}
                 </div>
@@ -749,16 +791,34 @@ export default function TempleDarshanDetailView({
                   </div>
                 )}
 
-                {/* Sankalpam Details (Pooja only) */}
+                {/* Sankalpam / Intention / Dua Details */}
                 {isPooja && (
                   <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200/70 space-y-3">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">Sankalpam Details</div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">
+                      {(bookingModalListing?.darshanData?.faith || 'hindu') === 'christian'
+                        ? 'Mass Intention / Prayer Details'
+                        : (bookingModalListing?.darshanData?.faith || 'hindu') === 'muslim'
+                        ? 'Dua / Offering Details'
+                        : 'Sankalpam Details'}
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[10px] font-bold uppercase text-slate-600 block mb-1">Devotee Name *</label>
+                        <label className="text-[10px] font-bold uppercase text-slate-600 block mb-1">
+                          {(bookingModalListing?.darshanData?.faith || 'hindu') === 'christian'
+                            ? 'Intention For *'
+                            : (bookingModalListing?.darshanData?.faith || 'hindu') === 'muslim'
+                            ? 'Name for Dua *'
+                            : 'Devotee Name *'}
+                        </label>
                         <input
                           type="text"
-                          placeholder="e.g. Karthik R"
+                          placeholder={
+                            (bookingModalListing?.darshanData?.faith || 'hindu') === 'christian'
+                              ? 'e.g. John Doe (Living / Departed)'
+                              : (bookingModalListing?.darshanData?.faith || 'hindu') === 'muslim'
+                              ? 'e.g. Ayesha / Family'
+                              : 'e.g. Karthik R'
+                          }
                           value={sankalpamName}
                           onChange={(e) => setSankalpamName(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"

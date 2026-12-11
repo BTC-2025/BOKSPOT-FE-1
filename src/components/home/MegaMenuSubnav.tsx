@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { AVAILABLE_SHORTCUTS } from '@/store/useShortcutStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronDown,
@@ -738,8 +739,15 @@ export function MegaMenuSubnav() {
                               {/* Card Header: Emoji/Icon + Title */}
                               <div className="flex items-start justify-between gap-2 mb-2">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="h-8 w-8 rounded-xl bg-[color:var(--color-surface-container)] flex items-center justify-center text-lg shrink-0 group-hover:scale-110 group-hover:rotate-6 transition-transform shadow-xs">
-                                    <span>{item.emoji}</span>
+                                  <div className="h-8 w-8 rounded-xl bg-[color:var(--color-surface-container)] flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+                                    {(() => {
+                                      const matchedImg = AVAILABLE_SHORTCUTS.find((s) => s.label === item.name)?.image;
+                                      return matchedImg ? (
+                                        <img src={matchedImg} alt={item.name} className="h-7 w-7 object-contain mix-blend-multiply" />
+                                      ) : (
+                                        <span>{item.emoji}</span>
+                                      );
+                                    })()}
                                   </div>
                                   <div className="min-w-0">
                                     <h4 className="text-xs font-black text-[color:var(--color-on-surface)] group-hover:text-[#ff6325] transition-colors leading-snug truncate">

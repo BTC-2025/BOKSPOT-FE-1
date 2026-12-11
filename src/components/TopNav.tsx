@@ -9,6 +9,7 @@ import { ChevronDown } from 'lucide-react';
 import { useLocationStore, useUIStore, useUserStore, useCartStore, useWishlistStore, useBookingFlowStore } from '../lib/store';
 import { LiveClock } from './LiveClock';
 import { ALL_SEARCHABLE_SERVICES, SearchableService, SERVICE_SYNONYMS } from '../lib/searchData';
+import { AVAILABLE_SHORTCUTS } from '../store/useShortcutStore';
 import { compressImage } from '../lib/imageUtils';
 import { LocationSelectorModal } from './LocationSelectorModal';
 import { UtilityDrawer } from './UtilityDrawer';
@@ -515,7 +516,14 @@ export function TopNav({
                             }`}
                         >
                           <div className="flex items-center gap-3">
-                            <span className="text-base">{service.emoji}</span>
+                            {(() => {
+                              const matchedImg = AVAILABLE_SHORTCUTS.find((s) => s.label === service.name)?.image;
+                              return matchedImg ? (
+                                <img src={matchedImg} alt={service.name} className="h-6 w-6 object-contain mix-blend-multiply shrink-0" />
+                              ) : (
+                                <span className="text-base">{service.emoji}</span>
+                              );
+                            })()}
                             <div className="text-left font-sans">
                               <span className="text-xs block font-bold">{service.name}</span>
                               <span className="text-[9px] text-outline block mt-0.5">

@@ -386,7 +386,6 @@ export const SERVICE_GROUPS = [
         items: [
           { name: 'Temple Darshan Booking', emoji: '🛕' },
           { name: 'Pooja Slot Booking', emoji: '🪔' },
-          { name: 'Pilgrimage Packages', emoji: '📿' }
         ]
       }
     ]

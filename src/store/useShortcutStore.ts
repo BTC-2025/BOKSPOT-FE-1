@@ -68,7 +68,6 @@ export const AVAILABLE_SHORTCUTS: Shortcut[] = [
   // Religious Services
   { id: 'darshan', label: 'Temple Darshan Booking', icon: 'temple_hindu', image: '/images/categories/religious/darshan.jpg', actionType: 'link', actionTarget: '/religious-government/darshan' },
   { id: 'pooja', label: 'Pooja Slot Booking', icon: 'self_care', image: '/images/categories/religious/pooja.jpg', actionType: 'link', actionTarget: '/religious-government/pooja' },
-  { id: 'pilgrimage', label: 'Pilgrimage Packages', icon: 'map', image: '/images/categories/religious/pilgrimage.jpg', actionType: 'link', actionTarget: '/religious-government/pilgrimage' },
 
   // Rental & Equipment Booking
   { id: 'cycle-rental', label: 'Cycle Rental', icon: 'pedal_bike', image: '/images/categories/equipment/cycle-rental.jpg', actionType: 'link', actionTarget: '/rental-equipment/cycle-rental' },

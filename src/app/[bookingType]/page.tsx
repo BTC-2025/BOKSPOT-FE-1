@@ -263,7 +263,6 @@ const CATEGORY_DATA: Record<string, {
         categories: [
           { name: 'Temple Darshan Booking', emoji: '🛕', slug: 'darshan', desc: 'Book special darshan passes and entry tickets' },
           { name: 'Pooja Slot Booking', emoji: '🪔', slug: 'pooja', desc: 'Book slots for specific temple rituals and poojas' },
-          { name: 'Pilgrimage Packages', emoji: '🚕', slug: 'pilgrimage', desc: 'Book specialized travel packages for pilgrimage sites' },
         ]
       }
     ],

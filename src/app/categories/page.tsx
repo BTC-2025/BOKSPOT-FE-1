@@ -469,7 +469,7 @@ function CategoriesContent() {
       tag: 'ALL',
       iconSrc: '/images/user_icons/all-services.png',
       desc: 'Browse entire directory',
-      badge: '56 TOTAL',
+      badge: '55 TOTAL',
       badgeClass: 'bg-[#0a3161]/10 dark:bg-blue-950/60 text-[#0a3161] dark:text-blue-300 border-[#0a3161]/20 dark:border-blue-800',
       bgGlow: 'from-[#0a3161]/10 via-[#0a3161]/3 to-transparent',
     },
@@ -528,11 +528,11 @@ function CategoriesContent() {
       bgGlow: 'from-sky-500/10 via-sky-500/3 to-transparent',
     },
     {
-      title: 'Darshan & Pooja',
+      title: 'Religious Places',
       tag: 'Religious Services',
       iconSrc: '/images/user_icons/darshan-pooja.png',
-      desc: 'Temple darshan & pilgrimage',
-      badge: '3 PASSES',
+      desc: 'Temples, Churches & Dargahs',
+      badge: '2 PASSES',
       badgeClass: 'bg-[#eff6ff] dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-300 border-[#bfdbfe] dark:border-blue-800',
       bgGlow: 'from-blue-500/10 via-blue-500/3 to-transparent',
     },
@@ -624,8 +624,8 @@ function CategoriesContent() {
                   key={bento.title}
                   onClick={() => handleSelectCategory(bento.tag)}
                   className={`group relative p-2.5 sm:p-3 rounded-[20px] border text-left flex items-center gap-2.5 sm:gap-3 transition-all duration-200 cursor-pointer overflow-hidden min-h-[76px] sm:min-h-[82px] ${isSelected
-                      ? 'bg-[#0a3161]/[0.08] dark:bg-blue-950/40 border-[#0a3161] dark:border-blue-400'
-                      : 'bg-slate-50/80 dark:bg-[#121722]/80 hover:bg-slate-100 dark:hover:bg-[#171d2b] border-slate-200/80 dark:border-white/10 hover:border-[#0a3161]/40 dark:hover:border-blue-400/50'
+                    ? 'bg-[#0a3161]/[0.08] dark:bg-blue-950/40 border-[#0a3161] dark:border-blue-400'
+                    : 'bg-slate-50/80 dark:bg-[#121722]/80 hover:bg-slate-100 dark:hover:bg-[#171d2b] border-slate-200/80 dark:border-white/10 hover:border-[#0a3161]/40 dark:hover:border-blue-400/50'
                     }`}
                 >
                   {/* Category-Specific Soft Atmospheric Gradient Wash */}
@@ -638,8 +638,8 @@ function CategoriesContent() {
                   <div className="absolute top-2 right-2.5 z-20">
                     <span
                       className={`text-[8px] font-bold tracking-wider px-2 py-0.5 rounded-full border shrink-0 transition-all ${isSelected
-                          ? 'bg-[#0a3161] dark:bg-blue-600 text-white border-[#0a3161] dark:border-blue-500'
-                          : `${bento.badgeClass} border-slate-200/90 dark:border-white/15`
+                        ? 'bg-[#0a3161] dark:bg-blue-600 text-white border-[#0a3161] dark:border-blue-500'
+                        : `${bento.badgeClass} border-slate-200/90 dark:border-white/15`
                         }`}
                     >
                       {bento.badge}
@@ -662,8 +662,8 @@ function CategoriesContent() {
                   <div className="relative z-10 flex-1 min-w-0 pr-6 pt-1">
                     <h3
                       className={`font-bold text-[12px] sm:text-[12.5px] tracking-tight leading-tight transition-colors truncate ${isSelected
-                          ? 'text-[#0a3161] dark:text-blue-400 font-black'
-                          : 'text-slate-800 dark:text-slate-100 group-hover:text-[#0a3161] dark:group-hover:text-blue-400'
+                        ? 'text-[#0a3161] dark:text-blue-400 font-black'
+                        : 'text-slate-800 dark:text-slate-100 group-hover:text-[#0a3161] dark:group-hover:text-blue-400'
                         }`}
                     >
                       {bento.title}
@@ -677,8 +677,8 @@ function CategoriesContent() {
                   <div className="absolute bottom-2 right-2.5 z-20">
                     <div
                       className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${isSelected
-                          ? 'bg-[#0a3161] dark:bg-blue-600 text-white'
-                          : 'bg-slate-100/90 dark:bg-white/10 text-slate-400 dark:text-slate-300 group-hover:bg-[#0a3161] dark:group-hover:bg-blue-600 group-hover:text-white'
+                        ? 'bg-[#0a3161] dark:bg-blue-600 text-white'
+                        : 'bg-slate-100/90 dark:bg-white/10 text-slate-400 dark:text-slate-300 group-hover:bg-[#0a3161] dark:group-hover:bg-blue-600 group-hover:text-white'
                         }`}
                     >
                       <ChevronRight size={11} strokeWidth={2.5} />

@@ -142,7 +142,6 @@ const CATEGORIES = [
   // Religious Services
   'Temple Darshan Booking',
   'Pooja Slot Booking',
-  'Pilgrimage Packages',
 
   // Rental & Equipment Booking
   'Cycle Rental',
