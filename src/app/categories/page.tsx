@@ -576,9 +576,9 @@ function CategoriesContent() {
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[color:var(--color-on-surface)] flex items-center gap-3">
                 <span>Categories</span>
                 <span className="text-xs font-bold text-[color:var(--color-outline)] px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10">
-                  56 Services Listed
+                  55 Services Listed
                 </span>
-                {activeGroup !== 'ALL' && (
+              {activeGroup !== 'ALL' && (
                   <span className="text-xs font-bold text-[color:var(--color-primary)] px-2.5 py-0.5 rounded-full bg-[color:var(--color-primary)]/10 border border-[color:var(--color-primary)]/20 flex items-center gap-1.5 shadow-2xs">
                     <span>Active: {activeGroup}</span>
                     <button
@@ -705,14 +705,23 @@ function CategoriesContent() {
                 </span>
               </h2>
             </div>
-            {activeGroup !== 'ALL' && (
+            <div className="flex items-center gap-3 self-start sm:self-auto">
+              <Link
+                href="/journeys"
+                className="px-3 py-1.5 rounded-full bg-[#0A3161] hover:bg-[#08264d] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs transition-all"
+              >
+                <span>Connected Journey</span>
+                <span>→</span>
+              </Link>
+              {activeGroup !== 'ALL' && (
               <button
                 onClick={() => setActiveGroup('ALL')}
                 className="text-[11px] font-bold text-[#FF5201] hover:underline cursor-pointer self-start sm:self-auto"
               >
-                Reset Filter (Show All 56 Services) &rarr;
+                Reset Filter (Show All 55 Services) &rarr;
               </button>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Desktop Table Headers (>= md) */}
@@ -757,10 +766,18 @@ function CategoriesContent() {
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-extrabold text-xs text-slate-900 group-hover:text-[#FF5201] transition-colors truncate">
-                          {item.name}
+                          {item.name === 'Temple Darshan Booking'
+                            ? 'Darshan & Visit Booking'
+                            : item.name === 'Pooja Slot Booking'
+                            ? 'Pooja & Prayer Booking'
+                            : item.name}
                         </h3>
                         <p className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
-                          {item.groupTitle} &bull; {item.subCategoryName}
+                          {item.name === 'Temple Darshan Booking'
+                            ? 'Religious Places • Temples, Churches & Dargahs'
+                            : item.name === 'Pooja Slot Booking'
+                            ? 'Religious Places • Pooja, Mass & Offerings'
+                            : `${item.groupTitle} • ${item.subCategoryName}`}
                         </p>
                       </div>
                     </div>
