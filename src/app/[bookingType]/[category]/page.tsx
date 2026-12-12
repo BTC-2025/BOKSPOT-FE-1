@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
-import { useLocationStore, useBookingFlowStore, useUserStore, ALL_CITIES, POPULAR_CITIES } from '../../../lib/store';
+import { useLocationStore, useBookingFlowStore, useUserStore, useWishlistStore, ALL_CITIES, POPULAR_CITIES } from '../../../lib/store';
 import { api, Service } from '../../../lib/api';
 import { calculateDistance } from '../../../lib/geoUtils';
 // import { getSportCategoryConfig } from '../../../lib/sportsData';
@@ -8864,9 +8864,34 @@ export default function ProviderDiscoveryPage() {
                                     </div>
                                   )}
 
-                                  <div className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white/80 hover:text-[#ff6325] hover:scale-110 transition-all shadow-sm">
-                                    <Heart size={13} />
-                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      const wishId = group.merchantId || group.merchantName || group.id;
+                                      useWishlistStore.getState().toggleItem({
+                                        id: wishId,
+                                        title: group.merchantName || group.name || 'Service',
+                                        price: Number(group.minPrice) || 0,
+                                        image: group.image,
+                                        tag: String(category || ''),
+                                      });
+                                    }}
+                                    aria-label="Toggle Wishlist"
+                                    className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white/80 hover:text-[#ff6325] hover:scale-110 transition-all shadow-sm cursor-pointer"
+                                  >
+                                    <Heart
+                                      size={13}
+                                      className={
+                                        useWishlistStore.getState().items.some(
+                                          (i: any) => i.id === (group.merchantId || group.merchantName || group.id)
+                                        )
+                                          ? 'fill-rose-500 text-rose-500'
+                                          : ''
+                                      }
+                                    />
+                                  </button>
 
                                   {/* Bottom of Image: Price tag preview if available */}
                                   {group.minPrice && (

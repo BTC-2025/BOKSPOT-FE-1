@@ -305,6 +305,43 @@ const CATEGORY_THEMES: Record<string, CategoryTheme> = {
 };
 
 
+function getServiceBookingMode(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes('bus') || n.includes('train') || n.includes('ferry') || n.includes('boat') || n.includes('shuttle') || n.includes('cinema') || n.includes('movie') || n.includes('theatre') || n.includes('concert')) return 'Seat Selection';
+  if (n.includes('metro') || n.includes('festival') || n.includes('exhibition') || n.includes('workshop') || n.includes('class') || n.includes('gym') || n.includes('fitness') || n.includes('yoga')) return 'Ticket / Pass';
+  if (n.includes('flight') || n.includes('cab') || n.includes('taxi') || n.includes('doctor') || n.includes('clinic') || n.includes('dental') || n.includes('diagnostic') || n.includes('lab') || n.includes('therapy') || n.includes('counsel')) return 'Date & Time';
+  if (n.includes('hotel') || n.includes('resort') || n.includes('villa') || n.includes('homestay') || n.includes('hostel') || n.includes('camping')) return 'Room Selection';
+  if (n.includes('bike') || n.includes('car rental') || n.includes('self-drive') || n.includes('equipment') || n.includes('camera') || n.includes('audio') || n.includes('rental') || n.includes('desk') || n.includes('meeting') || n.includes('coworking') || n.includes('studio') || n.includes('office')) return 'Duration Based';
+  if (n.includes('restaurant') || n.includes('dining')) return 'Table Reservation';
+  if (n.includes('darshan')) return 'Darshan Slot';
+  if (n.includes('helicopter') || n.includes('pet') || n.includes('babysit') || n.includes('care') || n.includes('cleaning') || n.includes('repair')) return 'Request Based';
+  if (n.includes('gaming') || n.includes('football') || n.includes('turf') || n.includes('cricket') || n.includes('badminton') || n.includes('tennis') || n.includes('basketball') || n.includes('swimming') || n.includes('play arena') || n.includes('indoor play') || n.includes('salon') || n.includes('spa') || n.includes('pooja') || n.includes('prayer')) return 'Slot Selection';
+  return 'Slot Selection';
+}
+
+function getBookingButtonLabel(mode: string): string {
+  switch (mode) {
+    case 'Seat Selection':
+      return 'Book Seat';
+    case 'Ticket / Pass':
+      return 'Get Ticket';
+    case 'Date & Time':
+      return 'Book Now';
+    case 'Room Selection':
+      return 'Book Room';
+    case 'Duration Based':
+      return 'Rent Now';
+    case 'Table Reservation':
+      return 'Book Table';
+    case 'Darshan Slot':
+      return 'Book Darshan';
+    case 'Request Based':
+      return 'Request';
+    default:
+      return 'Book Slot';
+  }
+}
+
 function getServiceSubtitle(name: string): string {
   const n = name.toLowerCase();
   if (n.includes('bus')) return 'State & private bus routes';
@@ -726,10 +763,11 @@ function CategoriesContent() {
 
           {/* Desktop Table Headers (>= md) */}
           <div className="sticky top-0 z-10 hidden md:grid md:grid-cols-12 gap-3 px-6 py-2.5 text-[10px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-100 bg-slate-50/95 backdrop-blur-xs">
-            <span className="col-span-4">Service &amp; Category</span>
-            <span className="col-span-3">Features &amp; Highlights</span>
+            <span className="col-span-3">Service &amp; Category</span>
+            <span className="col-span-2">Features &amp; Highlights</span>
+            <span className="col-span-2">Booking Mode</span>
             <span className="col-span-2">Rating &amp; Reviews</span>
-            <span className="col-span-1">Tariff</span>
+            <span className="col-span-1 text-right">Tariff</span>
             <span className="col-span-2 text-right">Instant Action</span>
           </div>
 
@@ -744,6 +782,8 @@ function CategoriesContent() {
                 const serviceHref = getHrefForCategoryItem(item.groupTitle, item.name);
                 const price = getServicePrice(item.name);
                 const subtitle = getServiceSubtitle(item.name);
+                const bookingMode = getServiceBookingMode(item.name);
+                const ctaLabel = getBookingButtonLabel(bookingMode);
 
                 const imgSrc = getServiceImage(item.name);
                 const is3dIcon = imgSrc.startsWith('/images/stay_icons/') || imgSrc.startsWith('/images/sports_icons/') || imgSrc.startsWith('/images/entertainment_icons/') || imgSrc.startsWith('/images/lifestyle_icons/') || imgSrc.startsWith('/images/workspace_icons/') || imgSrc.startsWith('/images/personal_icons/') || imgSrc.startsWith('/images/travel_icons/') || imgSrc.startsWith('/images/transport/') || imgSrc.startsWith('/images/equipment_icons/') || imgSrc.startsWith('/images/religious_icons/') || imgSrc.startsWith('/images/categories/');
@@ -751,10 +791,10 @@ function CategoriesContent() {
                 return (
                   <div
                     key={`${item.groupTitle}-${item.name}`}
-                    className="flex flex-col md:grid md:grid-cols-12 gap-3 px-4 sm:px-6 min-h-[84px] py-3 border-b border-slate-100 last:border-b-0 hover:bg-orange-50/40 transition-colors duration-200 items-center group"
+                    className="flex flex-col md:grid md:grid-cols-12 gap-3 px-4 sm:px-6 min-h-[76px] py-2 border-b border-slate-100 last:border-b-0 hover:bg-orange-50/40 transition-colors duration-200 items-center group"
                   >
                     {/* Col 1: Icon + Name + Group */}
-                    <div className="w-full md:col-span-4 grid grid-cols-[56px_1fr] sm:grid-cols-[64px_1fr] gap-4 items-center">
+                    <div className="w-full md:col-span-3 grid grid-cols-[56px_1fr] sm:grid-cols-[64px_1fr] gap-4 items-center">
                       <div className="relative shrink-0 grid place-items-center h-14 w-14 sm:h-16 sm:w-16">
                         <img
                           src={imgSrc}
@@ -784,21 +824,30 @@ function CategoriesContent() {
                     </div>
 
                     {/* Col 2: Features & Highlights */}
-                    <div className="hidden md:flex md:col-span-3 items-center gap-2 text-[11px] text-slate-600 font-medium min-w-0">
+                    <div className="hidden md:flex md:col-span-2 items-center gap-2 text-[11px] text-slate-600 font-medium min-w-0">
                       <span className="truncate">{subtitle}</span>
                     </div>
 
-                    {/* Col 3: Rating & Reviews */}
+                    {/* Col 3: Booking Mode */}
+                    <div className="hidden md:flex md:col-span-2 items-center min-w-0">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-bold text-[10px] tracking-wide truncate">
+                        {bookingMode}
+                      </span>
+                    </div>
+
+                    {/* Col 4: Rating & Reviews */}
                     <div className="hidden md:flex md:col-span-2 items-center gap-1.5 text-[11px]">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 font-extrabold text-[11px]">
                         ★ 4.9
                       </span>
-                      <span className="text-[10px] text-slate-400 font-semibold">Verified</span>
+                      <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-500 font-semibold">
+                        <span className="text-emerald-600 font-bold">✓</span> (2.3k)
+                      </span>
                     </div>
 
-                    {/* Col 4: Price Tag */}
-                    <div className="w-full md:col-span-1 flex items-center justify-between md:justify-start">
-                      <span className="text-xs font-extrabold text-slate-900 px-2.5 py-1 rounded-xl bg-slate-100/80 border border-slate-200/70">
+                    {/* Col 5: Price Tag */}
+                    <div className="w-full md:col-span-1 flex items-center justify-between md:justify-end">
+                      <span className="text-xs font-extrabold text-slate-900 px-2.5 py-1 rounded-xl bg-slate-100/80 border border-slate-200/70 tabular-nums">
                         {price}
                       </span>
                       <div className="md:hidden">
@@ -806,7 +855,7 @@ function CategoriesContent() {
                           href={serviceHref}
                           className="px-4 py-2 rounded-xl bg-[#FF5201] hover:shadow-md active:scale-[0.98] text-white font-extrabold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
                         >
-                          <span>Book Slot</span>
+                          <span>{ctaLabel}</span>
                           <ArrowRight size={13} />
                         </Link>
                       </div>
@@ -818,7 +867,7 @@ function CategoriesContent() {
                         href={serviceHref}
                         className="px-4 py-2 rounded-xl bg-[#FF5201] hover:shadow-md active:scale-[0.98] text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
                       >
-                        <span>Book Slot</span>
+                        <span>{ctaLabel}</span>
                         <ArrowRight size={13} />
                       </Link>
                     </div>

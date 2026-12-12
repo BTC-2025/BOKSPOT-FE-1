@@ -1,837 +1,1346 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useBookingFlowStore } from '../../lib/store';
 import {
-  ArrowLeft, ArrowRight, Activity, Database, Cpu, Server, TrendingUp, Users, IndianRupee,
-  Clock, Lock, User, Eye, EyeOff, AlertCircle, ShieldCheck, CheckCircle2,
-  XCircle, Sliders, Settings, Building2, ChevronRight, ToggleLeft, ToggleRight,
-  Calendar
+  ArrowLeft, Activity, TrendingUp, Users, IndianRupee,
+  Clock, Lock, User, AlertCircle, ShieldCheck, CheckCircle2,
+  XCircle, Sliders, Building2, Download, Search, MoreVertical,
+  MessageSquare, Send, AlertTriangle, FileText, X, RefreshCw
 } from 'lucide-react';
 
-interface MerchantRecord {
+type AdminTab = 'overview' | 'tickets' | 'users' | 'merchants' | 'settings' | 'audit';
+
+interface AdminUser {
   id: string;
   name: string;
-  category: string;
+  email: string;
+  phone: string;
+  phoneVerified: boolean;
+  role: 'Customer' | 'Merchant' | 'Staff' | 'Admin';
   status: 'ACTIVE' | 'SUSPENDED';
+  lastLogin: string;
+  bookingsCount: number;
+  joinedDate: string;
+  devices: string[];
+  ticketsCount: number;
+}
+
+interface AdminMerchant {
+  id: string;
+  name: string;
+  owner: string;
+  category: string;
+  city: string;
+  kycStatus: 'VERIFIED' | 'PENDING';
+  approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED';
+  commissionRate: number;
   listingsCount: number;
   rating: number;
 }
 
-interface ServiceCommissionRowProps {
-  svc: any;
-  commissionRate: number;
-  updateService: (svc: any) => void;
-  showToast: (msg: string) => void;
+interface TicketMessage {
+  sender: 'user' | 'admin' | 'note';
+  author: string;
+  text: string;
+  time: string;
 }
 
-function ServiceCommissionRow({ svc, commissionRate, updateService, showToast }: ServiceCommissionRowProps) {
-  const hasOverride = svc.customCommissionRate !== undefined;
-  const [localInput, setLocalInput] = useState(hasOverride ? String(svc.customCommissionRate) : '');
-
-  // Keep in sync with store changes
-  useEffect(() => {
-    setLocalInput(hasOverride ? String(svc.customCommissionRate) : '');
-  }, [svc.customCommissionRate, hasOverride]);
-
-  return (
-    <tr className="hover:bg-white/[0.005] transition-colors">
-      <td className="p-4 pl-6 font-extrabold text-white">{svc.name}</td>
-      <td className="p-4 text-[color:var(--color-on-surface-variant)] font-semibold">{svc.merchant}</td>
-      <td className="p-4">
-        <span className="badge badge-primary text-[9px] py-0.5 px-2 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-full font-bold">
-          {svc.category}
-        </span>
-      </td>
-      <td className="p-4 text-right font-bold text-white">₹{svc.price}</td>
-      <td className="p-4 text-center font-medium text-slate-500">{commissionRate}%</td>
-      <td className="p-4 text-center">
-        <div className="inline-flex items-center gap-1.5">
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="any"
-            placeholder={String(commissionRate)}
-            value={localInput}
-            onFocus={(e) => e.target.select()}
-            onBlur={() => {
-              if (localInput === '') {
-                if (hasOverride) {
-                  const { customCommissionRate, ...rest } = svc;
-                  updateService(rest);
-                  showToast(`Reset commission for "${svc.name}" to default.`);
-                }
-              } else {
-                let val = parseFloat(localInput);
-                if (!isNaN(val)) {
-                  val = Math.max(0, Math.min(100, val));
-                  setLocalInput(String(val));
-                }
-              }
-            }}
-            onChange={(e) => {
-              let rawVal = e.target.value;
-              if (rawVal.startsWith('0') && rawVal.length > 1 && rawVal[1] !== '.') {
-                rawVal = rawVal.substring(1);
-              }
-              setLocalInput(rawVal);
-
-              if (rawVal === '') {
-                const { customCommissionRate, ...rest } = svc;
-                updateService(rest);
-                showToast(`Reset commission for "${svc.name}" to default.`);
-              } else {
-                let val = parseFloat(rawVal);
-                if (!isNaN(val)) {
-                  val = Math.max(0, Math.min(100, val));
-                  updateService({ ...svc, customCommissionRate: val });
-                  showToast(`Commission rate for "${svc.name}" set to ${val}%.`);
-                }
-              }
-            }}
-            className={`w-12 text-center py-0.5 rounded border text-xs font-bold focus:outline-none focus:border-[color:var(--color-primary)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${hasOverride
-                ? 'border-indigo-500/40 bg-indigo-500/5 text-indigo-400 font-extrabold'
-                : 'border-white/10 bg-white/[0.02] text-slate-500'
-              }`}
-          />
-          <span className={hasOverride ? 'text-indigo-400 font-bold' : 'text-slate-500 font-semibold'}>%</span>
-        </div>
-      </td>
-      <td className="p-4 pr-6 text-right">
-        {hasOverride && (
-          <button
-            onClick={() => {
-              const { customCommissionRate, ...rest } = svc;
-              updateService(rest);
-              setLocalInput('');
-              showToast(`Reset commission for "${svc.name}" to default.`);
-            }}
-            className="px-2 py-1 rounded border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-[9px] font-bold text-red-400 transition-colors cursor-pointer"
-          >
-            Reset
-          </button>
-        )}
-      </td>
-    </tr>
-  );
+interface SupportTicket {
+  id: string;
+  subject: string;
+  customerName: string;
+  merchant: string;
+  category: 'Refund' | 'Booking' | 'Payment';
+  priority: 'Urgent' | 'High' | 'Normal';
+  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+  assignedTo: string;
+  slaMinutesLeft: number;
+  bookingId: string;
+  amount: number;
+  createdAt: string;
+  messages: TicketMessage[];
 }
+
+interface AuditEntry {
+  id: string;
+  actor: string;
+  action: string;
+  target: string;
+  reason: string;
+  time: string;
+}
+
+const INITIAL_USERS: AdminUser[] = [
+  {
+    id: 'USR-101',
+    name: 'Vishnu Kumar KR',
+    email: 'vishnukumar002@bokspot.com',
+    phone: '+91 99887 76655',
+    phoneVerified: true,
+    role: 'Admin',
+    status: 'ACTIVE',
+    lastLogin: '2 min ago',
+    bookingsCount: 14,
+    joinedDate: 'Jan 12, 2026',
+    devices: ['Chrome on Windows', 'Bokspot Android App'],
+    ticketsCount: 0,
+  },
+  {
+    id: 'USR-102',
+    name: 'Karthik Subramanian',
+    email: 'karthik.travels@gmail.com',
+    phone: '+91 98401 22334',
+    phoneVerified: true,
+    role: 'Merchant',
+    status: 'ACTIVE',
+    lastLogin: '18 min ago',
+    bookingsCount: 0,
+    joinedDate: 'Feb 04, 2026',
+    devices: ['Safari on macOS'],
+    ticketsCount: 1,
+  },
+  {
+    id: 'USR-103',
+    name: 'Priya Dharshini',
+    email: 'priya.d@gmail.com',
+    phone: '+91 94440 55667',
+    phoneVerified: true,
+    role: 'Customer',
+    status: 'ACTIVE',
+    lastLogin: '1 hr ago',
+    bookingsCount: 9,
+    joinedDate: 'Mar 19, 2026',
+    devices: ['Bokspot iOS App'],
+    ticketsCount: 1,
+  },
+  {
+    id: 'USR-104',
+    name: 'Arunachalam S',
+    email: 'arun.chennai@yahoo.com',
+    phone: '+91 97890 11223',
+    phoneVerified: false,
+    role: 'Customer',
+    status: 'ACTIVE',
+    lastLogin: '3 hrs ago',
+    bookingsCount: 4,
+    joinedDate: 'Apr 02, 2026',
+    devices: ['Chrome on Android'],
+    ticketsCount: 1,
+  },
+  {
+    id: 'USR-105',
+    name: 'Meenakshi Sundaram',
+    email: 'meenakshi.stays@gmail.com',
+    phone: '+91 98940 77889',
+    phoneVerified: true,
+    role: 'Merchant',
+    status: 'ACTIVE',
+    lastLogin: 'Yesterday',
+    bookingsCount: 0,
+    joinedDate: 'May 11, 2026',
+    devices: ['Edge on Windows'],
+    ticketsCount: 0,
+  },
+  {
+    id: 'USR-106',
+    name: 'Suresh Babu',
+    email: 'suresh.support@bokspot.com',
+    phone: '+91 90030 44556',
+    phoneVerified: true,
+    role: 'Staff',
+    status: 'ACTIVE',
+    lastLogin: '5 min ago',
+    bookingsCount: 2,
+    joinedDate: 'Jun 01, 2026',
+    devices: ['Chrome on Windows'],
+    ticketsCount: 0,
+  },
+];
+
+const INITIAL_MERCHANTS: AdminMerchant[] = [
+  {
+    id: 'MRC-201',
+    name: 'KPN Travels & Coaches',
+    owner: 'Karthik Subramanian',
+    category: 'Bus',
+    city: 'Chennai',
+    kycStatus: 'VERIFIED',
+    approvalStatus: 'APPROVED',
+    commissionRate: 8,
+    listingsCount: 18,
+    rating: 4.8,
+  },
+  {
+    id: 'MRC-202',
+    name: 'Sri Murugan Darshan Seva',
+    owner: 'Raghavan Iyer',
+    category: 'Religious Places',
+    city: 'Madurai',
+    kycStatus: 'VERIFIED',
+    approvalStatus: 'PENDING',
+    commissionRate: 5,
+    listingsCount: 4,
+    rating: 4.9,
+  },
+  {
+    id: 'MRC-203',
+    name: 'Marina Turf & Arena',
+    owner: 'Vikramjit Singh',
+    category: 'Sports',
+    city: 'Chennai',
+    kycStatus: 'PENDING',
+    approvalStatus: 'PENDING',
+    commissionRate: 10,
+    listingsCount: 6,
+    rating: 4.6,
+  },
+  {
+    id: 'MRC-204',
+    name: 'Green Valley Resorts',
+    owner: 'Meenakshi Sundaram',
+    category: 'Hotels',
+    city: 'Coimbatore',
+    kycStatus: 'VERIFIED',
+    approvalStatus: 'APPROVED',
+    commissionRate: 12,
+    listingsCount: 11,
+    rating: 4.7,
+  },
+];
+
+const INITIAL_TICKETS: SupportTicket[] = [
+  {
+    id: 'TKT-4091',
+    subject: 'Double deduction on Bus seat booking',
+    customerName: 'Priya Dharshini',
+    merchant: 'KPN Travels & Coaches',
+    category: 'Refund',
+    priority: 'Urgent',
+    status: 'OPEN',
+    assignedTo: 'Suresh Babu',
+    slaMinutesLeft: 12,
+    bookingId: 'BOK-88241',
+    amount: 450,
+    createdAt: '8 min ago',
+    messages: [
+      { sender: 'user', author: 'Priya Dharshini', text: 'UPI debited ₹450 twice for Chennai to Madurai bus.', time: '8 min ago' },
+    ],
+  },
+  {
+    id: 'TKT-4090',
+    subject: 'Darshan slot time reschedule request',
+    customerName: 'Arunachalam S',
+    merchant: 'Sri Murugan Darshan Seva',
+    category: 'Booking',
+    priority: 'High',
+    status: 'IN_PROGRESS',
+    assignedTo: 'Vishnu Kumar KR',
+    slaMinutesLeft: -5,
+    bookingId: 'BOK-88190',
+    amount: 300,
+    createdAt: '35 min ago',
+    messages: [
+      { sender: 'user', author: 'Arunachalam S', text: 'Need to shift 6 AM slot to 9 AM slot tomorrow.', time: '35 min ago' },
+      { sender: 'note', author: 'Vishnu Kumar KR', text: 'Checking slot availability with temple desk.', time: '20 min ago' },
+    ],
+  },
+  {
+    id: 'TKT-4088',
+    subject: 'Invoice GSTIN not reflecting on PDF',
+    customerName: 'Karthik Subramanian',
+    merchant: 'Green Valley Resorts',
+    category: 'Payment',
+    priority: 'Normal',
+    status: 'RESOLVED',
+    assignedTo: 'Suresh Babu',
+    slaMinutesLeft: 45,
+    bookingId: 'BOK-87912',
+    amount: 3200,
+    createdAt: '2 hrs ago',
+    messages: [
+      { sender: 'user', author: 'Karthik Subramanian', text: 'Please regenerate invoice with company GSTIN.', time: '2 hrs ago' },
+      { sender: 'admin', author: 'Suresh Babu', text: 'Updated GSTIN and resent invoice to your email.', time: '1 hr ago' },
+    ],
+  },
+];
+
+const INITIAL_AUDIT: AuditEntry[] = [
+  {
+    id: 'AUD-901',
+    actor: 'Vishnu Kumar KR',
+    action: 'Approved Merchant',
+    target: 'Green Valley Resorts',
+    reason: 'KYC & GSTIN verified',
+    time: '1 hr ago',
+  },
+  {
+    id: 'AUD-900',
+    actor: 'Suresh Babu',
+    action: 'Resolved Ticket',
+    target: 'TKT-4088',
+    reason: 'Regenerated GST invoice',
+    time: '1 hr ago',
+  },
+];
+
+const LIVE_FEED = [
+  { id: '1', text: 'New booking: Bus (Chennai → Madurai) ₹450', time: '2 min ago', type: 'booking' },
+  { id: '2', text: 'Merchant signed up: Marina Turf & Arena', time: '9 min ago', type: 'merchant' },
+  { id: '3', text: 'Payment failed: UPI timeout on BOK-88245 (₹1,200)', time: '14 min ago', type: 'alert' },
+  { id: '4', text: 'Refund processed: ₹450 to Priya Dharshini', time: '22 min ago', type: 'refund' },
+];
 
 export default function SuperAdminPage() {
-  const { bookings, cancelBooking, completeBooking, merchants, toggleMerchantStatus, services, commissionRate, setCommissionRate, updateService } = useBookingFlowStore();
-  const [mounted, setMounted] = useState(false);
+  const { services = [], updateService } = useBookingFlowStore() as any;
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const options: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
-      return new Date(dateStr).toLocaleDateString('en', options);
-    } catch {
-      return dateStr;
-    }
-  };
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [toast, setToast] = useState<string | null>(null);
 
-  const formatBookedAt = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      const optionsDate: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
-      const optionsTime: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: true };
-      return `${d.toLocaleDateString('en', optionsDate)}, ${d.toLocaleTimeString('en', optionsTime)}`;
-    } catch {
-      return dateStr;
-    }
-  };
+  // Shared State
+  const [users, setUsers] = useState<AdminUser[]>(INITIAL_USERS);
+  const [merchants, setMerchants] = useState<AdminMerchant[]>(INITIAL_MERCHANTS);
+  const [tickets, setTickets] = useState<SupportTicket[]>(INITIAL_TICKETS);
+  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>(INITIAL_AUDIT);
 
-  // Auth state
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [usernameInput, setUsernameInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [loginSuccess, setLoginSuccess] = useState<string | null>(null);
+  // Overview
+  const [healthCheckedAt, setHealthCheckedAt] = useState('Just now');
 
-  // Dashboard configuration states
+  // Tickets Drawer & Filters
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [ticketFilterStatus, setTicketFilterStatus] = useState<string>('ALL');
+  const [ticketFilterPriority, setTicketFilterPriority] = useState<string>('ALL');
+  const [replyText, setReplyText] = useState('');
+  const [replyMode, setReplyMode] = useState<'admin' | 'note'>('admin');
+  const [resolveModalTicket, setResolveModalTicket] = useState<SupportTicket | null>(null);
+  const [resolveNote, setResolveNote] = useState('');
+
+  // Users
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('ALL');
+  const [kebabUserId, setKebabUserId] = useState<string | null>(null);
+  const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
+  const [suspendReason, setSuspendReason] = useState('');
+
+  // Platform Settings
   const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [selectedStatusTab, setSelectedStatusTab] = useState<'ALL' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'>('ALL');
-  const [serviceSearchQuery, setServiceSearchQuery] = useState('');
-  const [standardCommInput, setStandardCommInput] = useState('');
+  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
+  const [maintenanceMsg, setMaintenanceMsg] = useState('Scheduled maintenance tonight 11:00 PM – 11:30 PM IST.');
+  const [maintenanceFrom, setMaintenanceFrom] = useState('23:00');
+  const [maintenanceTo, setMaintenanceTo] = useState('23:30');
+  const [requireVerification, setRequireVerification] = useState(true);
+  const [force2FA, setForce2FA] = useState(true);
+  const [jwtExpiryDays, setJwtExpiryDays] = useState('7');
+  const [defaultCommission, setDefaultCommission] = useState('8');
 
-  // Local state removed, reading from useBookingFlowStore
-
-  // Toast notification state
-  const [toast, setToast] = useState<{ show: boolean; message: string }>({
-    show: false,
-    message: ''
-  });
-
-  const showToast = (message: string) => {
-    setToast({ show: true, message });
-    setTimeout(() => {
-      setToast(prev => ({ ...prev, show: false }));
-    }, 3000);
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2800);
   };
 
-  useEffect(() => {
-    setMounted(true);
-    // Check session storage for existing auth
-    const sessionActive = sessionStorage.getItem('superadmin_session');
-    if (sessionActive === 'true') {
-      setIsLoggedIn(true);
-    }
-  }, []);
+  const addAudit = (action: string, target: string, reason: string) => {
+    setAuditLogs((prev) => [
+      {
+        id: `AUD-${Math.floor(900 + Math.random() * 900)}`,
+        actor: 'Vishnu Kumar KR',
+        action,
+        target,
+        reason,
+        time: 'Just now',
+      },
+      ...prev,
+    ]);
+  };
 
-  useEffect(() => {
-    setStandardCommInput(String(commissionRate));
-  }, [commissionRate]);
+  const pendingMerchantsCount = merchants.filter((m) => m.approvalStatus === 'PENDING').length;
+  const openTicketsCount = tickets.filter((t) => t.status !== 'RESOLVED').length;
+  const resolvedTicketsCount = tickets.filter((t) => t.status === 'RESOLVED').length;
+  const resolutionRate = tickets.length > 0 ? Math.round((resolvedTicketsCount / tickets.length) * 100) : 0;
 
-  if (!mounted) {
-    return (
-      <div className="min-h-screen bg-[color:var(--color-surface-dim)] flex items-center justify-center">
-        <div className="text-center text-xs text-[color:var(--color-outline)] animate-pulse">LOADING PLATFORM REGISTRY...</div>
-      </div>
+  const selectedTicket = tickets.find((t) => t.id === selectedTicketId) || null;
+  const selectedUser = users.find((u) => u.id === selectedUserId) || null;
+
+  const filteredTickets = useMemo(() => {
+    return tickets.filter((t) => {
+      if (ticketFilterStatus !== 'ALL' && t.status !== ticketFilterStatus) return false;
+      if (ticketFilterPriority !== 'ALL' && t.priority !== ticketFilterPriority) return false;
+      return true;
+    });
+  }, [tickets, ticketFilterStatus, ticketFilterPriority]);
+
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) return false;
+      if (userSearch && !u.name.toLowerCase().includes(userSearch.toLowerCase()) && !u.email.toLowerCase().includes(userSearch.toLowerCase())) {
+        return false;
+      }
+      return true;
+    });
+  }, [users, userRoleFilter, userSearch]);
+
+  const handleSendTicketMessage = () => {
+    if (!selectedTicket || !replyText.trim()) return;
+    setTickets((prev) =>
+      prev.map((t) =>
+        t.id === selectedTicket.id
+          ? {
+              ...t,
+              status: t.status === 'OPEN' ? 'IN_PROGRESS' : t.status,
+              messages: [
+                ...t.messages,
+                { sender: replyMode, author: 'Vishnu Kumar KR', text: replyText.trim(), time: 'Just now' },
+              ],
+            }
+          : t
+      )
     );
-  }
-
-  // Handle Login submission
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError(null);
-    setLoginSuccess(null);
-
-    const normUsername = usernameInput.trim().replace(/\s+/g, '').toLowerCase();
-
-    if (normUsername === 'superadmin' && passwordInput === '123') {
-      setLoginSuccess('Authentication successful. Initiating Console...');
-      sessionStorage.setItem('superadmin_session', 'true');
-      setTimeout(() => {
-        setIsLoggedIn(true);
-      }, 1000);
-    } else {
-      setLoginError('Invalid security credentials. Access denied.');
-    }
+    setReplyText('');
+    showToast(replyMode === 'note' ? 'Internal note added' : 'Reply sent to customer');
   };
 
-  // Handle Logout
-  const handleLogout = () => {
-    sessionStorage.removeItem('superadmin_session');
-    setIsLoggedIn(false);
-    setUsernameInput('');
-    setPasswordInput('');
+  const handleConfirmResolve = () => {
+    if (!resolveModalTicket || !resolveNote.trim()) return;
+    setTickets((prev) =>
+      prev.map((t) =>
+        t.id === resolveModalTicket.id
+          ? {
+              ...t,
+              status: 'RESOLVED',
+              messages: [
+                ...t.messages,
+                { sender: 'note', author: 'Vishnu Kumar KR', text: `Resolved: ${resolveNote.trim()}`, time: 'Just now' },
+              ],
+            }
+          : t
+      )
+    );
+    addAudit('Resolved Ticket', resolveModalTicket.id, resolveNote.trim());
+    setResolveModalTicket(null);
+    setResolveNote('');
+    showToast('Ticket resolved');
   };
 
-  // Toggle Merchant Status Handler
-  const handleToggleMerchant = (id: string, name: string, currentStatus: string) => {
-    toggleMerchantStatus(id);
-    const nextStatus = currentStatus === 'ACTIVE' ? 'suspended' : 'active';
-    showToast(`Merchant "${name}" is now ${nextStatus}.`);
+  const handleConfirmSuspend = () => {
+    if (!suspendTarget || !suspendReason.trim()) return;
+    const nextStatus = suspendTarget.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    setUsers((prev) =>
+      prev.map((u) => (u.id === suspendTarget.id ? { ...u, status: nextStatus } : u))
+    );
+    addAudit(
+      nextStatus === 'SUSPENDED' ? 'Suspended User' : 'Reactivated User',
+      suspendTarget.name,
+      suspendReason.trim()
+    );
+    setSuspendTarget(null);
+    setSuspendReason('');
+    showToast(`User ${nextStatus.toLowerCase()}`);
   };
 
-  // Global platform financials calculation
-  const totalVolume = bookings
-    .filter(b => b.status === 'CONFIRMED' || b.status === 'COMPLETED')
-    .reduce((sum, b) => sum + b.amount, 0);
+  const handleMerchantDecision = (merchant: AdminMerchant, decision: 'APPROVED' | 'REJECTED') => {
+    setMerchants((prev) =>
+      prev.map((m) => (m.id === merchant.id ? { ...m, approvalStatus: decision } : m))
+    );
+    addAudit(`Merchant ${decision === 'APPROVED' ? 'Approved' : 'Rejected'}`, merchant.name, 'Admin review');
+    showToast(`${merchant.name} ${decision.toLowerCase()}`);
+  };
 
-  const estimatedFees = bookings
-    .filter(b => b.status === 'CONFIRMED' || b.status === 'COMPLETED')
-    .reduce((sum, b) => {
-      const service = services.find(s => s.id === b.serviceId);
-      const effectiveRate = service?.customCommissionRate ?? commissionRate;
-      return sum + Math.round(b.amount * (effectiveRate / 100));
-    }, 0);
+  const exportUsersCsv = () => {
+    const header = 'ID,Name,Email,Role,Status,PhoneVerified,Bookings,LastLogin\n';
+    const rows = filteredUsers
+      .map((u) => `${u.id},"${u.name}",${u.email},${u.role},${u.status},${u.phoneVerified},${u.bookingsCount},"${u.lastLogin}"`)
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bokspot-users.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Users exported to CSV');
+  };
 
-  const filteredBookings = bookings.filter(b => {
-    if (selectedStatusTab === 'ALL') return true;
-    return b.status === selectedStatusTab;
-  });
+  const navTabs: { id: AdminTab; label: string; badge?: number }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'tickets', label: 'Support Tickets', badge: openTicketsCount },
+    { id: 'users', label: 'Manage Users', badge: users.length },
+    { id: 'merchants', label: 'Merchants', badge: pendingMerchantsCount },
+    { id: 'settings', label: 'Platform Settings' },
+    { id: 'audit', label: 'Audit Log', badge: auditLogs.length },
+  ];
 
-  const filteredServicesForCommissions = services.filter(svc =>
-    svc.name.toLowerCase().includes(serviceSearchQuery.toLowerCase()) ||
-    svc.merchant.toLowerCase().includes(serviceSearchQuery.toLowerCase()) ||
-    svc.category.toLowerCase().includes(serviceSearchQuery.toLowerCase())
-  );
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-100 pt-[108px] md:pt-[118px] pb-16">
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold shadow-xl">
+          <CheckCircle2 size={15} className="text-emerald-400" />
+          <span>{toast}</span>
+        </div>
+      )}
 
-  // Login view
-  if (!isLoggedIn) {
-    return (
-      <main className="min-h-screen bg-[color:var(--color-surface-dim)] text-[color:var(--color-on-surface)] flex flex-col justify-center items-center p-4 relative">
-        <div className="absolute inset-0 bg-[linear-gradient(var(--color-outline-variant)_1px,transparent_1px),linear-gradient(90deg,var(--color-outline-variant)_1px,transparent_1px)] bg-[size:32px_32px] opacity-[0.02] pointer-events-none" />
-
-        <div className="w-full max-w-md space-y-6 z-10">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[color:var(--color-on-surface-variant)] hover:text-[color:var(--color-primary)] transition-colors"
-          >
-            <ArrowLeft size={14} /> Back to marketplace
-          </Link>
-
-          <div className="card-glass rounded-3xl p-6 md:p-8 bg-[color:var(--color-surface-container)] border border-white/5 shadow-2xl relative overflow-hidden">
-            <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ background: 'radial-gradient(circle at top right, var(--color-primary), transparent 60%)' }} />
-
-            <div className="text-center mb-8">
-              <div className="h-11 w-11 rounded-2xl bg-[color:var(--color-primary)]/10 border border-[color:var(--color-primary)]/20 flex items-center justify-center mx-auto mb-4 text-[color:var(--color-primary)]">
-                <Lock size={20} />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        {/* Top Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="w-9 h-9 rounded-xl border border-slate-800 bg-slate-900 flex items-center justify-center hover:border-[#FF5201] transition-colors"
+            >
+              <ArrowLeft size={16} />
+            </Link>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight">BOKSPOT Admin</h1>
+                {maintenanceMode && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-extrabold">
+                    MAINTENANCE ON
+                  </span>
+                )}
               </div>
-              <h1 className="text-xl font-extrabold text-white tracking-tight">Founder Access Gate</h1>
-              <p className="text-[11px] text-[color:var(--color-on-surface-variant)] mt-1">Enter credentials to unlock global platform dashboard.</p>
+              <p className="text-xs text-slate-400">Operations, Support, Merchants &amp; Platform Governance</p>
+            </div>
+          </div>
+
+          {/* Nav Tabs */}
+          <nav className="flex flex-wrap items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+            {navTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5201] ${
+                    isActive
+                      ? 'bg-[#FF5201] text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {typeof tab.badge === 'number' && tab.badge > 0 && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* 1. OVERVIEW */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            {/* Alerts Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertTriangle size={15} className="text-amber-400 shrink-0" />
+                <span>1 UPI gateway timeout reported in the last 15 min • {pendingMerchantsCount} merchants awaiting KYC approval</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('merchants')}
+                className="text-xs font-extrabold text-amber-300 hover:underline cursor-pointer"
+              >
+                Review Merchants →
+              </button>
             </div>
 
-            {loginError && (
-              <div className="mb-5 p-3 rounded-xl border border-red-500/20 bg-red-500/5 text-red-400 text-xs font-bold flex items-center gap-2">
-                <AlertCircle size={15} className="shrink-0" />
-                <span>{loginError}</span>
-              </div>
-            )}
+            {/* Today's Numbers */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+              {[
+                { label: 'Bookings Today', value: '1,284', sub: '+12% vs yesterday', icon: TrendingUp },
+                { label: 'Revenue (GMV)', value: '₹6,42,800', sub: 'Today gross', icon: IndianRupee },
+                { label: 'Commission Earned', value: '₹51,424', sub: 'Avg 8.0%', icon: Activity },
+                { label: 'Failed Payments', value: '14', sub: '1.08% failure rate', icon: AlertCircle },
+                { label: 'Pending Refunds', value: '₹4,950', sub: '6 requests', icon: Clock },
+              ].map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div key={stat.label} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between text-slate-400">
+                      <span className="text-[11px] font-bold">{stat.label}</span>
+                      <Icon size={14} className="text-[#FF5201]" />
+                    </div>
+                    <p className="text-xl font-black text-white">{stat.value}</p>
+                    <p className="text-[10px] text-slate-400">{stat.sub}</p>
+                  </div>
+                );
+              })}
+            </div>
 
-            {loginSuccess && (
-              <div className="mb-5 p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                <ShieldCheck size={15} className="shrink-0" />
-                <span>{loginSuccess}</span>
-              </div>
-            )}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left: Platform Health + Category Breakdown */}
+              <div className="lg:col-span-5 space-y-6">
+                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-black">Platform Health</h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHealthCheckedAt('Just now');
+                        showToast('Health metrics refreshed');
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      <RefreshCw size={12} /> {healthCheckedAt}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                      <p className="text-[10px] text-slate-400 font-bold">Response Time</p>
+                      <p className="text-base font-black text-emerald-400 mt-0.5">118ms</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                      <p className="text-[10px] text-slate-400 font-bold">Error Rate</p>
+                      <p className="text-base font-black text-emerald-400 mt-0.5">0.12%</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                      <p className="text-[10px] text-slate-400 font-bold">Last 24h Uptime</p>
+                      <p className="text-base font-black text-white mt-0.5">99.98%</p>
+                    </div>
+                  </div>
+                </div>
 
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)] block">Founder Account ID</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="e.g. super admin"
-                    value={usernameInput}
-                    onChange={(e) => setUsernameInput(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.02] focus:bg-white/[0.05] pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-[color:var(--color-primary)] transition-all"
-                    required
-                  />
-                  <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                {/* Bookings by Category */}
+                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                  <h2 className="text-sm font-black">Bookings by Category (Today)</h2>
+                  {[
+                    { name: 'Bus', count: 540, pct: 42 },
+                    { name: 'Train', count: 310, pct: 24 },
+                    { name: 'Metro', count: 215, pct: 17 },
+                    { name: 'Flights', count: 120, pct: 9 },
+                    { name: 'Temples & Others', count: 99, pct: 8 },
+                  ].map((cat) => (
+                    <div key={cat.name} className="space-y-1">
+                      <div className="flex justify-between text-xs font-bold">
+                        <span>{cat.name}</span>
+                        <span className="text-slate-400">{cat.count} ({cat.pct}%)</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                        <div className="h-full bg-[#FF5201] rounded-full" style={{ width: `${cat.pct}%` }} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)] block">Security Passcode</label>
-                <div className="relative">
+              {/* Right: Pending Approvals + Live Activity Feed */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-black">Pending Merchant Approvals ({pendingMerchantsCount})</h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('merchants')}
+                      className="text-xs font-bold text-[#FF5201] hover:underline cursor-pointer"
+                    >
+                      View All
+                    </button>
+                  </div>
+                  {merchants.filter((m) => m.approvalStatus === 'PENDING').length === 0 ? (
+                    <p className="text-xs text-slate-400 py-2">All merchant applications are reviewed.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {merchants
+                        .filter((m) => m.approvalStatus === 'PENDING')
+                        .map((m) => (
+                          <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                            <div>
+                              <p className="text-xs font-extrabold">{m.name}</p>
+                              <p className="text-[11px] text-slate-400">{m.category} • {m.city} • KYC: {m.kycStatus}</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleMerchantDecision(m, 'APPROVED')}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMerchantDecision(m, 'REJECTED')}
+                                className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Live Activity Feed */}
+                <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-black">Live Activity Feed</h2>
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Live
+                    </span>
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    {LIVE_FEED.map((ev) => (
+                      <div key={ev.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+                        <span className="font-semibold text-slate-200">{ev.text}</span>
+                        <span className="text-[10px] text-slate-400 shrink-0 ml-3">{ev.time}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 2. SUPPORT TICKETS */}
+        {activeTab === 'tickets' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900 border border-slate-800">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={ticketFilterStatus}
+                  onChange={(e) => setTicketFilterStatus(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold"
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="OPEN">Open</option>
+                  <option value="IN_PROGRESS">In Progress</option>
+                  <option value="RESOLVED">Resolved</option>
+                </select>
+                <select
+                  value={ticketFilterPriority}
+                  onChange={(e) => setTicketFilterPriority(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold"
+                >
+                  <option value="ALL">All Priority</option>
+                  <option value="Urgent">Urgent</option>
+                  <option value="High">High</option>
+                  <option value="Normal">Normal</option>
+                </select>
+              </div>
+              <div className="text-xs font-bold text-slate-400">
+                Resolution Rate: <span className="text-white">{resolutionRate}%</span> ({resolvedTicketsCount}/{tickets.length})
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden divide-y divide-slate-800">
+              {filteredTickets.map((t) => (
+                <div
+                  key={t.id}
+                  onClick={() => setSelectedTicketId(t.id)}
+                  className="p-4 hover:bg-slate-800/50 transition-colors flex flex-wrap items-center justify-between gap-4 cursor-pointer"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[11px] font-mono text-slate-400">{t.id}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                          t.priority === 'Urgent'
+                            ? 'bg-red-500/20 text-red-400'
+                            : t.priority === 'High'
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : 'bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {t.priority}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
+                        {t.category}
+                      </span>
+                      <span className="text-xs font-extrabold text-white">{t.subject}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Customer: <span className="text-slate-200">{t.customerName}</span> • Merchant: {t.merchant} • Assigned: {t.assignedTo}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    {t.status !== 'RESOLVED' && (
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg ${
+                          t.slaMinutesLeft < 0
+                            ? 'bg-red-500/20 text-red-400'
+                            : 'bg-emerald-500/15 text-emerald-400'
+                        }`}
+                      >
+                        {t.slaMinutesLeft < 0
+                          ? `Overdue ${Math.abs(t.slaMinutesLeft)}m`
+                          : `Due in ${t.slaMinutesLeft}m`}
+                      </span>
+                    )}
+                    {t.status !== 'RESOLVED' ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setResolveModalTicket(t);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#FF5201] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Resolve
+                      </button>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">
+                        Resolved
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 3. MANAGE USERS */}
+        {activeTab === 'users' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900 border border-slate-800">
+                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                  <Search size={14} className="text-slate-400" />
                   <input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.02] focus:bg-white/[0.05] pl-10 pr-10 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-[color:var(--color-primary)] transition-all"
-                    required
+                    type="text"
+                    placeholder="Search name or email..."
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="bg-transparent text-xs outline-none w-full"
                   />
-                  <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={userRoleFilter}
+                    onChange={(e) => setUserRoleFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold"
+                  >
+                    <option value="ALL">All Users ({users.length})</option>
+                    <option value="Customer">Customer</option>
+                    <option value="Merchant">Merchant</option>
+                    <option value="Staff">Staff</option>
+                    <option value="Admin">Admin</option>
+                  </select>
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                    onClick={exportUsersCsv}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold hover:bg-slate-700 cursor-pointer"
                   >
-                    {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                    <Download size={13} /> CSV
                   </button>
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full bg-[color:var(--color-primary)] text-[color:var(--color-on-primary)] hover:bg-[color:var(--color-primary-fixed-dim)] py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-[color:var(--color-primary)]/10 mt-6 flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                Access System Console <ArrowRight size={13} />
-              </button>
-            </form>
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-visible divide-y divide-slate-800">
+                {filteredUsers.map((u) => (
+                  <div
+                    key={u.id}
+                    onClick={() => setSelectedUserId(u.id)}
+                    className={`p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-800/40 ${
+                      selectedUserId === u.id ? 'bg-slate-800/60' : ''
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-extrabold">{u.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
+                          {u.role}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            u.status === 'ACTIVE'
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : 'bg-red-500/20 text-red-400'
+                          }`}
+                        >
+                          {u.status}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        {u.email} • Last login: {u.lastLogin} • Bookings: {u.bookingsCount} • Phone: {u.phoneVerified ? 'Verified' : 'Unverified'}
+                      </p>
+                    </div>
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setKebabUserId(kebabUserId === u.id ? null : u.id);
+                        }}
+                        className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 cursor-pointer"
+                      >
+                        <MoreVertical size={15} />
+                      </button>
+                      {kebabUserId === u.id && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 mt-1 w-44 rounded-xl bg-slate-950 border border-slate-800 shadow-xl z-20 py-1 text-xs"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setKebabUserId(null);
+                              showToast(`Password reset link sent to ${u.email}`);
+                            }}
+                            className="w-full text-left px-3 py-2 hover:bg-slate-800 cursor-pointer"
+                          >
+                            Reset Password
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setKebabUserId(null);
+                              showToast(`Forced logout for ${u.name}`);
+                            }}
+                            className="w-full text-left px-3 py-2 hover:bg-slate-800 cursor-pointer"
+                          >
+                            Force Logout
+                          </button>
+                          {u.role !== 'Admin' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setKebabUserId(null);
+                                setSuspendTarget(u);
+                              }}
+                              className="w-full text-left px-3 py-2 text-red-400 hover:bg-red-500/10 cursor-pointer"
+                            >
+                              {u.status === 'ACTIVE' ? 'Suspend User' : 'Reactivate User'}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Panel: Selected User Details */}
+            <div className="lg:col-span-4 p-5 rounded-2xl bg-slate-900 border border-slate-800 h-fit">
+              {!selectedUser ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  Select a user row to view bookings, devices &amp; activity.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-black">{selectedUser.name}</h3>
+                    <p className="text-xs text-slate-400">{selectedUser.email}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                      <p className="text-[10px] text-slate-400">Bookings</p>
+                      <p className="font-black text-base">{selectedUser.bookingsCount}</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                      <p className="text-[10px] text-slate-400">Tickets</p>
+                      <p className="font-black text-base">{selectedUser.ticketsCount}</p>
+                    </div>
+                  </div>
+                  <div className="text-xs space-y-1">
+                    <p className="text-slate-400 font-bold">Devices</p>
+                    {selectedUser.devices.map((d) => (
+                      <p key={d} className="text-slate-200">• {d}</p>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-slate-400">Joined: {selectedUser.joinedDate}</p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </main>
-    );
-  }
+        )}
 
-  // Dashboard view
-  return (
-    <main className="min-h-screen bg-[color:var(--color-surface-dim)] text-[color:var(--color-on-surface)] pb-16 relative">
-      {/* Background decoration grid */}
-      <div className="absolute inset-0 bg-[linear-gradient(var(--color-outline-variant)_1px,transparent_1px),linear-gradient(90deg,var(--color-outline-variant)_1px,transparent_1px)] bg-[size:32px_32px] opacity-[0.01] pointer-events-none" />
+        {/* 4. MERCHANTS APPROVAL */}
+        {activeTab === 'merchants' && (
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden divide-y divide-slate-800">
+            {merchants.map((m) => (
+              <div key={m.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-extrabold">{m.name}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
+                      {m.category}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        m.approvalStatus === 'APPROVED'
+                          ? 'bg-emerald-500/15 text-emerald-400'
+                          : m.approvalStatus === 'PENDING'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-red-500/20 text-red-400'
+                      }`}
+                    >
+                      {m.approvalStatus}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Owner: {m.owner} • {m.city} • KYC: {m.kycStatus} • Commission: {m.commissionRate}%
+                  </p>
+                </div>
+                {m.approvalStatus === 'PENDING' && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleMerchantDecision(m, 'APPROVED')}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMerchantDecision(m, 'REJECTED')}
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
-      {/* Animated Success Toast */}
-      {toast.show && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-[#0e1616] px-4 py-3 text-xs font-bold text-emerald-400 shadow-2xl animate-fade-in">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-          <span>{toast.message}</span>
+        {/* 5. PLATFORM SETTINGS */}
+        {activeTab === 'settings' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <h2 className="text-sm font-black">General &amp; Maintenance</h2>
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <div>
+                  <p className="text-xs font-bold">Maintenance Mode</p>
+                  <p className="text-[11px] text-slate-400">Admins can still access while public site is paused</p>
+                </div>
+                <AdminToggle
+                  checked={maintenanceMode}
+                  onChange={() => setMaintenanceModalOpen(true)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <div>
+                  <p className="text-xs font-bold">Require Business Verification</p>
+                  <p className="text-[11px] text-slate-400">Merchants must pass KYC before listing</p>
+                </div>
+                <AdminToggle
+                  checked={requireVerification}
+                  onChange={(v) => {
+                    setRequireVerification(v);
+                    showToast(`Business verification ${v ? 'enabled' : 'disabled'}`);
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <h2 className="text-sm font-black">Security &amp; Commission</h2>
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <div>
+                  <p className="text-xs font-bold">Force 2FA for Admins</p>
+                  <p className="text-[11px] text-slate-400">Mandatory two-step verification</p>
+                </div>
+                <AdminToggle
+                  checked={force2FA}
+                  onChange={(v) => {
+                    setForce2FA(v);
+                    showToast(`Admin 2FA ${v ? 'enabled' : 'disabled'}`);
+                  }}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 mb-1">JWT Session Expiry (Days)</label>
+                  <input
+                    type="number"
+                    value={jwtExpiryDays}
+                    onChange={(e) => setJwtExpiryDays(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 mb-1">Default Commission (%)</label>
+                  <input
+                    type="number"
+                    value={defaultCommission}
+                    onChange={(e) => setDefaultCommission(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 6. AUDIT LOG */}
+        {activeTab === 'audit' && (
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden divide-y divide-slate-800">
+            {auditLogs.map((log) => (
+              <div key={log.id} className="p-4 flex items-center justify-between gap-4 text-xs">
+                <div>
+                  <p className="font-extrabold text-white">
+                    {log.actor} <span className="text-[#FF5201]">{log.action}</span> → {log.target}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Reason: {log.reason}</p>
+                </div>
+                <span className="text-[11px] text-slate-400 shrink-0">{log.time}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* TICKET SLIDE-OVER DRAWER */}
+      {selectedTicket && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex justify-end">
+          <div className="w-full max-w-lg bg-slate-900 border-l border-slate-800 h-full flex flex-col">
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-mono text-slate-400">{selectedTicket.id} • {selectedTicket.bookingId}</p>
+                <h3 className="text-sm font-black">{selectedTicket.subject}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTicketId(null)}
+                className="p-2 rounded-lg hover:bg-slate-800 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span>Amount: <strong>₹{selectedTicket.amount}</strong></span>
+              <button
+                type="button"
+                onClick={() => {
+                  addAudit('Approved Refund', selectedTicket.bookingId, `₹${selectedTicket.amount} via ${selectedTicket.id}`);
+                  showToast(`Refund ₹${selectedTicket.amount} approved`);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer"
+              >
+                Approve Refund ₹{selectedTicket.amount}
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {selectedTicket.messages.map((m, i) => (
+                <div
+                  key={i}
+                  className={`p-3 rounded-xl text-xs ${
+                    m.sender === 'note'
+                      ? 'bg-amber-500/10 border border-amber-500/30 text-amber-200'
+                      : m.sender === 'admin'
+                      ? 'bg-[#FF5201]/15 border border-[#FF5201]/30 ml-6'
+                      : 'bg-slate-950 border border-slate-800 mr-6'
+                  }`}
+                >
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                    <span className="font-bold">{m.author} {m.sender === 'note' ? '(Internal Note)' : ''}</span>
+                    <span>{m.time}</span>
+                  </div>
+                  <p>{m.text}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 border-t border-slate-800 space-y-2">
+              <div className="flex gap-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setReplyMode('admin')}
+                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${replyMode === 'admin' ? 'bg-[#FF5201] text-white' : 'bg-slate-800 text-slate-400'}`}
+                >
+                  Reply
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReplyMode('note')}
+                  className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${replyMode === 'note' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-400'}`}
+                >
+                  Internal Note
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder={replyMode === 'note' ? 'Add internal note...' : 'Write reply to customer...'}
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleSendTicketMessage}
+                  className="px-3.5 py-2 rounded-xl bg-[#FF5201] text-white text-xs font-bold cursor-pointer"
+                >
+                  <Send size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Top Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-40 bg-[color:var(--color-surface)]/80 border-b border-white/5 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="p-2 hover:bg-white/[0.04] text-[color:var(--color-on-surface-variant)] hover:text-white rounded-lg transition-colors"
-              title="Return to Marketplace"
-            >
-              <ArrowLeft size={16} />
-            </Link>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[color:var(--color-primary)] shrink-0" />
-              <h1 className="text-sm font-black tracking-wider flex items-center gap-2 text-white">
-                <span>FOUNDER CONSOLE</span>
-                <span className="text-[9px] bg-[color:var(--color-primary)]/10 text-[color:var(--color-primary)] border border-[color:var(--color-primary)]/20 px-2 py-0.5 rounded-full font-bold">
-                  SUPER ADMIN
-                </span>
-              </h1>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handleLogout}
-              className="rounded-xl border border-white/10 hover:border-red-500/20 bg-white/[0.01] hover:bg-red-500/5 px-3 py-1.5 text-[10px] font-bold text-[color:var(--color-on-surface-variant)] hover:text-red-400 transition-all cursor-pointer"
-            >
-              Lock Terminal
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Content Container */}
-      <div className="pt-24 max-w-7xl mx-auto px-6 space-y-8 relative z-10">
-
-        {/* Title */}
-        <div>
-          <h2 className="text-lg font-bold text-white uppercase tracking-wider">Universal Platform Logs</h2>
-          <p className="text-xs text-[color:var(--color-on-surface-variant)] mt-0.5">Founders portal to configure parameters, toggle merchant states, and override live customer bookings.</p>
-        </div>
-
-        {/* Top KPIs & Health Metrics */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {/* Booking Volume */}
-          <div className="card-glass rounded-2xl p-5 bg-[color:var(--color-surface-container)] flex items-center justify-between border border-white/5">
-            <div className="space-y-1">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)]">Platform Volume</span>
-              <p className="text-xl font-black text-white pt-1">₹{totalVolume.toLocaleString()}</p>
-              <p className="text-[9px] text-[color:var(--color-on-surface-variant)]">Sum of confirmed & complete sales</p>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-              <TrendingUp size={16} />
-            </div>
-          </div>
-
-          {/* Platform Commissions */}
-          <div className="card-glass rounded-2xl p-5 bg-[color:var(--color-surface-container)] flex items-center justify-between border border-white/5">
-            <div className="space-y-1">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)]">Platform Revenue</span>
-              <p className="text-xl font-black text-[color:var(--color-primary)] pt-1">₹{estimatedFees.toLocaleString()}</p>
-              <p className="text-[9px] text-[color:var(--color-on-surface-variant)]">Revenue from bookings ({commissionRate}% standard)</p>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-[color:var(--color-primary)]/10 border border-[color:var(--color-primary)]/20 flex items-center justify-center text-[color:var(--color-primary)]">
-              <IndianRupee size={16} />
-            </div>
-          </div>
-
-          {/* Active Merchants */}
-          <div className="card-glass rounded-2xl p-5 bg-[color:var(--color-surface-container)] flex items-center justify-between border border-white/5">
-            <div className="space-y-1">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)]">Total Merchants</span>
-              <p className="text-xl font-black text-white pt-1">{merchants.length} Registries</p>
-              <p className="text-[9px] text-[color:var(--color-on-surface-variant)]">Active business partners online</p>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-              <Building2 size={16} />
-            </div>
-          </div>
-
-          {/* System Health */}
-          <div className="card-glass rounded-2xl p-5 bg-[color:var(--color-surface-container)] flex items-center justify-between border border-white/5">
-            <div className="space-y-1">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)]">System Uptime</span>
-              <p className="text-xl font-black text-white pt-1">99.98%</p>
-              <p className="text-[9px] text-emerald-400 font-semibold flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> Platform Operations Healthy
-              </p>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-              <Activity size={16} />
+      {/* RESOLVE TICKET MODAL */}
+      {resolveModalTicket && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <h3 className="text-sm font-black">Resolve {resolveModalTicket.id}</h3>
+            <textarea
+              rows={3}
+              placeholder="Enter short resolution note (required)..."
+              value={resolveNote}
+              onChange={(e) => setResolveNote(e.target.value)}
+              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs outline-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setResolveModalTicket(null);
+                  setResolveNote('');
+                }}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!resolveNote.trim()}
+                onClick={handleConfirmResolve}
+                className="px-3.5 py-2 rounded-xl bg-[#FF5201] text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                Confirm Resolve
+              </button>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Main Grid: Server Status & Settings */}
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Platform Settings Panel */}
-          <div className="rounded-2xl border border-white/5 bg-[color:var(--color-surface-container)] p-5 space-y-4">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-white flex items-center gap-2">
-              <Sliders size={14} className="text-[color:var(--color-primary)]" /> System Configurations
+      {/* SUSPEND USER MODAL */}
+      {suspendTarget && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <h3 className="text-sm font-black">
+              {suspendTarget.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'} {suspendTarget.name}
             </h3>
+            <textarea
+              rows={3}
+              placeholder="Mandatory reason (logged in Audit Log)..."
+              value={suspendReason}
+              onChange={(e) => setSuspendReason(e.target.value)}
+              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs outline-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSuspendTarget(null);
+                  setSuspendReason('');
+                }}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!suspendReason.trim()}
+                onClick={handleConfirmSuspend}
+                className="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-            <div className="space-y-5 pt-2 text-xs">
-              {/* Commission Slider */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center font-bold">
-                  <span className="text-[10px] uppercase text-[color:var(--color-on-surface-variant)]">Platform Commission Rate</span>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="any"
-                      value={standardCommInput}
-                      onBlur={() => {
-                        if (standardCommInput === '') {
-                          setStandardCommInput(String(commissionRate));
-                        }
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => {
-                        let rawVal = e.target.value;
-                        if (rawVal.startsWith('0') && rawVal.length > 1 && rawVal[1] !== '.') {
-                          rawVal = rawVal.substring(1);
-                        }
-                        setStandardCommInput(rawVal);
-
-                        let val = parseFloat(rawVal);
-                        if (!isNaN(val)) {
-                          val = Math.max(0, Math.min(100, val));
-                          setCommissionRate(val);
-                        }
-                      }}
-                      className="w-12 text-center py-0.5 rounded border border-white/10 bg-white/[0.02] text-xs text-[color:var(--color-primary)] font-bold focus:outline-none focus:border-[color:var(--color-primary)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    />
-                    <span className="text-white text-xs">%</span>
-                  </div>
-                </div>
+      {/* MAINTENANCE MODE CONFIRM MODAL */}
+      {maintenanceModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <h3 className="text-sm font-black">
+              {maintenanceMode ? 'Disable Maintenance Mode?' : 'Enable Maintenance Mode?'}
+            </h3>
+            <p className="text-xs text-slate-400">
+              Public booking site will show maintenance notice. <strong>Admins can still access</strong> the dashboard.
+            </p>
+            <textarea
+              rows={2}
+              value={maintenanceMsg}
+              onChange={(e) => setMaintenanceMsg(e.target.value)}
+              className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs outline-none"
+            />
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-1">From</label>
                 <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  value={commissionRate}
-                  onChange={(e) => {
-                    setCommissionRate(parseFloat(e.target.value));
-                    showToast(`Commission rate set to ${e.target.value}%.`);
-                  }}
-                  className="w-full accent-[color:var(--color-primary)] cursor-pointer"
+                  type="time"
+                  value={maintenanceFrom}
+                  onChange={(e) => setMaintenanceFrom(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800"
                 />
-                <div className="flex justify-between text-[8px] text-[color:var(--color-on-surface-variant)] font-bold">
-                  <span>0%</span>
-                  <span>50%</span>
-                  <span>100%</span>
-                </div>
               </div>
-
-              {/* Maintenance Mode Toggle */}
-              <div className="flex items-center justify-between border-t border-white/5 pt-4">
-                <div className="space-y-0.5">
-                  <span className="font-bold block">Maintenance Lock</span>
-                  <span className="text-[9px] text-[color:var(--color-on-surface-variant)]">Restrict marketplace user checkout</span>
-                </div>
-                <button
-                  onClick={() => {
-                    setMaintenanceMode(!maintenanceMode);
-                    showToast(`Maintenance mode ${!maintenanceMode ? 'enabled' : 'disabled'}.`);
-                  }}
-                  className="text-slate-400 hover:text-white transition-colors cursor-pointer"
-                >
-                  {maintenanceMode ? (
-                    <ToggleRight size={32} className="text-[color:var(--color-primary)]" />
-                  ) : (
-                    <ToggleLeft size={32} className="text-slate-600" />
-                  )}
-                </button>
-              </div>
-
-              {/* Backup Registry */}
-              <div className="border-t border-white/5 pt-4 space-y-2">
-                <span className="font-bold block text-[10px] uppercase text-[color:var(--color-on-surface-variant)]">Platform Registries Backup</span>
-                <button
-                  onClick={() => showToast('Database registry backup compiled and saved.')}
-                  className="w-full py-2 rounded-xl border border-white/10 hover:border-[color:var(--color-primary)]/20 bg-white/[0.01] hover:bg-[color:var(--color-primary)]/5 text-xs text-white font-bold tracking-wide uppercase transition-all cursor-pointer"
-                >
-                  Trigger Registry Dump
-                </button>
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-1">To</label>
+                <input
+                  type="time"
+                  value={maintenanceTo}
+                  onChange={(e) => setMaintenanceTo(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800"
+                />
               </div>
             </div>
-          </div>
-
-          {/* Infrastructure Health Status */}
-          <div className="lg:col-span-2 rounded-2xl border border-white/5 bg-[color:var(--color-surface-container)] p-5 space-y-4">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-white flex items-center gap-2">
-              <Server size={14} className="text-indigo-400" /> Infrastructure Logs
-            </h3>
-
-            <div className="grid gap-4 sm:grid-cols-3 pt-2 text-xs">
-              <div className="p-4 rounded-xl border border-white/5 bg-[color:var(--color-surface-dim)]/50 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] uppercase font-bold text-[color:var(--color-on-surface-variant)]">Postgres DB</span>
-                  <Database size={12} className="text-emerald-400" />
-                </div>
-                <div className="font-extrabold text-white">Connected</div>
-                <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">Pool: 21 Active</span>
-              </div>
-
-              <div className="p-4 rounded-xl border border-white/5 bg-[color:var(--color-surface-dim)]/50 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] uppercase font-bold text-[color:var(--color-on-surface-variant)]">Redis Cluster</span>
-                  <Cpu size={12} className="text-emerald-400" />
-                </div>
-                <div className="font-extrabold text-white">Active</div>
-                <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">120k key pings/min</span>
-              </div>
-
-              <div className="p-4 rounded-xl border border-white/5 bg-[color:var(--color-surface-dim)]/50 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] uppercase font-bold text-[color:var(--color-on-surface-variant)]">Server Load</span>
-                  <Activity size={12} className="text-indigo-400 animate-pulse" />
-                </div>
-                <div className="font-extrabold text-white">12.4% CPU</div>
-                <span className="text-[9px] text-[color:var(--color-on-surface-variant)] font-medium">RAM: 4.8 / 16 GB</span>
-              </div>
-            </div>
-
-            {/* Simulated server log terminal */}
-            <div className="rounded-xl border border-white/5 bg-black/60 p-4 font-mono text-[10px] text-slate-400 space-y-1 max-h-40 overflow-y-auto custom-scrollbar">
-              <div>[system-init] Initializing local database registries...</div>
-              <div>[postgres-pool] Connected to SSL PostgreSQL cluster pool successfully.</div>
-              <div>[redis-client] Cached 47 dynamic location tokens.</div>
-              {bookings.map(b => (
-                <div key={b.id} className="text-indigo-300">
-                  [auditor] Ticket {b.ref} mapped: {b.serviceName} at {b.merchantName} ({b.city}) slated for {b.date} @ {b.time} [{b.status}]
-                </div>
-              ))}
-              <div className="text-emerald-400">[server-watch] Portal servers listening on port 3500, 3600, 4500. Dev environment ready.</div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setMaintenanceModalOpen(false)}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !maintenanceMode;
+                  setMaintenanceMode(next);
+                  setMaintenanceModalOpen(false);
+                  addAudit(next ? 'Enabled Maintenance Mode' : 'Disabled Maintenance Mode', 'Public Site', maintenanceMsg);
+                  showToast(`Maintenance mode ${next ? 'enabled' : 'disabled'}`);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-[#FF5201] text-white text-xs font-bold cursor-pointer"
+              >
+                Confirm
+              </button>
             </div>
           </div>
         </div>
-
-        {/* Merchants Directory Registry */}
-        <div className="card-glass rounded-2xl bg-[color:var(--color-surface-container)] border border-white/5 overflow-hidden">
-          <div className="p-5 border-b border-white/5">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-white">Merchant Registries directory</h3>
-            <p className="text-[10px] text-[color:var(--color-on-surface-variant)] mt-0.5">Founders have security permission to suspend or activate any merchant account listings.</p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-white/5 bg-[color:var(--color-surface-dim)]/30 text-[9px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)]">
-                  <th className="p-4 pl-6">Merchant Name</th>
-                  <th className="p-4">Industry Category</th>
-                  <th className="p-4 text-center">Listings Count</th>
-                  <th className="p-4 text-center">Rating</th>
-                  <th className="p-4 text-center">Operating Status</th>
-                  <th className="p-4 pr-6 text-right">Founder Controls</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-[11px] text-slate-300">
-                {merchants.map((m) => (
-                  <tr key={m.id} className="hover:bg-white/[0.005] transition-colors">
-                    <td className="p-4 pl-6 font-extrabold text-white">{m.name}</td>
-                    <td className="p-4 text-[color:var(--color-on-surface-variant)] font-semibold">{m.category}</td>
-                    <td className="p-4 text-center font-bold text-white">
-                      {services.filter(s => s.merchant.toLowerCase() === m.name.toLowerCase()).length}
-                    </td>
-                    <td className="p-4 text-center font-bold text-white">{m.rating} ★</td>
-                    <td className="p-4 text-center">
-                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-[9px] font-black ${m.status === 'ACTIVE'
-                          ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                          : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                        }`}>
-                        {m.status}
-                      </span>
-                    </td>
-                    <td className="p-4 pr-6 text-right">
-                      <button
-                        onClick={() => handleToggleMerchant(m.id, m.name, m.status)}
-                        className={`px-3 py-1.5 rounded-lg border text-[10px] font-bold transition-all cursor-pointer ${m.status === 'ACTIVE'
-                            ? 'border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-red-400'
-                            : 'border-green-500/20 bg-green-500/5 hover:bg-green-500/10 text-green-400'
-                          }`}
-                      >
-                        {m.status === 'ACTIVE' ? 'Suspend Account' : 'Activate Account'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Service Commission Overrides */}
-        <div className="card-glass rounded-2xl bg-[color:var(--color-surface-container)] border border-white/5 overflow-hidden">
-          <div className="p-5 border-b border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h3 className="font-bold text-xs uppercase tracking-wider text-white">Service Commission Overrides</h3>
-              <p className="text-[10px] text-[color:var(--color-on-surface-variant)] mt-0.5">Customize the commission rate for each service individually. Leave blank or click reset to fallback to the platform default.</p>
-            </div>
-            <div className="relative flex items-center">
-              <input
-                type="text"
-                placeholder="Filter services..."
-                value={serviceSearchQuery}
-                onChange={(e) => setServiceSearchQuery(e.target.value)}
-                className="rounded-xl border border-white/10 bg-white/[0.02] focus:bg-white/[0.05] pl-3 pr-3 py-1.5 text-xs text-white placeholder-slate-600 outline-none focus:border-[color:var(--color-primary)] transition-all w-48 font-bold"
-              />
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-white/5 bg-[color:var(--color-surface-dim)]/30 text-[9px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)]">
-                  <th className="p-4 pl-6">Service Name</th>
-                  <th className="p-4">Merchant</th>
-                  <th className="p-4">Category</th>
-                  <th className="p-4 text-right">Price</th>
-                  <th className="p-4 text-center">Standard Rate</th>
-                  <th className="p-4 text-center">Custom Override</th>
-                  <th className="p-4 pr-6 text-right">Controls</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-[11px] text-slate-300">
-                {filteredServicesForCommissions.length > 0 ? (
-                  filteredServicesForCommissions.map((svc) => (
-                    <ServiceCommissionRow
-                      key={svc.id}
-                      svc={svc}
-                      commissionRate={commissionRate}
-                      updateService={updateService}
-                      showToast={showToast}
-                    />
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="text-center py-8 text-[color:var(--color-on-surface-variant)] italic">
-                      No matching services found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Live Booking Auditor Log */}
-        <div className="card-glass rounded-2xl bg-[color:var(--color-surface-container)] border border-white/5 overflow-hidden">
-          <div className="p-5 border-b border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h3 className="font-bold text-xs uppercase tracking-wider text-white">Live Booking Auditor</h3>
-              <p className="text-[10px] text-[color:var(--color-on-surface-variant)] mt-0.5">Founders audit trail of all transactions occurring across the platform.</p>
-            </div>
-
-            {/* Filter Tabs */}
-            <div className="flex bg-white/[0.02] border border-white/5 p-1 rounded-xl gap-1 text-[10px] font-bold">
-              {(['ALL', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] as const).map(tab => (
-                <button
-                  key={tab}
-                  onClick={() => setSelectedStatusTab(tab)}
-                  className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${selectedStatusTab === tab
-                      ? 'bg-[color:var(--color-primary)] text-[color:var(--color-on-primary)]'
-                      : 'text-[color:var(--color-on-surface-variant)] hover:text-white'
-                    }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            {filteredBookings.length > 0 ? (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-white/5 bg-[color:var(--color-surface-dim)]/30 text-[9px] uppercase font-bold tracking-wider text-[color:var(--color-on-surface-variant)]">
-                    <th className="p-4 pl-6">Reference</th>
-                    <th className="p-4">Customer Details</th>
-                    <th className="p-4">Merchant Target</th>
-                    <th className="p-4">Service</th>
-                    <th className="p-4">Date & Time</th>
-                    <th className="p-4 text-right">Commission Cut</th>
-                    <th className="p-4 text-center">Status</th>
-                    <th className="p-4 pr-6 text-right">Auditor Override</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 text-[11px] text-slate-300">
-                  {filteredBookings.map((b) => {
-                    const service = services.find(s => s.id === b.serviceId);
-                    const effectiveRate = service?.customCommissionRate ?? commissionRate;
-                    const isCustom = service?.customCommissionRate !== undefined;
-                    const cutVal = Math.round(b.amount * (effectiveRate / 100));
-                    return (
-                      <tr key={b.id} className="hover:bg-white/[0.005] transition-colors">
-                        <td className="p-4 pl-6">
-                          <div className="font-mono font-bold text-white">{b.ref}</div>
-                          {b.bookedAt && (
-                            <div className="text-[9px] text-slate-500 mt-1 whitespace-nowrap" title="Transaction Date & Time">
-                              Booked: {formatBookedAt(b.bookedAt)}
-                            </div>
-                          )}
-                        </td>
-                        <td className="p-4">
-                          <div className="font-bold text-white">{b.customerName || 'Anonymous Guest'}</div>
-                          <div className="text-[10px] text-[color:var(--color-on-surface-variant)] mt-0.5">{b.customerEmail || 'no-email'}</div>
-                        </td>
-                        <td className="p-4 font-bold text-white">{b.merchantName}</td>
-                        <td className="p-4">{b.serviceName}</td>
-                        <td className="p-4">
-                          <div className="flex items-center gap-1.5 text-white font-semibold whitespace-nowrap">
-                            <Calendar size={13} className="text-[color:var(--color-primary)] shrink-0" />
-                            <span>{formatDate(b.date)}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[10px] text-[color:var(--color-on-surface-variant)] mt-1 whitespace-nowrap">
-                            <Clock size={12} className="text-slate-500 shrink-0" />
-                            <span>{b.time}</span>
-                          </div>
-                        </td>
-                        <td className="p-4 text-right font-bold text-white">
-                          ₹{cutVal}{' '}
-                          <span className={`text-[9px] font-medium ${isCustom ? 'text-indigo-400' : 'text-[color:var(--color-primary)]'}`}>
-                            ({effectiveRate}%{isCustom ? ' custom' : ''})
-                          </span>
-                        </td>
-                        <td className="p-4 text-center">
-                          <span className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-black ${b.status === 'CONFIRMED'
-                              ? 'bg-[color:var(--color-primary)]/10 text-[color:var(--color-primary)] border border-[color:var(--color-primary)]/20'
-                              : b.status === 'COMPLETED'
-                                ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                                : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                            }`}>
-                            {b.status}
-                          </span>
-                        </td>
-                        <td className="p-4 pr-6 text-right">
-                          {b.status === 'CONFIRMED' ? (
-                            <div className="flex justify-end gap-2">
-                              <button
-                                onClick={() => {
-                                  cancelBooking(b.id);
-                                  showToast(`Booking ${b.ref} on ${b.date} at ${b.time} cancelled & refunded.`);
-                                }}
-                                className="px-2 py-1 rounded border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-[9.5px] font-bold text-red-400 transition-colors cursor-pointer"
-                              >
-                                Refund / Cancel
-                              </button>
-                              <button
-                                onClick={() => {
-                                  completeBooking(b.id);
-                                  showToast(`Booking ${b.ref} on ${b.date} at ${b.time} marked as completed.`);
-                                }}
-                                className="px-2 py-1 rounded border border-green-500/20 bg-green-500/5 hover:bg-green-500/10 text-[9.5px] font-bold text-green-400 transition-colors cursor-pointer"
-                              >
-                                Force Complete
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-[10px] text-[color:var(--color-on-surface-variant)] italic font-semibold">Audited Logs Lock</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            ) : (
-              <div className="text-center py-16 text-[color:var(--color-on-surface-variant)] italic">
-                No matching transactions in auditor directories.
-              </div>
-            )}
-          </div>
-        </div>
-
-      </div>
+      )}
     </main>
+  );
+}
+
+function AdminToggle({ checked, onChange }: { checked: boolean; onChange: (val: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+        checked ? 'bg-[#FF5201]' : 'bg-slate-700'
+      }`}
+    >
+      <span
+        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+          checked ? 'translate-x-6' : 'translate-x-1'
+        }`}
+      />
+    </button>
   );
 }

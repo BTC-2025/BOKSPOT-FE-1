@@ -99,16 +99,18 @@ export function StatCard({
 export function WishlistButton({ item }: { item?: any }) {
   const toggleItem = useWishlistStore(state => state.toggleItem);
   const items = useWishlistStore(state => state.items);
-  const wished = item ? items.some((i: any) => i.id === item.id) : false;
+  const itemId = item?.id ?? item?.title;
+  const wished = itemId ? items.some((i: any) => i.id === itemId) : false;
 
   return (
     <button 
+      type="button"
       onClick={(e) => { 
         e.preventDefault(); 
         e.stopPropagation(); 
-        if (item) {
+        if (item && itemId) {
           toggleItem({
-            id: item.id,
+            id: itemId,
             title: item.title,
             price: parseInt(String(item.price || '0').replace(/[^0-9]/g, '')) || 0,
             image: item.image,

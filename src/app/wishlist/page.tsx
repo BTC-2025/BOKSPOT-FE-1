@@ -7,6 +7,19 @@ import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { RECOMMENDED_ITEMS } from '../../lib/homeData';
 import { WishlistButton, CartAddButton } from '../../components/home/HomeShared';
 
+function getWishlistItemHref(title: string, tag?: string): string {
+  const text = `${title} ${tag || ''}`.toLowerCase();
+  if (text.includes('bus')) return '/transportation?tab=bus';
+  if (text.includes('train')) return '/transportation?tab=train';
+  if (text.includes('metro')) return '/transportation?tab=metro';
+  if (text.includes('flight')) return '/transportation?tab=flights';
+  if (text.includes('hotel') || text.includes('resort') || text.includes('villa') || text.includes('stay')) return '/accomodation';
+  if (text.includes('cinema') || text.includes('movie') || text.includes('concert') || text.includes('event')) return '/entertainment';
+  if (text.includes('salon') || text.includes('spa') || text.includes('doctor') || text.includes('wellness')) return '/wellness';
+  if (text.includes('turf') || text.includes('sport') || text.includes('rental') || text.includes('darshan') || text.includes('temple')) return '/activities';
+  return '/categories';
+}
+
 export default function WishlistPage() {
   const items = useWishlistStore(state => state.items);
   const removeItem = useWishlistStore(state => state.removeItem);
@@ -79,7 +92,7 @@ export default function WishlistPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {items.map((item) => (
               <div key={item.id} className="relative bg-white rounded-2xl p-5 shadow-[0_2px_15px_rgba(0,0,0,0.03)] border border-slate-100 flex flex-col hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                <Link href="/booking" className="absolute inset-0 z-0" aria-label={`Book ${item.title}`} />
+                <Link href={getWishlistItemHref(item.title, item.tag)} className="absolute inset-0 z-0" aria-label={`Book ${item.title}`} />
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-lg bg-${item.iconColor || 'indigo'}-50 text-${item.iconColor || 'indigo'}-500 flex items-center justify-center overflow-hidden`}>
