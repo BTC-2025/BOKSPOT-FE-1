@@ -18,7 +18,7 @@ export interface ConnectionWarning {
 
 export function generateJourneyId(): string {
   const num = Math.floor(100000 + Math.random() * 900000);
-  return `JN-${num}`;
+  return `PL-${num}`;
 }
 
 export function getNextSuggestions(serviceNameOrCategory: string): { label: string; href: string }[] {
@@ -73,6 +73,32 @@ export function checkJourneyConnections(legs: any[]): ConnectionWarning[] {
       });
     }
 
+    // Same-day time gap / overlap check
+    if (prev?.date && curr?.date && prev.date === curr.date) {
+      const toMins = (t: string) => {
+        const m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+        return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+      };
+      const prevStart = toMins(prev?.time);
+      const currStart = toMins(curr?.time);
+      if (prevStart !== null && currStart !== null) {
+        const diff = currStart - prevStart;
+        if (diff < 0) {
+          warnings.push({
+            legIndex: i,
+            type: 'gap',
+            message: `Time order: ${curr.time} is earlier than previous booking (${prev.time}) on ${curr.date}.`,
+          });
+        } else if (diff < 45) {
+          warnings.push({
+            legIndex: i,
+            type: 'gap',
+            message: `Tight gap: only ${diff} min between bookings on ${curr.date} (keep at least 45 min).`,
+          });
+        }
+      }
+    }
+
     // Place match check (when both have city)
     const prevCity = String(prev?.city || '').trim().toLowerCase();
     const currCity = String(curr?.city || '').trim().toLowerCase();
@@ -93,6 +119,7 @@ interface JourneyStoreState {
   addBookingToJourney: (journeyId: string, bookingId: string) => void;
   removeBookingFromJourney: (journeyId: string, bookingId: string) => void;
   deleteJourney: (journeyId: string) => void;
+  renameJourney: (journeyId: string, title: string) => void;
   getJourneyForBooking: (bookingId: string) => Journey | undefined;
 }
 
@@ -100,7 +127,7 @@ export const useJourneyStore = create<JourneyStoreState>()(
   persist(
     (set, get) => ({
       journeys: [],
-      createJourney: (title = 'My Connected Journey', initialBookingId) => {
+      createJourney: (title = 'My Plan', initialBookingId) => {
         const id = generateJourneyId();
         set((state) => {
           const cleaned = initialBookingId
@@ -113,7 +140,7 @@ export const useJourneyStore = create<JourneyStoreState>()(
             journeys: [
               {
                 id,
-                title: title.trim() || 'My Connected Journey',
+                title: title.trim() || 'My Plan',
                 createdAt: new Date().toISOString(),
                 bookingIds: initialBookingId ? [initialBookingId] : [],
               },
@@ -142,6 +169,12 @@ export const useJourneyStore = create<JourneyStoreState>()(
       deleteJourney: (journeyId) =>
         set((state) => ({
           journeys: state.journeys.filter((j) => j.id !== journeyId),
+        })),
+      renameJourney: (journeyId, title) =>
+        set((state) => ({
+          journeys: state.journeys.map((j) =>
+            j.id === journeyId && title.trim().length >= 3 ? { ...j, title: title.trim() } : j
+          ),
         })),
       getJourneyForBooking: (bookingId) =>
         get().journeys.find((j) => j.bookingIds.includes(bookingId)),

@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SUBNAV_CATEGORIES, AVAILABLE_SHORTCUTS } from '../../store/useShortcutStore';
@@ -241,13 +243,13 @@ export function SmartSlotFinder() {
               </span>
             </h3>
           </div>
-          <button
-            onClick={() => setIsCategoryModalOpen(true)}
-            className="text-[10px] uppercase font-semibold tracking-wider text-[#0A3161] dark:text-blue-300 hover:text-[#0A3161]/80 hover:brightness-125 transition-colors flex items-center gap-1 cursor-pointer"
+          <Link
+            href="/journeys"
+            className="px-2.5 py-1 rounded-full bg-[#0A3161] hover:bg-[#08264d] text-white text-[10px] uppercase font-bold tracking-wider transition-colors flex items-center gap-1 cursor-pointer shadow-2xs"
           >
-            <span>9 Categories</span>
-            <span className="material-symbols-outlined text-[13px]">tune</span>
-          </button>
+            <span>Connected Point</span>
+            <span className="material-symbols-outlined text-[12px]">arrow_forward</span>
+          </Link>
         </div>
 
         {/* Form Body - Completely Balanced & Meaningful for all 54 bookings */}

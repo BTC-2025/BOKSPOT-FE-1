@@ -710,7 +710,7 @@ function CategoriesContent() {
                 href="/journeys"
                 className="px-3 py-1.5 rounded-full bg-[#0A3161] hover:bg-[#08264d] text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs transition-all"
               >
-                <span>Connected Journey</span>
+                <span>Connected Point</span>
                 <span>→</span>
               </Link>
               {activeGroup !== 'ALL' && (
@@ -726,9 +726,10 @@ function CategoriesContent() {
 
           {/* Desktop Table Headers (>= md) */}
           <div className="sticky top-0 z-10 hidden md:grid md:grid-cols-12 gap-3 px-6 py-2.5 text-[10px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-100 bg-slate-50/95 backdrop-blur-xs">
-            <span className="col-span-5">Service &amp; Category</span>
+            <span className="col-span-4">Service &amp; Category</span>
             <span className="col-span-3">Features &amp; Highlights</span>
-            <span className="col-span-2">Starting Tariff</span>
+            <span className="col-span-2">Rating &amp; Reviews</span>
+            <span className="col-span-1">Tariff</span>
             <span className="col-span-2 text-right">Instant Action</span>
           </div>
 
@@ -753,7 +754,7 @@ function CategoriesContent() {
                     className="flex flex-col md:grid md:grid-cols-12 gap-3 px-4 sm:px-6 min-h-[84px] py-3 border-b border-slate-100 last:border-b-0 hover:bg-orange-50/40 transition-colors duration-200 items-center group"
                   >
                     {/* Col 1: Icon + Name + Group */}
-                    <div className="w-full md:col-span-5 grid grid-cols-[56px_1fr] sm:grid-cols-[64px_1fr] gap-4 items-center">
+                    <div className="w-full md:col-span-4 grid grid-cols-[56px_1fr] sm:grid-cols-[64px_1fr] gap-4 items-center">
                       <div className="relative shrink-0 grid place-items-center h-14 w-14 sm:h-16 sm:w-16">
                         <img
                           src={imgSrc}
@@ -782,14 +783,21 @@ function CategoriesContent() {
                       </div>
                     </div>
 
-                    {/* Col 2: Subtitle / Highlights */}
-                    <div className="hidden md:flex md:col-span-3 items-center gap-2 text-[11px] text-slate-500 font-medium">
-                      <span className="text-amber-500 font-extrabold text-xs">★ 4.9</span>
+                    {/* Col 2: Features & Highlights */}
+                    <div className="hidden md:flex md:col-span-3 items-center gap-2 text-[11px] text-slate-600 font-medium min-w-0">
                       <span className="truncate">{subtitle}</span>
                     </div>
 
-                    {/* Col 3: Price Tag */}
-                    <div className="w-full md:col-span-2 flex items-center justify-between md:justify-start">
+                    {/* Col 3: Rating & Reviews */}
+                    <div className="hidden md:flex md:col-span-2 items-center gap-1.5 text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 font-extrabold text-[11px]">
+                        ★ 4.9
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-semibold">Verified</span>
+                    </div>
+
+                    {/* Col 4: Price Tag */}
+                    <div className="w-full md:col-span-1 flex items-center justify-between md:justify-start">
                       <span className="text-xs font-extrabold text-slate-900 px-2.5 py-1 rounded-xl bg-slate-100/80 border border-slate-200/70">
                         {price}
                       </span>

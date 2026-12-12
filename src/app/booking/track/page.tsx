@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useBookingFlowStore } from '../../../lib/store';
 import Link from 'next/link';
+import { AddToPlanButton } from '@/components/journeys/AddToPlanButton';
 import {
   CheckCircle2, XCircle, Clock, ArrowLeft, MapPin, Calendar, Download, Share2, Check,
   AlertCircle, Key, Lock, Unlock, CreditCard, ShieldCheck, Ticket, User, Wallet,
@@ -864,6 +865,8 @@ Show this at the reception counter.
                 <ArrowRight size={14} />
               </Link>
             )}
+
+            <AddToPlanButton bookingId={booking?.id || refParam || ''} />
 
             {/* Emerald Solid CTA Button: View All My Bookings */}
             <Link

@@ -10,6 +10,7 @@ import {
   Shield, Hotel, Coffee, Zap, User, Users, Mail, Phone, Building2, Key, QrCode, DoorClosed, Lock, Unlock, Search, Ticket, Share2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useJourneyStore } from '@/store/useJourneyStore';
 import { useBookingFlowStore, useUserStore } from '../../lib/store';
 
 const TRANSPORT_MODES = [
@@ -851,7 +852,79 @@ function TracksContent() {
                   </div>
                 </div>
                 );
-              })() : (
+              })() : (() => {
+                const matchedPlan = pnr.trim().toUpperCase().startsWith('PL-')
+                  ? useJourneyStore.getState().journeys.find((j) => j.id.toUpperCase() === pnr.trim().toUpperCase())
+                  : null;
+                if (matchedPlan) {
+                  const planLegs = matchedPlan.bookingIds
+                    .map((id) => mergedBookings.find((b: any) => b.id === id || b.ref === id || b.bookingCode === id))
+                    .filter(Boolean);
+                  return (
+                    <div className="w-full lg:flex-1 lg:border-l border-slate-200/80 dark:border-white/10 lg:pl-6 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5201] block">
+                            CONNECTED POINT PLAN • {matchedPlan.id}
+                          </span>
+                          <h3 className="text-base font-black text-[#0A3161] dark:text-white">{matchedPlan.title}</h3>
+                        </div>
+                        <Link
+                          href="/journeys"
+                          className="px-3 py-1.5 rounded-full bg-[#0A3161] text-white text-[11px] font-bold shrink-0"
+                        >
+                          Open Full Plan →
+                        </Link>
+                      </div>
+                      <div className="space-y-1.5">
+                        {planLegs.length === 0 ? (
+                          <p className="text-xs text-slate-500">No bookings linked to this plan yet.</p>
+                        ) : (
+                          <>
+                            {planLegs.slice(0, 3).map((leg: any, idx: number) => {
+                              const todayStr = new Date().toISOString().slice(0, 10);
+                              const rawSt = String(leg.status || '').toLowerCase();
+                              const legStatus = rawSt.includes('cancel')
+                                ? { label: 'CANCELLED', cls: 'bg-rose-50 text-rose-700' }
+                                : leg.date === todayStr
+                                ? { label: 'TODAY', cls: 'bg-orange-50 text-[#FF5201]' }
+                                : leg.date && leg.date < todayStr
+                                ? { label: 'DONE', cls: 'bg-slate-100 text-slate-600' }
+                                : { label: 'UPCOMING', cls: 'bg-emerald-50 text-emerald-700' };
+                              return (
+                                <div
+                                  key={`${leg.id || idx}`}
+                                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 text-xs"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-slate-900 dark:text-white truncate">
+                                      {leg.serviceName || leg.name || 'BokSpot Booking'}
+                                    </div>
+                                    <div className="text-[10px] text-slate-500 truncate">
+                                      {leg.date || 'Scheduled'} {leg.time ? `• ${leg.time}` : ''} • {leg.ref || leg.id}
+                                    </div>
+                                  </div>
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${legStatus.cls}`}>
+                                    {legStatus.label}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                            {planLegs.length > 3 && (
+                              <Link
+                                href="/journeys"
+                                className="block text-center text-[11px] font-bold text-[#FF5201] hover:underline pt-0.5"
+                              >
+                                +{planLegs.length - 3} more bookings in plan →
+                              </Link>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                }
+                return (
                 <div className="w-full lg:flex-1 lg:border-l border-slate-200/80 dark:border-white/10 lg:pl-6 flex items-center gap-4">
                   {/* 3D Radar Globe Visual on Left */}
                   <div className="hidden sm:flex items-center justify-center shrink-0">
@@ -893,7 +966,8 @@ function TracksContent() {
                     </div>
                   </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         </div>
