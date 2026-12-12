@@ -865,7 +865,7 @@ function CategoriesContent() {
                     <div className="hidden md:flex md:col-span-2 items-center justify-end">
                       <Link
                         href={serviceHref}
-                        className="px-4 py-2 rounded-xl bg-[#FF5201] hover:shadow-md active:scale-[0.98] text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                        className="w-[144px] px-4 py-2 rounded-xl bg-[#FF5201] hover:shadow-md active:scale-[0.98] text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
                       >
                         <span>{ctaLabel}</span>
                         <ArrowRight size={13} />
