@@ -237,7 +237,7 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
       badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
       whereLabel: 'CITY / VENUE',
       wherePlaceholder: `Search shows, theatres, or events in ${cityName}...`,
-      searchBtnLabel: 'Explore Shows',
+      searchBtnLabel: cName.toLowerCase().includes('exhibition') || cName.toLowerCase().includes('expo') || cName.toLowerCase().includes('museum') ? 'Explore Exhibitions' : 'Explore Shows',
     };
   }
 
@@ -7681,7 +7681,9 @@ export default function ProviderDiscoveryPage() {
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{(category === 'darshan' || category === 'pooja') ? 'DEVOTEES' : 'WHO'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                      {(category === 'darshan' || category === 'pooja')
+                      {isExhibitionCategory
+                        ? `${adults + children} Visitor${adults + children > 1 ? 's' : ''}`
+                        : (category === 'darshan' || category === 'pooja')
                         ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''}`
                         : `${adults + children} Guest${adults + children > 1 ? 's' : ''} • ${rooms} Room${rooms > 1 ? 's' : ''}${petCount > 0 ? ` • ${petCount} Pet${petCount > 1 ? 's' : ''}` : ''}`}
                     </span>

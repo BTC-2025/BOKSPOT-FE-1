@@ -218,10 +218,14 @@ function BokspotCalendarInput({
 export default function ExhibitionBookingFlow({
   listings = [],
   selectedDate,
+  merchantId,
+  venueName,
   onBookSuccess,
 }: {
   listings: ExhibitionListingItem[];
   selectedDate?: string;
+  merchantId?: string;
+  venueName?: string;
   onBookSuccess?: (bookingSummary: any) => void;
 }) {
   const router = useRouter();
@@ -647,6 +651,8 @@ export default function ExhibitionBookingFlow({
                       .map((a) => ({ id: a.id, name: a.name, price: a.price, qty: addonQty[a.id] }));
                     setSelectedService({
                       id: bookingItem.id,
+                      merchantId,
+                      venueName,
                       name: bookingItem.name,
                       category: 'Exhibition Entry',
                       price: subtotal,

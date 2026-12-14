@@ -1620,14 +1620,14 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
+                      {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {(category === 'darshan' || category === 'pooja')
+                      {(category === 'darshan' || category === 'pooja' || ['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()))
                         ? new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                         : `${new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${new Date(checkOut).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
                     </span>
-                    {category !== 'darshan' && category !== 'pooja' && (
+                    {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
                       <span className="text-[10px] text-[#033266] dark:text-[#ff6325] font-bold ml-1.5 px-2 py-0.5 rounded-md bg-[#033266]/10 dark:bg-[#ff6325]/15">
                         {nights} Night{nights > 1 ? 's' : ''}
                       </span>
@@ -1644,12 +1644,14 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {(category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
+                      {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {(category === 'darshan' || category === 'pooja')
-                        ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
-                        : `${adults + children} Guest${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''}) • ${rooms} Room${rooms > 1 ? 's' : ''}`}
+                      {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase())
+                        ? `${adults + children} Visitor${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
+                        : (category === 'darshan' || category === 'pooja')
+                          ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
+                          : `${adults + children} Guest${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''}) • ${rooms} Room${rooms > 1 ? 's' : ''}`}
                     </span>
                     {(pets || petCount > 0) && (
                       <span className="text-[10px] text-amber-700 dark:text-amber-400 font-bold ml-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50">
@@ -1673,13 +1675,13 @@ export default function VenueProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetId = isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
+                  const targetId = ['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
                   const el = document.getElementById(targetId);
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Select Tickets' : category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -4597,7 +4599,7 @@ export default function VenueProfilePage() {
                     {/* Check-in */}
                     <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
+                        {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
                       </label>
                       <button
                         type="button"
@@ -4711,7 +4713,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Check-out */}
-                    {category !== 'darshan' && category !== 'pooja' && (
+                    {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
                       <div className="relative">
                         <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                           Check-out Date
@@ -4881,7 +4883,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Rooms */}
-                    {category !== 'darshan' && category !== 'pooja' && (
+                    {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
                       <div>
                         <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                           Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
@@ -4937,7 +4939,7 @@ export default function VenueProfilePage() {
                   {/* Pets Checkbox & Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-white/5 mt-3">
                     <div className="flex items-center gap-3">
-                      {category !== 'darshan' && category !== 'pooja' && (
+                      {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
                         <label className="flex items-center gap-2 cursor-pointer select-none">
                           <input
                             type="checkbox"
@@ -5404,6 +5406,8 @@ export default function VenueProfilePage() {
                   Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
                 )}
                 selectedDate={selectedDate}
+                merchantId={merchantId}
+                venueName={venueName}
               />
             </div>
           )}
@@ -5417,6 +5421,8 @@ export default function VenueProfilePage() {
                   Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
                 )}
                 selectedDate={selectedDate}
+                merchantId={merchantId}
+                venueName={venueName}
               />
             </div>
           )}
@@ -7990,6 +7996,7 @@ export default function VenueProfilePage() {
                             return (
                               <>
                                 <div className="fixed inset-0 z-40" onClick={() => setIsYogaCalOpen(false)} />
+                                ... [truncated for diff preview]
                                 <div className="absolute right-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
                                   <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
                                     <button
