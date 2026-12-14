@@ -15,6 +15,7 @@ import { WorkspaceBookingFlow } from '@/components/archetypes/WorkspaceBookingFl
 import { PetGroomingBookingFlow } from '@/components/archetypes/PetGroomingBookingFlow';
 import { BabysittingBookingFlow } from '@/components/archetypes/BabysittingBookingFlow';
 import { ElderCareBookingFlow } from '@/components/archetypes/ElderCareBookingFlow';
+import ExhibitionBookingFlow from '@/components/archetypes/ExhibitionBookingFlow';
 import { EventOrganizerBookingFlow } from '@/components/archetypes/EventOrganizerBookingFlow';
 import TempleDarshanDetailView from '@/components/darshan/TempleDarshanDetailView';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
@@ -59,7 +60,8 @@ export default function VenueProfilePage() {
   const { city, setCity, setLocation } = useLocationStore();
   const { setSelectedService, setSelectedSlot, bookings } = useBookingFlowStore();
   const searchParams = useSearchParams();
-  const isEntertainment = (bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'exhibitions', 'workshops'].includes((category || '').toLowerCase());
+  const isExhibition = ['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase());
+  const isEntertainment = !isExhibition && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'workshops'].includes((category || '').toLowerCase()));
   const isPgStay = !isEntertainment && (category === 'pg-hostels' || category === 'hostels' || (bookingType === 'stay-accommodation' && (rawCategory?.includes('pg') || rawCategory?.includes('hostel'))));
   const isPodcast = category === 'podcast' || category === 'podcast-studio' || cleanCat.includes('podcast');
   const isStudio = !isPodcast && (category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording'));
@@ -5328,7 +5330,13 @@ export default function VenueProfilePage() {
               </div>
 
               {/* Timings Bar: Operating Hours for Facility/Turf/Salon, Check-in/out for Stays */}
-              {isFacility || isWellness ? (
+              {isExhibition ? (
+                <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500">
+                  <span className="flex items-center gap-1.5 font-semibold text-emerald-700">Instant QR Gate Pass</span>
+                  <span className="text-slate-300">•</span>
+                  <span className="flex items-center gap-1.5">Select Date &amp; Slot Below</span>
+                </div>
+              ) : isFacility || isWellness ? (
                 <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40 flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-300">
                   <span className="flex items-center gap-1.5">
                     <span>Operating Hours:</span>
@@ -5402,6 +5410,19 @@ export default function VenueProfilePage() {
               externalDate={selectedDate}
               externalSpecFilter={elderSpecFilter !== 'ALL' ? elderSpecFilter : undefined}
               externalBookingMode={elderModeFilter}
+            />
+          </div>
+        )}
+
+        {(category?.toLowerCase().includes('exhibition') ||
+          category?.toLowerCase().includes('expo') ||
+          category?.toLowerCase().includes('museum')) && (
+          <div className="mb-12">
+            <ExhibitionBookingFlow
+              listings={(liveServices as any[]).flatMap((s: any) =>
+                Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
+              )}
+              selectedDate={selectedDate}
             />
           </div>
         )}
@@ -10002,6 +10023,8 @@ export default function VenueProfilePage() {
             const reclinerTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('recliner') || t.id.toLowerCase().includes('recliner')) || dynamicSeatTiers[0];
             const primeTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('prime') || t.id.toLowerCase().includes('prime')) || dynamicSeatTiers[1] || dynamicSeatTiers[0];
             const classicTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('classic') || t.id.toLowerCase().includes('classic') || t.id.toLowerCase().includes('executive')) || dynamicSeatTiers[dynamicSeatTiers.length - 1];
+
+            if (isExhibition) return null;
 
             return (
               <div id="entertainment-booking-section" className="space-y-6 mt-8 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
