@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useBookingFlowStore } from '@/lib/store';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -224,11 +225,16 @@ export default function ExhibitionBookingFlow({
   onBookSuccess?: (bookingSummary: any) => void;
 }) {
   const router = useRouter();
+  const { setSelectedService, setSelectedSlot: setStoreSlot } = useBookingFlowStore();
   const [activeFilter, setActiveFilter] = useState<string>('All Passes');
   const [bookingItem, setBookingItem] = useState<ExhibitionListingItem | null>(null);
   const [visitDate, setVisitDate] = useState<string>(
     selectedDate || new Date().toISOString().slice(0, 10)
   );
+
+  useEffect(() => {
+    if (selectedDate) setVisitDate(selectedDate);
+  }, [selectedDate]);
   const [selectedSlot, setSelectedSlot] = useState<string>('');
   const [tierQty, setTierQty] = useState<Record<string, number>>({});
   const [addonQty, setAddonQty] = useState<Record<string, number>>({});
@@ -625,14 +631,56 @@ export default function ExhibitionBookingFlow({
                   type="button"
                   disabled={totalAmount <= 0}
                   onClick={() => {
-                    onBookSuccess?.({
+                    const summary = {
                       listingId: bookingItem.id,
                       visitDate,
                       selectedSlot,
                       tierQty,
                       addonQty,
                       totalAmount,
-                    });
+                    };
+                    const selectedTiersList = (bookingItem.exhibitionMeta?.tiers || [])
+                      .filter((t) => (tierQty[t.id] || 0) > 0)
+                      .map((t) => ({ id: t.id, name: t.name, price: t.price, qty: tierQty[t.id] }));
+                    const selectedAddonsList = (bookingItem.exhibitionMeta?.addons || [])
+                      .filter((a) => (addonQty[a.id] || 0) > 0)
+                      .map((a) => ({ id: a.id, name: a.name, price: a.price, qty: addonQty[a.id] }));
+                    setSelectedService({
+                      id: bookingItem.id,
+                      name: bookingItem.name,
+                      category: 'Exhibition Entry',
+                      price: subtotal,
+                      basePrice: subtotal,
+                      imageUrl: bookingItem.imageUrl,
+                      metadata: {
+                        ...bookingItem.exhibitionMeta,
+                        visitDate,
+                        date: visitDate,
+                        selectedSlot,
+                        tiers: selectedTiersList,
+                        addons: selectedAddonsList,
+                        studioBooking: {
+                          addons: selectedAddonsList.map((a) => ({
+                            name: a.name,
+                            price: a.price * a.qty,
+                            qty: a.qty,
+                          })),
+                        },
+                        tierQty,
+                        addonQty,
+                        gstAmount,
+                        totalAmount,
+                      },
+                    } as any);
+                    useBookingFlowStore.setState({
+                      selectedDate: visitDate,
+                      selectedSlot: {
+                        date: visitDate,
+                        time: selectedSlot || 'All-Day Entry',
+                      },
+                      selectedAddons: selectedAddonsList,
+                    } as any);
+                    onBookSuccess?.(summary);
                     setBookingItem(null);
                     router.push('/booking/checkout');
                   }}

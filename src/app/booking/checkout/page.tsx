@@ -152,7 +152,7 @@ export default function CheckoutPage() {
   // Prefill phone from the contact number entered in the Event Organizer booking modal
   // (profile phone is only the fallback).
   useEffect(() => {
-    const emergencyPhone = selectedService.metadata?.emergencyPhone;
+    const emergencyPhone = selectedService?.metadata?.emergencyPhone;
     if (emergencyPhone && !phone) {
       setPhone(String(emergencyPhone).replace(/\D/g, '').slice(-10));
     }
@@ -1660,6 +1660,22 @@ export default function CheckoutPage() {
                         {isDining && basePrice === 0 ? 'FREE' : `₹${basePrice.toLocaleString()}`}
                       </span>
                     </div>
+                    {Array.isArray(svcMeta.tiers) && svcMeta.tiers.length > 0 && (
+                      <div className="pl-3 border-l-2 border-slate-200 space-y-1 text-xs text-slate-500">
+                        {svcMeta.tiers.map((t: any, i: number) => (
+                          <div key={`tier-${i}`} className="flex justify-between">
+                            <span>{t.name} × {t.qty}</span>
+                            <span className="font-semibold text-slate-700">₹{(Number(t.price) * Number(t.qty)).toLocaleString()}</span>
+                          </div>
+                        ))}
+                        {Array.isArray(svcMeta.addons) && svcMeta.addons.map((a: any, i: number) => (
+                          <div key={`addon-${i}`} className="flex justify-between">
+                            <span>{a.name} × {a.qty}</span>
+                            <span className="font-semibold text-slate-700">₹{(Number(a.price) * Number(a.qty)).toLocaleString()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {isDining && diningPreordersTotal > 0 && (
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-emerald-700 font-medium">Chef Specialties Pre-Order</span>

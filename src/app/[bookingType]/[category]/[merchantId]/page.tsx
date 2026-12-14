@@ -1775,13 +1775,12 @@ export default function VenueProfilePage() {
                                         setSelectedDate(cellStr);
                                         setIsStudioCalOpen(false);
                                       }}
-                                      className={`h-7 rounded-lg text-xs font-bold transition-colors ${
-                                        isPast
-                                          ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
-                                          : isSel
+                                      className={`h-7 rounded-lg text-xs font-bold transition-colors ${isPast
+                                        ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
+                                        : isSel
                                           ? 'bg-[#ff6325] text-white cursor-pointer'
                                           : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer'
-                                      }`}
+                                        }`}
                                     >
                                       {day}
                                     </button>
@@ -1844,11 +1843,10 @@ export default function VenueProfilePage() {
                                       setBabysitAgeFilter(opt.id);
                                       setIsBabysitAgeMenuOpen(false);
                                     }}
-                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                                      babysitAgeFilter === opt.id
-                                        ? 'bg-[#ff6325] text-white'
-                                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                    }`}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${babysitAgeFilter === opt.id
+                                      ? 'bg-[#ff6325] text-white'
+                                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                      }`}
                                   >
                                     {opt.label}
                                   </button>
@@ -1897,11 +1895,10 @@ export default function VenueProfilePage() {
                                       setBabysitModeFilter(m.id);
                                       setIsBabysitModeMenuOpen(false);
                                     }}
-                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                                      babysitModeFilter === m.id
-                                        ? 'bg-[#0A3161] text-white'
-                                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                    }`}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${babysitModeFilter === m.id
+                                      ? 'bg-[#0A3161] text-white'
+                                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                      }`}
                                   >
                                     {m.label}
                                   </button>
@@ -2010,13 +2007,12 @@ export default function VenueProfilePage() {
                                           setSelectedDate(dStr);
                                           setIsStudioCalOpen(false);
                                         }}
-                                        className={`w-7 h-7 mx-auto rounded-full text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center ${
-                                          isPast
-                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                            : isSel
-                                              ? 'bg-[#ff6325] text-white font-black shadow-xs'
-                                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                        }`}
+                                        className={`w-7 h-7 mx-auto rounded-full text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center ${isPast
+                                          ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                          : isSel
+                                            ? 'bg-[#ff6325] text-white font-black shadow-xs'
+                                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                          }`}
                                       >
                                         {day}
                                       </button>
@@ -2050,8 +2046,8 @@ export default function VenueProfilePage() {
                             {petGroomTypeFilter === 'DOG'
                               ? 'Dog Grooming'
                               : petGroomTypeFilter === 'CAT'
-                              ? 'Cat Grooming'
-                              : 'All Pets (Dog & Cat)'}
+                                ? 'Cat Grooming'
+                                : 'All Pets (Dog & Cat)'}
                           </span>
                         </span>
                         <ChevronDown size={13} className={`text-slate-400 transition-transform shrink-0 ${isPetTypeMenuOpen ? 'rotate-180' : ''}`} />
@@ -2075,11 +2071,10 @@ export default function VenueProfilePage() {
                                     setPetGroomTypeFilter(opt.value as 'ALL' | 'DOG' | 'CAT');
                                     setIsPetTypeMenuOpen(false);
                                   }}
-                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                    isActive
-                                      ? 'bg-[#ff6325] text-white'
-                                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                  }`}
+                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive
+                                    ? 'bg-[#ff6325] text-white'
+                                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
                                 >
                                   <span>{opt.label}</span>
                                   {isActive && <Check size={13} />}
@@ -2115,8 +2110,8 @@ export default function VenueProfilePage() {
                             {petGroomVisitFilter === 'IN_SALON'
                               ? 'In-Salon Spa'
                               : petGroomVisitFilter === 'HOME_VISIT'
-                              ? 'Doorstep Home Visit'
-                              : 'In-Salon & Home Visit'}
+                                ? 'Doorstep Home Visit'
+                                : 'In-Salon & Home Visit'}
                           </span>
                         </span>
                         <ChevronDown size={13} className={`text-slate-400 transition-transform shrink-0 ${isPetVisitMenuOpen ? 'rotate-180' : ''}`} />
@@ -2140,11 +2135,10 @@ export default function VenueProfilePage() {
                                     setPetGroomVisitFilter(opt.value as 'ALL' | 'IN_SALON' | 'HOME_VISIT');
                                     setIsPetVisitMenuOpen(false);
                                   }}
-                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                    isActive
-                                      ? 'bg-[#ff6325] text-white'
-                                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                  }`}
+                                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive
+                                    ? 'bg-[#ff6325] text-white'
+                                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
                                 >
                                   <span>{opt.label}</span>
                                   {isActive && <Check size={13} />}
@@ -2421,13 +2415,12 @@ export default function VenueProfilePage() {
                                           setSelectedDate(iso);
                                           setIsStudioCalOpen(false);
                                         }}
-                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
-                                          isSelectedDay
-                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                            : isPast
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                        }`}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
                                       >
                                         {dayNum}
                                       </button>
@@ -2479,9 +2472,8 @@ export default function VenueProfilePage() {
                                       router.replace(`?${newQuery.toString()}`, { scroll: false });
                                       (document.activeElement as HTMLElement)?.blur();
                                     }}
-                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                      isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                    }`}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                      }`}
                                   >
                                     <span>{opt.label}</span>
                                     {isActive && <Check size={13} />}
@@ -2624,13 +2616,12 @@ export default function VenueProfilePage() {
                                           setSelectedDate(iso);
                                           setIsStudioCalOpen(false);
                                         }}
-                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
-                                          isSelectedDay
-                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                            : isPast
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                        }`}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
                                       >
                                         {dayNum}
                                       </button>
@@ -2682,9 +2673,8 @@ export default function VenueProfilePage() {
                                       router.replace(`?${newQuery.toString()}`, { scroll: false });
                                       (document.activeElement as HTMLElement)?.blur();
                                     }}
-                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                      isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                    }`}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                      }`}
                                   >
                                     <span>{opt.label}</span>
                                     {isActive && <Check size={13} />}
@@ -3109,13 +3099,12 @@ export default function VenueProfilePage() {
                                           setSelectedDate(iso);
                                           setIsStudioCalOpen(false);
                                         }}
-                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
-                                          isSelectedDay
-                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                            : isPast
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                        }`}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
                                       >
                                         {dayNum}
                                       </button>
@@ -3507,10 +3496,10 @@ export default function VenueProfilePage() {
                                           setIsStudioCalOpen(false);
                                         }}
                                         className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
-                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                            : isPast
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
                                           }`}
                                       >
                                         {dayNum}
@@ -3669,13 +3658,12 @@ export default function VenueProfilePage() {
                                           setSelectedDate(iso);
                                           setIsStudioCalOpen(false);
                                         }}
-                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
-                                          isSelectedDay
-                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                            : isPast
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                        }`}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
                                       >
                                         {dayNum}
                                       </button>
@@ -3713,9 +3701,8 @@ export default function VenueProfilePage() {
                                 setSelectedDiningTime(t);
                                 (document.activeElement as HTMLElement)?.blur();
                               }}
-                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                              }`}
+                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
                             >
                               <span>{t} (Lunch)</span>
                               {isActive && <Check size={13} />}
@@ -3734,9 +3721,8 @@ export default function VenueProfilePage() {
                                 setSelectedDiningTime(t);
                                 (document.activeElement as HTMLElement)?.blur();
                               }}
-                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                              }`}
+                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
                             >
                               <span>{t} (Dinner)</span>
                               {isActive && <Check size={13} />}
@@ -3765,9 +3751,8 @@ export default function VenueProfilePage() {
                                 setDiningGuestCount(cnt);
                                 (document.activeElement as HTMLElement)?.blur();
                               }}
-                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                              }`}
+                              className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
                             >
                               <span>{cnt} Guest{cnt > 1 ? 's' : ''}</span>
                               {isActive && <Check size={13} />}
@@ -3807,9 +3792,8 @@ export default function VenueProfilePage() {
                                       setDiningZoneTab(opt.value as any);
                                       (document.activeElement as HTMLElement)?.blur();
                                     }}
-                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                      isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                    }`}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                      }`}
                                   >
                                     <span className="truncate">{opt.label}</span>
                                     {isActive && <Check size={13} className="shrink-0" />}
@@ -3985,10 +3969,10 @@ export default function VenueProfilePage() {
                                               setIsStudioCalOpen(false);
                                             }}
                                             className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
-                                                ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                                : isPast
-                                                  ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                                  : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                              ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                              : isPast
+                                                ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                                : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
                                               }`}
                                           >
                                             {dayNum}
@@ -4120,9 +4104,8 @@ export default function VenueProfilePage() {
                                 setWellnessServiceMode(opt.value as any);
                                 (document.activeElement as HTMLElement)?.blur();
                               }}
-                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                              }`}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
                             >
                               <span>{opt.label}</span>
                               {isActive && <Check size={13} />}
@@ -4157,9 +4140,8 @@ export default function VenueProfilePage() {
                                 setWellnessGenderFilter(opt.value as any);
                                 (document.activeElement as HTMLElement)?.blur();
                               }}
-                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${
-                                isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                              }`}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-between ${isActive ? 'bg-[#ff6325] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
                             >
                               <span>{opt.label}</span>
                               {isActive && <Check size={13} />}
@@ -4249,13 +4231,12 @@ export default function VenueProfilePage() {
                                           setSelectedDate(iso);
                                           setIsStudioCalOpen(false);
                                         }}
-                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${
-                                          isSelectedDay
-                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                            : isPast
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                        }`}
+                                        className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          }`}
                                       >
                                         {dayNum}
                                       </button>
@@ -4535,10 +4516,10 @@ export default function VenueProfilePage() {
                                           setIsStudioCalOpen(false);
                                         }}
                                         className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
-                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                            : isPast
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                          ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                          : isPast
+                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                            : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
                                           }`}
                                       >
                                         {dayNum}
@@ -4731,116 +4712,116 @@ export default function VenueProfilePage() {
 
                     {/* Check-out */}
                     {category !== 'darshan' && category !== 'pooja' && (
-                    <div className="relative">
-                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        Check-out Date
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const targetD = checkOut ? new Date(checkOut) : new Date();
-                          setPickerMonthDate(isNaN(targetD.getTime()) ? new Date() : targetD);
-                          setActiveDatePicker(activeDatePicker === 'checkOut' ? null : 'checkOut');
-                        }}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white flex items-center justify-between hover:border-[#033266] dark:hover:border-[#ff6325] transition-all cursor-pointer text-left"
-                      >
-                        <span className="text-xs">
-                          {(() => {
-                            try {
-                              const [y, m, d] = checkOut.split('-');
-                              return `${d}-${m}-${y}`;
-                            } catch {
-                              return checkOut;
-                            }
-                          })()}
-                        </span>
-                        <Calendar size={15} className="text-[#ff6325] shrink-0" />
-                      </button>
+                      <div className="relative">
+                        <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                          Check-out Date
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const targetD = checkOut ? new Date(checkOut) : new Date();
+                            setPickerMonthDate(isNaN(targetD.getTime()) ? new Date() : targetD);
+                            setActiveDatePicker(activeDatePicker === 'checkOut' ? null : 'checkOut');
+                          }}
+                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white flex items-center justify-between hover:border-[#033266] dark:hover:border-[#ff6325] transition-all cursor-pointer text-left"
+                        >
+                          <span className="text-xs">
+                            {(() => {
+                              try {
+                                const [y, m, d] = checkOut.split('-');
+                                return `${d}-${m}-${y}`;
+                              } catch {
+                                return checkOut;
+                              }
+                            })()}
+                          </span>
+                          <Calendar size={15} className="text-[#ff6325] shrink-0" />
+                        </button>
 
-                      {/* Popover Calendar for Check-Out */}
-                      <AnimatePresence>
-                        {activeDatePicker === 'checkOut' && (
-                          <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                            className="absolute left-0 top-full mt-2 w-72 bg-white dark:bg-[#0c1424] border border-slate-200 dark:border-white/15 rounded-3xl p-4 shadow-2xl z-50 space-y-3"
-                          >
-                            <div className="bg-slate-50 dark:bg-[#121722] rounded-2xl border border-slate-200/80 dark:border-white/10 p-2 flex items-center justify-between">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() - 1, 1));
-                                }}
-                                className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-                              >
-                                <ChevronLeft size={15} />
-                              </button>
-                              <span className="text-xs font-black text-slate-900 dark:text-white">
-                                {pickerMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() + 1, 1));
-                                }}
-                                className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-                              >
-                                <ChevronRight size={15} />
-                              </button>
-                            </div>
+                        {/* Popover Calendar for Check-Out */}
+                        <AnimatePresence>
+                          {activeDatePicker === 'checkOut' && (
+                            <motion.div
+                              initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                              animate={{ opacity: 1, scale: 1, y: 0 }}
+                              exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                              className="absolute left-0 top-full mt-2 w-72 bg-white dark:bg-[#0c1424] border border-slate-200 dark:border-white/15 rounded-3xl p-4 shadow-2xl z-50 space-y-3"
+                            >
+                              <div className="bg-slate-50 dark:bg-[#121722] rounded-2xl border border-slate-200/80 dark:border-white/10 p-2 flex items-center justify-between">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() - 1, 1));
+                                  }}
+                                  className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                                >
+                                  <ChevronLeft size={15} />
+                                </button>
+                                <span className="text-xs font-black text-slate-900 dark:text-white">
+                                  {pickerMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() + 1, 1));
+                                  }}
+                                  className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                                >
+                                  <ChevronRight size={15} />
+                                </button>
+                              </div>
 
-                            <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
-                              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
-                                <div key={d} className="py-1">{d}</div>
-                              ))}
-                            </div>
+                              <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
+                                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                                  <div key={d} className="py-1">{d}</div>
+                                ))}
+                              </div>
 
-                            <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                              {(() => {
-                                const year = pickerMonthDate.getFullYear();
-                                const month = pickerMonthDate.getMonth();
-                                const firstDay = new Date(year, month, 1).getDay();
-                                const totalDays = new Date(year, month + 1, 0).getDate();
-                                const cells = [];
+                              <div className="grid grid-cols-7 gap-1 text-center text-xs">
+                                {(() => {
+                                  const year = pickerMonthDate.getFullYear();
+                                  const month = pickerMonthDate.getMonth();
+                                  const firstDay = new Date(year, month, 1).getDay();
+                                  const totalDays = new Date(year, month + 1, 0).getDate();
+                                  const cells = [];
 
-                                for (let i = 0; i < firstDay; i++) {
-                                  cells.push(<div key={`empty-${i}`} className="h-8" />);
-                                }
+                                  for (let i = 0; i < firstDay; i++) {
+                                    cells.push(<div key={`empty-${i}`} className="h-8" />);
+                                  }
 
-                                for (let d = 1; d <= totalDays; d++) {
-                                  const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                                  const isSelected = checkOut === dStr;
-                                  const isPastCheckIn = new Date(dStr) <= new Date(checkIn);
+                                  for (let d = 1; d <= totalDays; d++) {
+                                    const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                                    const isSelected = checkOut === dStr;
+                                    const isPastCheckIn = new Date(dStr) <= new Date(checkIn);
 
-                                  cells.push(
-                                    <div key={d} className="flex items-center justify-center">
-                                      <button
-                                        type="button"
-                                        disabled={isPastCheckIn}
-                                        onClick={() => {
-                                          setCheckOut(dStr);
-                                          setActiveDatePicker(null);
-                                        }}
-                                        className={`w-8 h-8 rounded-full text-xs font-black transition-all flex items-center justify-center cursor-pointer ${isSelected
-                                          ? 'bg-[#033266] dark:bg-[#ff6325] text-white shadow-md scale-105'
-                                          : isPastCheckIn
-                                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
-                                            : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
-                                          }`}
-                                      >
-                                        {d}
-                                      </button>
-                                    </div>
-                                  );
-                                }
-                                return cells;
-                              })()}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
+                                    cells.push(
+                                      <div key={d} className="flex items-center justify-center">
+                                        <button
+                                          type="button"
+                                          disabled={isPastCheckIn}
+                                          onClick={() => {
+                                            setCheckOut(dStr);
+                                            setActiveDatePicker(null);
+                                          }}
+                                          className={`w-8 h-8 rounded-full text-xs font-black transition-all flex items-center justify-center cursor-pointer ${isSelected
+                                            ? 'bg-[#033266] dark:bg-[#ff6325] text-white shadow-md scale-105'
+                                            : isPastCheckIn
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
+                                              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                                            }`}
+                                        >
+                                          {d}
+                                        </button>
+                                      </div>
+                                    );
+                                  }
+                                  return cells;
+                                })()}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     )}
 
                     {/* Adults */}
@@ -4901,28 +4882,28 @@ export default function VenueProfilePage() {
 
                     {/* Rooms */}
                     {category !== 'darshan' && category !== 'pooja' && (
-                    <div>
-                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
-                      </label>
-                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setRooms(Math.max(1, rooms - 1))}
-                          className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
-                        >
-                          <Minus size={13} />
-                        </button>
-                        <span className="font-black text-sm text-slate-900 dark:text-white">{rooms}</span>
-                        <button
-                          type="button"
-                          onClick={() => setRooms(rooms + 1)}
-                          className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
-                        >
-                          <Plus size={13} />
-                        </button>
+                      <div>
+                        <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                          Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
+                        </label>
+                        <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setRooms(Math.max(1, rooms - 1))}
+                            className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                          >
+                            <Minus size={13} />
+                          </button>
+                          <span className="font-black text-sm text-slate-900 dark:text-white">{rooms}</span>
+                          <button
+                            type="button"
+                            onClick={() => setRooms(rooms + 1)}
+                            className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
                     )}
                   </div>
 
@@ -4953,25 +4934,25 @@ export default function VenueProfilePage() {
                     </div>
                   )}
 
-                    {/* Pets Checkbox & Actions */}
+                  {/* Pets Checkbox & Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-white/5 mt-3">
                     <div className="flex items-center gap-3">
                       {category !== 'darshan' && category !== 'pooja' && (
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={pets}
-                          onChange={(e) => {
-                            setPets(e.target.checked);
-                            if (e.target.checked && petCount === 0) setPetCount(1);
-                            if (!e.target.checked) setPetCount(0);
-                          }}
-                          className="w-4 h-4 rounded text-[#033266] dark:text-[#ff6325] focus:ring-0 cursor-pointer"
-                        />
-                        <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">
-                          🐾 Traveling with Pets?
-                        </span>
-                      </label>
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={pets}
+                            onChange={(e) => {
+                              setPets(e.target.checked);
+                              if (e.target.checked && petCount === 0) setPetCount(1);
+                              if (!e.target.checked) setPetCount(0);
+                            }}
+                            className="w-4 h-4 rounded text-[#033266] dark:text-[#ff6325] focus:ring-0 cursor-pointer"
+                          />
+                          <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">
+                            🐾 Traveling with Pets?
+                          </span>
+                        </label>
                       )}
 
                       {pets && (
@@ -5417,15 +5398,28 @@ export default function VenueProfilePage() {
         {(category?.toLowerCase().includes('exhibition') ||
           category?.toLowerCase().includes('expo') ||
           category?.toLowerCase().includes('museum')) && (
-          <div className="mb-12">
-            <ExhibitionBookingFlow
-              listings={(liveServices as any[]).flatMap((s: any) =>
-                Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
-              )}
-              selectedDate={selectedDate}
-            />
-          </div>
-        )}
+            <div id="exhibition-booking-section" className="mb-12">
+              <ExhibitionBookingFlow
+                listings={(liveServices as any[]).flatMap((s: any) =>
+                  Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
+                )}
+                selectedDate={selectedDate}
+              />
+            </div>
+          )}
+
+        {(category?.toLowerCase().includes('exhibition') ||
+          category?.toLowerCase().includes('expo') ||
+          category?.toLowerCase().includes('museum')) && (
+            <div className="mb-12">
+              <ExhibitionBookingFlow
+                listings={(liveServices as any[]).flatMap((s: any) =>
+                  Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
+                )}
+                selectedDate={selectedDate}
+              />
+            </div>
+          )}
 
         {isEventOrganizer && (
           <div className="mb-12">
@@ -8008,15 +8002,6 @@ export default function VenueProfilePage() {
                                     <span className="text-xs font-bold text-slate-900 dark:text-white">
                                       {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                                     </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setStudioCalMonth(new Date(yr, mo + 1, 1))}
-                                      className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
-                                    >
-                                      ›
-                                    </button>
-                                  </div>
-                                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
                                     <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
                                       {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
                                         <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
@@ -8038,10 +8023,10 @@ export default function VenueProfilePage() {
                                               setIsYogaCalOpen(false);
                                             }}
                                             className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
-                                                ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                                : isPast
-                                                  ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                                  : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                              ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                              : isPast
+                                                ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                                : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
                                               }`}
                                           >
                                             {dayNum}
@@ -10025,6 +10010,8 @@ export default function VenueProfilePage() {
             const classicTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('classic') || t.id.toLowerCase().includes('classic') || t.id.toLowerCase().includes('executive')) || dynamicSeatTiers[dynamicSeatTiers.length - 1];
 
             if (isExhibition) return null;
+
+            if (['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase())) return null;
 
             return (
               <div id="entertainment-booking-section" className="space-y-6 mt-8 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">

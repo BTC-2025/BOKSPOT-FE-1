@@ -7547,7 +7547,7 @@ export default function ProviderDiscoveryPage() {
               </div>
 
               {/* 3. Check-out Date */}
-              {category !== 'darshan' && category !== 'pooja' && (
+              {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && (
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <button
                     type="button"
@@ -7752,7 +7752,7 @@ export default function ProviderDiscoveryPage() {
                         </div>
                       </div>
 
-                      {category !== 'darshan' && category !== 'pooja' && (
+                      {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && (
                         <>
                           <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
                             <div>
