@@ -5399,7 +5399,10 @@ export default function VenueProfilePage() {
 
         {(category?.toLowerCase().includes('exhibition') ||
           category?.toLowerCase().includes('expo') ||
-          category?.toLowerCase().includes('museum')) && (
+          category?.toLowerCase().includes('museum') ||
+          category?.toLowerCase().includes('theme') ||
+          category?.toLowerCase().includes('water') ||
+          category?.toLowerCase().includes('amusement')) && (
             <div id="exhibition-booking-section" className="mb-12">
               <ExhibitionBookingFlow
                 listings={(liveServices as any[]).flatMap((s: any) =>
@@ -5414,7 +5417,10 @@ export default function VenueProfilePage() {
 
         {(category?.toLowerCase().includes('exhibition') ||
           category?.toLowerCase().includes('expo') ||
-          category?.toLowerCase().includes('museum')) && (
+          category?.toLowerCase().includes('museum') ||
+          category?.toLowerCase().includes('theme') ||
+          category?.toLowerCase().includes('water') ||
+          category?.toLowerCase().includes('amusement')) && (
             <div className="mb-12">
               <ExhibitionBookingFlow
                 listings={(liveServices as any[]).flatMap((s: any) =>
@@ -7996,9 +8002,8 @@ export default function VenueProfilePage() {
                             return (
                               <>
                                 <div className="fixed inset-0 z-40" onClick={() => setIsYogaCalOpen(false)} />
-                                ... [truncated for diff preview]
-                                <div className="absolute right-0 top-full mt-2 z-50 w-[268px] p-2.5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl space-y-2">
-                                  <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900 px-2 py-1.5 flex items-center justify-between shadow-2xs">
+                                <div className="absolute left-0 top-full mt-2 z-50 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-xl p-3">
+                                  <div className="flex items-center justify-between mb-2">
                                     <button
                                       type="button"
                                       onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
@@ -8009,6 +8014,7 @@ export default function VenueProfilePage() {
                                     <span className="text-xs font-bold text-slate-900 dark:text-white">
                                       {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                                     </span>
+                                  </div>
                                     <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
                                       {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
                                         <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
@@ -8041,7 +8047,6 @@ export default function VenueProfilePage() {
                                         );
                                       })}
                                     </div>
-                                  </div>
                                 </div>
                               </>
                             );

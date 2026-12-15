@@ -237,7 +237,7 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
       badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
       whereLabel: 'CITY / VENUE',
       wherePlaceholder: `Search shows, theatres, or events in ${cityName}...`,
-      searchBtnLabel: cName.toLowerCase().includes('exhibition') || cName.toLowerCase().includes('expo') || cName.toLowerCase().includes('museum') ? 'Explore Exhibitions' : 'Explore Shows',
+      searchBtnLabel: cName.toLowerCase().includes('theme') || cName.toLowerCase().includes('water') || cName.toLowerCase().includes('amusement') ? 'Explore Parks' : cName.toLowerCase().includes('exhibition') || cName.toLowerCase().includes('expo') || cName.toLowerCase().includes('museum') ? 'Explore Exhibitions' : 'Explore Shows',
     };
   }
 
@@ -1893,7 +1893,7 @@ export default function ProviderDiscoveryPage() {
   const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && ['appointment'].includes(category)) || (isLifestyleLocal && !isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && (category.includes('appointment')));
   const isDiningCategory = category === 'dining' || category === 'restaurants' || (bookingType === 'lifestyle-local' && (category.includes('dine') || category.includes('food') || category.includes('restaurant')));
   const isSportsCategory = (bookingType || '').toLowerCase().includes('sport') || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
-  const isExhibitionCategory = ['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase());
+  const isExhibitionCategory = ['exhibitions', 'exhibition', 'expo', 'museum', 'theme-park', 'theme-parks', 'water-park', 'waterpark', 'amusement'].includes((category || '').toLowerCase());
   const isEntertainmentCategory = !isExhibitionCategory && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'workshops', 'gaming'].includes((category || '').toLowerCase()));
   const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isWorkspaceCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
   const [studioTypeFilter, setStudioTypeFilter] = useState<'ALL' | 'PHOTOGRAPHY' | 'DANCE'>('ALL');

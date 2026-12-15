@@ -22,6 +22,7 @@ interface ExhibitionTier {
   id: string;
   name: string;
   price: number;
+  weekendPrice?: number;
   description?: string;
   idRequired?: boolean;
   maxPerBooking?: number;
@@ -50,6 +51,7 @@ export interface ExhibitionListingItem {
     endDate?: string;
     facilities?: string[];
     tiers?: ExhibitionTier[];
+    weekendPricingEnabled?: boolean;
     addons?: ExhibitionAddon[];
     entryMode?: 'time_slot' | 'all_day';
     openTime?: string;
@@ -274,11 +276,24 @@ export default function ExhibitionBookingFlow({
     setAddonQty({});
   };
 
+  const isWeekendVisit = useMemo(() => {
+    if (!visitDate) return false;
+    const d = new Date(visitDate + 'T00:00:00').getDay();
+    return d === 0 || d === 6;
+  }, [visitDate]);
+
+  const getTierPrice = (t: ExhibitionTier) => {
+    if (bookingItem?.exhibitionMeta?.weekendPricingEnabled && isWeekendVisit && typeof t.weekendPrice === 'number') {
+      return t.weekendPrice;
+    }
+    return t.price;
+  };
+
   const subtotal = useMemo(() => {
     if (!bookingItem) return 0;
     const meta = bookingItem.exhibitionMeta || {};
     const tiersSum = (meta.tiers || []).reduce(
-      (acc, t) => acc + t.price * (tierQty[t.id] || 0),
+      (acc, t) => acc + getTierPrice(t) * (tierQty[t.id] || 0),
       0
     );
     const addonsSum = (meta.addons || []).reduce(
@@ -286,7 +301,7 @@ export default function ExhibitionBookingFlow({
       0
     );
     return tiersSum + addonsSum;
-  }, [bookingItem, tierQty, addonQty]);
+  }, [bookingItem, tierQty, addonQty, isWeekendVisit]);
 
   const gstAmount = useMemo(() => {
     if (!bookingItem) return 0;
@@ -550,6 +565,7 @@ export default function ExhibitionBookingFlow({
                   <div className="space-y-2">
                     {(bookingItem.exhibitionMeta?.tiers || []).map((t) => {
                       const qty = tierQty[t.id] || 0;
+                      const unitPrice = getTierPrice(t);
                       return (
                         <div
                           key={t.id}
@@ -557,7 +573,17 @@ export default function ExhibitionBookingFlow({
                         >
                           <div>
                             <div className="text-sm font-semibold text-slate-800">{t.name}</div>
-                            <div className="text-xs text-slate-500">₹{t.price}</div>
+                            {t.description && (
+                              <div className="text-[11px] text-slate-500">{t.description}</div>
+                            )}
+                            <div className="text-xs font-medium text-slate-600">
+                              ₹{unitPrice}
+                              {bookingItem.exhibitionMeta?.weekendPricingEnabled && isWeekendVisit && (
+                                <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                                  Weekend
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
@@ -645,7 +671,7 @@ export default function ExhibitionBookingFlow({
                     };
                     const selectedTiersList = (bookingItem.exhibitionMeta?.tiers || [])
                       .filter((t) => (tierQty[t.id] || 0) > 0)
-                      .map((t) => ({ id: t.id, name: t.name, price: t.price, qty: tierQty[t.id] }));
+                      .map((t) => ({ id: t.id, name: t.name, price: getTierPrice(t), qty: tierQty[t.id] }));
                     const selectedAddonsList = (bookingItem.exhibitionMeta?.addons || [])
                       .filter((a) => (addonQty[a.id] || 0) > 0)
                       .map((a) => ({ id: a.id, name: a.name, price: a.price, qty: addonQty[a.id] }));
