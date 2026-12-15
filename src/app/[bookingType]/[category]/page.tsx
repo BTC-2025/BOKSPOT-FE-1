@@ -7438,7 +7438,7 @@ export default function ProviderDiscoveryPage() {
                     <Calendar size={18} />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{category === 'pooja' ? 'POOJA DATE' : category === 'darshan' ? 'DARSHAN DATE' : 'CHECK-IN'}</span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{(isExhibitionCategory || isGamingCategory || isWorkshopCategory) ? 'VISIT DATE' : category === 'pooja' ? 'POOJA DATE' : category === 'darshan' ? 'DARSHAN DATE' : 'CHECK-IN'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
                       {(() => {
                         try {
@@ -7700,8 +7700,8 @@ export default function ProviderDiscoveryPage() {
                     <div className="absolute top-full right-0 mt-3 w-72 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-white/15 shadow-2xl p-4 z-50 space-y-3.5 text-slate-900 dark:text-white">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs font-bold">Adults</p>
-                          <p className="text-[10px] text-slate-400">Ages 18+</p>
+                          <p className="text-xs font-bold">{isGamingCategory ? 'Players' : 'Adults'}</p>
+                          {!isGamingCategory && <p className="text-[10px] text-slate-400">Ages 18+</p>}
                         </div>
                         <div className="flex items-center gap-2">
                           <button
@@ -7723,6 +7723,7 @@ export default function ProviderDiscoveryPage() {
                         </div>
                       </div>
 
+                      {!isGamingCategory && (
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-xs font-bold">Children</p>
@@ -7755,6 +7756,7 @@ export default function ProviderDiscoveryPage() {
                           </button>
                         </div>
                       </div>
+                      )}
 
                       {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && (
                         <>

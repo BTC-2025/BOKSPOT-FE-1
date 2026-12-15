@@ -4837,7 +4837,7 @@ export default function VenueProfilePage() {
                     {/* Adults */}
                     <div>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span>
+                        {isGaming ? 'Players' : <>Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span></>}
                       </label>
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
                         <button
@@ -4859,6 +4859,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Children */}
+                    {!isGaming && (
                     <div>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                         Children <span className="text-[9px] font-medium lowercase text-slate-400">Ages 0 to 17</span>
@@ -4889,6 +4890,7 @@ export default function VenueProfilePage() {
                         </button>
                       </div>
                     </div>
+                    )}
 
                     {/* Rooms */}
                     {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && (
@@ -8010,6 +8012,24 @@ export default function VenueProfilePage() {
                               })}
                             </span>
                             <ChevronDown size={12} className={`text-slate-400 transition-transform ${isYogaCalOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isYogaCalOpen && (() => {
+                            const yr = studioCalMonth.getFullYear();
+                            const mo = studioCalMonth.getMonth();
+                            const firstDay = new Date(yr, mo, 1).getDay();
+                            const daysInMo = new Date(yr, mo + 1, 0).getDate();
+                            const cells: (number | null)[] = [
+                              ...Array.from({ length: firstDay }, () => null),
+                              ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
+                            ];
+                            return (
+                              <>
+                                <div className="fixed inset-0 z-40" onClick={() => setIsYogaCalOpen(false)} />
+                                <div className="absolute left-0 top-full mt-2 z-50 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-xl p-3">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <button
+                                      type="button"
                                       onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
                                       className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
                                     >
@@ -8051,6 +8071,7 @@ export default function VenueProfilePage() {
                                         );
                                       })}
                                     </div>
+                                </div>
                               </>
                             );
                           })()}
