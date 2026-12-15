@@ -241,11 +241,15 @@ export default function GamingArenaBookingFlow({
   const filterPills = ['All Stations', 'PS5 Pod', 'PC Gaming Rig', 'VR Arena', 'Instant QR'];
 
   const filtered = useMemo(() => {
-    if (activeFilter === 'All Stations') return listings;
+    const hasRich = listings.some((l) => Boolean(l.gamingMeta));
+    const base = hasRich
+      ? listings.filter((l) => Boolean(l.gamingMeta))
+      : listings.filter((l) => (l.basePrice ?? l.price ?? 0) > 0);
+    if (activeFilter === 'All Stations') return base;
     if (activeFilter === 'Instant QR') {
-      return listings.filter((l) => l.gamingMeta?.instantQrEnabled !== false);
+      return base.filter((l) => l.gamingMeta?.instantQrEnabled !== false);
     }
-    return listings.filter((l) => l.gamingMeta?.gamingType === activeFilter);
+    return base.filter((l) => l.gamingMeta?.gamingType === activeFilter);
   }, [listings, activeFilter]);
 
   const openBookingModal = (item: GamingListingItem) => {

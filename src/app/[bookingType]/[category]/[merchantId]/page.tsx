@@ -17,6 +17,7 @@ import { BabysittingBookingFlow } from '@/components/archetypes/BabysittingBooki
 import { ElderCareBookingFlow } from '@/components/archetypes/ElderCareBookingFlow';
 import ExhibitionBookingFlow from '@/components/archetypes/ExhibitionBookingFlow';
 import GamingArenaBookingFlow from '@/components/archetypes/GamingArenaBookingFlow';
+import WorkshopBookingFlow from '@/components/archetypes/WorkshopBookingFlow';
 import { EventOrganizerBookingFlow } from '@/components/archetypes/EventOrganizerBookingFlow';
 import TempleDarshanDetailView from '@/components/darshan/TempleDarshanDetailView';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
@@ -61,13 +62,15 @@ export default function VenueProfilePage() {
   const { city, setCity, setLocation } = useLocationStore();
   const { setSelectedService, setSelectedSlot, bookings } = useBookingFlowStore();
   const searchParams = useSearchParams();
-  const isExhibition = ['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase());
-  const isEntertainment = !isExhibition && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'workshops'].includes((category || '').toLowerCase()));
+  const isExhibition = ['exhibitions', 'exhibition', 'expo', 'museum', 'theme-park', 'theme-parks', 'water-park', 'waterpark', 'amusement'].includes((category || '').toLowerCase());
+  const isGaming = ['gaming', 'gaming-arena', 'gaming-arenas', 'esports', 'vr', 'vr-zone', 'snooker', 'bowling'].includes((category || '').toLowerCase());
+  const isWorkshop = ['workshops', 'workshop', 'classes', 'class', 'masterclass', 'pottery', 'cooking-class', 'dance-class'].includes((category || '').toLowerCase());
+  const isEntertainment = !isExhibition && !isGaming && !isWorkshop && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events'].includes((category || '').toLowerCase()));
   const isPgStay = !isEntertainment && (category === 'pg-hostels' || category === 'hostels' || (bookingType === 'stay-accommodation' && (rawCategory?.includes('pg') || rawCategory?.includes('hostel'))));
   const isPodcast = category === 'podcast' || category === 'podcast-studio' || cleanCat.includes('podcast');
   const isStudio = !isPodcast && (category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording'));
   const isWorkspace = isPodcast || (!isStudio && (['coworking', 'meeting-room', 'conference', 'training'].some((k) => cleanCat.includes(k))));
-  const isFacility = !isEntertainment && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || category === 'gaming' || bookingType === 'sports-turf');
+  const isFacility = !isEntertainment && !isExhibition && !isGaming && !isWorkshop && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || bookingType === 'sports-turf');
   const isPetGrooming = cleanCat.includes('pet-groom') || cleanCat.includes('pet-spa') || /pet[\s-]?groom/i.test(cleanCat);
   const isBabysitting = cleanCat.includes('babysit') || cleanCat.includes('nanny') || cleanCat.includes('childcare');
   const isElderCare = !isBabysitting && (cleanCat.includes('elder') || cleanCat.includes('senior-care') || cleanCat.includes('geriatric'));
@@ -1621,14 +1624,14 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
+                      {isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {(category === 'darshan' || category === 'pooja' || ['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()))
+                      {(category === 'darshan' || category === 'pooja' || isExhibition || isGaming || isWorkshop)
                         ? new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                         : `${new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${new Date(checkOut).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
                     </span>
-                    {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
+                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && (
                       <span className="text-[10px] text-[#033266] dark:text-[#ff6325] font-bold ml-1.5 px-2 py-0.5 rounded-md bg-[#033266]/10 dark:bg-[#ff6325]/15">
                         {nights} Night{nights > 1 ? 's' : ''}
                       </span>
@@ -1645,10 +1648,14 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
+                      {isWorkshop ? 'Learners' : isGaming ? 'Players' : isExhibition ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase())
+                      {isWorkshop
+                        ? `${adults + children} Learner${adults + children > 1 ? 's' : ''}`
+                        : isGaming
+                        ? `${adults + children} Player${adults + children > 1 ? 's' : ''}`
+                        : isExhibition
                         ? `${adults + children} Visitor${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
                         : (category === 'darshan' || category === 'pooja')
                           ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
@@ -1676,13 +1683,13 @@ export default function VenueProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetId = ['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
+                  const targetId = isWorkshop ? 'workshop-booking-section' : isGaming ? 'gaming-booking-section' : isExhibition ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
                   const el = document.getElementById(targetId);
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Select Tickets' : category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{isWorkshop ? 'Select Seat' : isGaming ? 'Select Slot' : isExhibition ? 'Select Tickets' : category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -4600,7 +4607,7 @@ export default function VenueProfilePage() {
                     {/* Check-in */}
                     <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
+                        {isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
                       </label>
                       <button
                         type="button"
@@ -4714,7 +4721,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Check-out */}
-                    {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
+                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && (
                       <div className="relative">
                         <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                           Check-out Date
@@ -4884,7 +4891,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Rooms */}
-                    {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
+                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && (
                       <div>
                         <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                           Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
@@ -4940,7 +4947,7 @@ export default function VenueProfilePage() {
                   {/* Pets Checkbox & Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-white/5 mt-3">
                     <div className="flex items-center gap-3">
-                      {category !== 'darshan' && category !== 'pooja' && !['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase()) && (
+                      {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && (
                         <label className="flex items-center gap-2 cursor-pointer select-none">
                           <input
                             type="checkbox"
@@ -5314,11 +5321,13 @@ export default function VenueProfilePage() {
               </div>
 
               {/* Timings Bar: Operating Hours for Facility/Turf/Salon, Check-in/out for Stays */}
-              {isExhibition ? (
+              {isExhibition || isGaming || isWorkshop ? (
                 <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500">
-                  <span className="flex items-center gap-1.5 font-semibold text-emerald-700">Instant QR Gate Pass</span>
+                  <span className="flex items-center gap-1.5 font-semibold text-emerald-700">Instant QR Check-in</span>
                   <span className="text-slate-300">•</span>
-                  <span className="flex items-center gap-1.5">Select Date &amp; Slot Below</span>
+                  <span className="flex items-center gap-1.5">
+                    {isWorkshop ? 'Select Batch & Seat Below' : isGaming ? 'Select Station & Slot Below' : 'Select Date & Slot Below'}
+                  </span>
                 </div>
               ) : isFacility || isWellness ? (
                 <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40 flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-300">
@@ -5432,6 +5441,19 @@ export default function VenueProfilePage() {
               />
             </div>
           )}
+
+        {isWorkshop && (
+          <div id="workshop-booking-section" className="mb-12">
+            <WorkshopBookingFlow
+              listings={(liveServices as any[]).flatMap((s: any) =>
+                Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
+              )}
+              selectedDate={selectedDate}
+              merchantId={merchantId}
+              venueName={venueName}
+            />
+          </div>
+        )}
 
         {isEventOrganizer && (
           <div className="mb-12">
@@ -7988,24 +8010,6 @@ export default function VenueProfilePage() {
                               })}
                             </span>
                             <ChevronDown size={12} className={`text-slate-400 transition-transform ${isYogaCalOpen ? 'rotate-180' : ''}`} />
-                          </button>
-
-                          {isYogaCalOpen && (() => {
-                            const yr = studioCalMonth.getFullYear();
-                            const mo = studioCalMonth.getMonth();
-                            const firstDay = new Date(yr, mo, 1).getDay();
-                            const daysInMo = new Date(yr, mo + 1, 0).getDate();
-                            const cells: (number | null)[] = [
-                              ...Array.from({ length: firstDay }, () => null),
-                              ...Array.from({ length: daysInMo }, (_, idx) => idx + 1),
-                            ];
-                            return (
-                              <>
-                                <div className="fixed inset-0 z-40" onClick={() => setIsYogaCalOpen(false)} />
-                                <div className="absolute left-0 top-full mt-2 z-50 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-xl p-3">
-                                  <div className="flex items-center justify-between mb-2">
-                                    <button
-                                      type="button"
                                       onClick={() => setStudioCalMonth(new Date(yr, mo - 1, 1))}
                                       className="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
                                     >
@@ -8047,7 +8051,6 @@ export default function VenueProfilePage() {
                                         );
                                       })}
                                     </div>
-                                </div>
                               </>
                             );
                           })()}
@@ -10903,7 +10906,23 @@ export default function VenueProfilePage() {
                       </h3>
                       <div className="space-y-3.5">
                         {(() => {
-                          const defaultStayHighlights = [
+                          const defaultStayHighlights = (isExhibition || isGaming || isWorkshop) ? [
+                            {
+                              icon: '🎟️',
+                              title: 'Instant QR Entry & Zero Queue',
+                              description: 'Get your verified digital QR pass immediately after booking for fast desk check-in.'
+                            },
+                            {
+                              icon: '⚡',
+                              title: 'Guaranteed Slot Reservation',
+                              description: 'Your selected time slot and capacity are locked in real time with no overbooking.'
+                            },
+                            {
+                              icon: '🛡️',
+                              title: 'Transparent Pricing & GST',
+                              description: 'Clear per-ticket or per-hour rates with itemized add-ons and GST breakdown at checkout.'
+                            }
+                          ] : [
                             {
                               icon: '🍳',
                               title: 'Great breakfast & inclusions',

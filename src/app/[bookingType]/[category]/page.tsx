@@ -237,7 +237,7 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
       badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
       whereLabel: 'CITY / VENUE',
       wherePlaceholder: `Search shows, theatres, or events in ${cityName}...`,
-      searchBtnLabel: cName.toLowerCase().includes('gaming') || cName.toLowerCase().includes('esports') || cName.toLowerCase().includes('vr') || cName.toLowerCase().includes('snooker') ? 'Explore Gaming Zones' : cName.toLowerCase().includes('theme') || cName.toLowerCase().includes('water') || cName.toLowerCase().includes('amusement') ? 'Explore Parks' : cName.toLowerCase().includes('exhibition') || cName.toLowerCase().includes('expo') || cName.toLowerCase().includes('museum') ? 'Explore Exhibitions' : 'Explore Shows',
+      searchBtnLabel: cName.toLowerCase().includes('workshop') || cName.toLowerCase().includes('class') || cName.toLowerCase().includes('masterclass') ? 'Explore Workshops' : cName.toLowerCase().includes('gaming') || cName.toLowerCase().includes('esports') || cName.toLowerCase().includes('vr') || cName.toLowerCase().includes('snooker') ? 'Explore Gaming Zones' : cName.toLowerCase().includes('theme') || cName.toLowerCase().includes('water') || cName.toLowerCase().includes('amusement') ? 'Explore Parks' : cName.toLowerCase().includes('exhibition') || cName.toLowerCase().includes('expo') || cName.toLowerCase().includes('museum') ? 'Explore Exhibitions' : 'Explore Shows',
     };
   }
 
@@ -1893,9 +1893,10 @@ export default function ProviderDiscoveryPage() {
   const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && ['appointment'].includes(category)) || (isLifestyleLocal && !isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && (category.includes('appointment')));
   const isDiningCategory = category === 'dining' || category === 'restaurants' || (bookingType === 'lifestyle-local' && (category.includes('dine') || category.includes('food') || category.includes('restaurant')));
   const isSportsCategory = (bookingType || '').toLowerCase().includes('sport') || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
+  const isWorkshopCategory = ['workshops', 'workshop', 'classes', 'class', 'masterclass', 'pottery', 'cooking-class', 'dance-class'].includes((category || '').toLowerCase());
   const isGamingCategory = ['gaming', 'gaming-arena', 'gaming-arenas', 'esports', 'vr', 'vr-zone', 'snooker', 'bowling'].includes((category || '').toLowerCase());
   const isExhibitionCategory = ['exhibitions', 'exhibition', 'expo', 'museum', 'theme-park', 'theme-parks', 'water-park', 'waterpark', 'amusement'].includes((category || '').toLowerCase());
-  const isEntertainmentCategory = !isExhibitionCategory && !isGamingCategory && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events', 'workshops'].includes((category || '').toLowerCase()));
+  const isEntertainmentCategory = !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events'].includes((category || '').toLowerCase()));
   const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isWorkspaceCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
   const [studioTypeFilter, setStudioTypeFilter] = useState<'ALL' | 'PHOTOGRAPHY' | 'DANCE'>('ALL');
   const [studioCrewFilter, setStudioCrewFilter] = useState<number>(0);
@@ -7548,7 +7549,7 @@ export default function ProviderDiscoveryPage() {
               </div>
 
               {/* 3. Check-out Date */}
-              {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && (
+              {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && (
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <button
                     type="button"
@@ -7682,8 +7683,8 @@ export default function ProviderDiscoveryPage() {
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{(category === 'darshan' || category === 'pooja') ? 'DEVOTEES' : 'WHO'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                      {isExhibitionCategory || isGamingCategory
-                        ? `${adults + children} ${isGamingCategory ? 'Player' : 'Visitor'}${adults + children > 1 ? 's' : ''}`
+                      {isExhibitionCategory || isGamingCategory || isWorkshopCategory
+                        ? `${adults + children} ${isWorkshopCategory ? 'Learner' : isGamingCategory ? 'Player' : 'Visitor'}${adults + children > 1 ? 's' : ''}`
                         : (category === 'darshan' || category === 'pooja')
                         ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''}`
                         : `${adults + children} Guest${adults + children > 1 ? 's' : ''} • ${rooms} Room${rooms > 1 ? 's' : ''}${petCount > 0 ? ` • ${petCount} Pet${petCount > 1 ? 's' : ''}` : ''}`}
@@ -7755,7 +7756,7 @@ export default function ProviderDiscoveryPage() {
                         </div>
                       </div>
 
-                      {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && (
+                      {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && (
                         <>
                           <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
                             <div>
