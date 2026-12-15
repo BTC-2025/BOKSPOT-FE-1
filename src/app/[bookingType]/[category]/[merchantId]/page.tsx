@@ -16,6 +16,7 @@ import { PetGroomingBookingFlow } from '@/components/archetypes/PetGroomingBooki
 import { BabysittingBookingFlow } from '@/components/archetypes/BabysittingBookingFlow';
 import { ElderCareBookingFlow } from '@/components/archetypes/ElderCareBookingFlow';
 import ExhibitionBookingFlow from '@/components/archetypes/ExhibitionBookingFlow';
+import GamingArenaBookingFlow from '@/components/archetypes/GamingArenaBookingFlow';
 import { EventOrganizerBookingFlow } from '@/components/archetypes/EventOrganizerBookingFlow';
 import TempleDarshanDetailView from '@/components/darshan/TempleDarshanDetailView';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
@@ -5415,14 +5416,13 @@ export default function VenueProfilePage() {
             </div>
           )}
 
-        {(category?.toLowerCase().includes('exhibition') ||
-          category?.toLowerCase().includes('expo') ||
-          category?.toLowerCase().includes('museum') ||
-          category?.toLowerCase().includes('theme') ||
-          category?.toLowerCase().includes('water') ||
-          category?.toLowerCase().includes('amusement')) && (
-            <div className="mb-12">
-              <ExhibitionBookingFlow
+        {(category?.toLowerCase().includes('gaming') ||
+          category?.toLowerCase().includes('esports') ||
+          category?.toLowerCase().includes('vr') ||
+          category?.toLowerCase().includes('snooker') ||
+          category?.toLowerCase().includes('bowling')) && (
+            <div id="gaming-booking-section" className="mb-12">
+              <GamingArenaBookingFlow
                 listings={(liveServices as any[]).flatMap((s: any) =>
                   Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
                 )}
