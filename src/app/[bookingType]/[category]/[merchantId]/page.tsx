@@ -18,6 +18,7 @@ import { ElderCareBookingFlow } from '@/components/archetypes/ElderCareBookingFl
 import ExhibitionBookingFlow from '@/components/archetypes/ExhibitionBookingFlow';
 import GamingArenaBookingFlow from '@/components/archetypes/GamingArenaBookingFlow';
 import WorkshopBookingFlow from '@/components/archetypes/WorkshopBookingFlow';
+import EventFestivalBookingFlow from '@/components/archetypes/EventFestivalBookingFlow';
 import { EventOrganizerBookingFlow } from '@/components/archetypes/EventOrganizerBookingFlow';
 import TempleDarshanDetailView from '@/components/darshan/TempleDarshanDetailView';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
@@ -65,12 +66,13 @@ export default function VenueProfilePage() {
   const isExhibition = ['exhibitions', 'exhibition', 'expo', 'museum', 'theme-park', 'theme-parks', 'water-park', 'waterpark', 'amusement'].includes((category || '').toLowerCase());
   const isGaming = ['gaming', 'gaming-arena', 'gaming-arenas', 'esports', 'vr', 'vr-zone', 'snooker', 'bowling'].includes((category || '').toLowerCase());
   const isWorkshop = ['workshops', 'workshop', 'classes', 'class', 'masterclass', 'pottery', 'cooking-class', 'dance-class'].includes((category || '').toLowerCase());
-  const isEntertainment = !isExhibition && !isGaming && !isWorkshop && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts', 'events'].includes((category || '').toLowerCase()));
+  const isEventFestival = ['events', 'events-festivals', 'festivals', 'carnivals', 'flea-market', 'dj-night', 'standup-comedy'].includes((category || '').toLowerCase());
+  const isEntertainment = !isExhibition && !isGaming && !isWorkshop && !isEventFestival && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts'].includes((category || '').toLowerCase()));
   const isPgStay = !isEntertainment && (category === 'pg-hostels' || category === 'hostels' || (bookingType === 'stay-accommodation' && (rawCategory?.includes('pg') || rawCategory?.includes('hostel'))));
   const isPodcast = category === 'podcast' || category === 'podcast-studio' || cleanCat.includes('podcast');
   const isStudio = !isPodcast && (category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording'));
   const isWorkspace = isPodcast || (!isStudio && (['coworking', 'meeting-room', 'conference', 'training'].some((k) => cleanCat.includes(k))));
-  const isFacility = !isEntertainment && !isExhibition && !isGaming && !isWorkshop && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || bookingType === 'sports-turf');
+  const isFacility = !isEntertainment && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || bookingType === 'sports-turf');
   const isPetGrooming = cleanCat.includes('pet-groom') || cleanCat.includes('pet-spa') || /pet[\s-]?groom/i.test(cleanCat);
   const isBabysitting = cleanCat.includes('babysit') || cleanCat.includes('nanny') || cleanCat.includes('childcare');
   const isElderCare = !isBabysitting && (cleanCat.includes('elder') || cleanCat.includes('senior-care') || cleanCat.includes('geriatric'));
@@ -1624,14 +1626,14 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
+                      {isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {(category === 'darshan' || category === 'pooja' || isExhibition || isGaming || isWorkshop)
+                      {(category === 'darshan' || category === 'pooja' || isExhibition || isGaming || isWorkshop || isEventFestival)
                         ? new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                         : `${new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${new Date(checkOut).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
                     </span>
-                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && (
+                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
                       <span className="text-[10px] text-[#033266] dark:text-[#ff6325] font-bold ml-1.5 px-2 py-0.5 rounded-md bg-[#033266]/10 dark:bg-[#ff6325]/15">
                         {nights} Night{nights > 1 ? 's' : ''}
                       </span>
@@ -1648,18 +1650,20 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {isWorkshop ? 'Learners' : isGaming ? 'Players' : isExhibition ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
+                      {isEventFestival ? 'Attendees' : isWorkshop ? 'Learners' : isGaming ? 'Players' : isExhibition ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {isWorkshop
+                      {isEventFestival
+                        ? `${adults + children} Attendee${adults + children > 1 ? 's' : ''}`
+                        : isWorkshop
                         ? `${adults + children} Learner${adults + children > 1 ? 's' : ''}`
                         : isGaming
-                        ? `${adults + children} Player${adults + children > 1 ? 's' : ''}`
-                        : isExhibition
-                        ? `${adults + children} Visitor${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
-                        : (category === 'darshan' || category === 'pooja')
-                          ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
-                          : `${adults + children} Guest${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''}) • ${rooms} Room${rooms > 1 ? 's' : ''}`}
+                          ? `${adults + children} Player${adults + children > 1 ? 's' : ''}`
+                          : isExhibition
+                            ? `${adults + children} Visitor${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
+                            : (category === 'darshan' || category === 'pooja')
+                              ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''})`
+                              : `${adults + children} Guest${adults + children > 1 ? 's' : ''} (${adults} Adults${children > 0 ? `, ${children} Children` : ''}) • ${rooms} Room${rooms > 1 ? 's' : ''}`}
                     </span>
                     {(pets || petCount > 0) && (
                       <span className="text-[10px] text-amber-700 dark:text-amber-400 font-bold ml-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50">
@@ -1683,13 +1687,13 @@ export default function VenueProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetId = isWorkshop ? 'workshop-booking-section' : isGaming ? 'gaming-booking-section' : isExhibition ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
+                  const targetId = isEventFestival ? 'event-booking-section' : isWorkshop ? 'workshop-booking-section' : isGaming ? 'gaming-booking-section' : isExhibition ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
                   const el = document.getElementById(targetId);
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{isWorkshop ? 'Select Seat' : isGaming ? 'Select Slot' : isExhibition ? 'Select Tickets' : category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{isEventFestival ? 'Get Pass' : isWorkshop ? 'Select Seat' : isGaming ? 'Select Slot' : isExhibition ? 'Select Tickets' : category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -4607,7 +4611,7 @@ export default function VenueProfilePage() {
                     {/* Check-in */}
                     <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
+                        {isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
                       </label>
                       <button
                         type="button"
@@ -4721,123 +4725,123 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Check-out */}
-                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && (
-                      <div className="relative">
-                        <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                          Check-out Date
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const targetD = checkOut ? new Date(checkOut) : new Date();
-                            setPickerMonthDate(isNaN(targetD.getTime()) ? new Date() : targetD);
-                            setActiveDatePicker(activeDatePicker === 'checkOut' ? null : 'checkOut');
-                          }}
-                          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white flex items-center justify-between hover:border-[#033266] dark:hover:border-[#ff6325] transition-all cursor-pointer text-left"
-                        >
-                          <span className="text-xs">
-                            {(() => {
-                              try {
-                                const [y, m, d] = checkOut.split('-');
-                                return `${d}-${m}-${y}`;
-                              } catch {
-                                return checkOut;
-                              }
-                            })()}
-                          </span>
-                          <Calendar size={15} className="text-[#ff6325] shrink-0" />
-                        </button>
+                      { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
+                        <div className="relative">
+                          <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                            Check-out Date
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetD = checkOut ? new Date(checkOut) : new Date();
+                              setPickerMonthDate(isNaN(targetD.getTime()) ? new Date() : targetD);
+                              setActiveDatePicker(activeDatePicker === 'checkOut' ? null : 'checkOut');
+                            }}
+                            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 font-bold text-slate-900 dark:text-white flex items-center justify-between hover:border-[#033266] dark:hover:border-[#ff6325] transition-all cursor-pointer text-left"
+                          >
+                            <span className="text-xs">
+                              {(() => {
+                                try {
+                                  const [y, m, d] = checkOut.split('-');
+                                  return `${d}-${m}-${y}`;
+                                } catch {
+                                  return checkOut;
+                                }
+                              })()}
+                            </span>
+                            <Calendar size={15} className="text-[#ff6325] shrink-0" />
+                          </button>
 
-                        {/* Popover Calendar for Check-Out */}
-                        <AnimatePresence>
-                          {activeDatePicker === 'checkOut' && (
-                            <motion.div
-                              initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                              className="absolute left-0 top-full mt-2 w-72 bg-white dark:bg-[#0c1424] border border-slate-200 dark:border-white/15 rounded-3xl p-4 shadow-2xl z-50 space-y-3"
-                            >
-                              <div className="bg-slate-50 dark:bg-[#121722] rounded-2xl border border-slate-200/80 dark:border-white/10 p-2 flex items-center justify-between">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() - 1, 1));
-                                  }}
-                                  className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-                                >
-                                  <ChevronLeft size={15} />
-                                </button>
-                                <span className="text-xs font-black text-slate-900 dark:text-white">
-                                  {pickerMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() + 1, 1));
-                                  }}
-                                  className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-                                >
-                                  <ChevronRight size={15} />
-                                </button>
-                              </div>
+                          {/* Popover Calendar for Check-Out */}
+                          <AnimatePresence>
+                            {activeDatePicker === 'checkOut' && (
+                              <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                                className="absolute left-0 top-full mt-2 w-72 bg-white dark:bg-[#0c1424] border border-slate-200 dark:border-white/15 rounded-3xl p-4 shadow-2xl z-50 space-y-3"
+                              >
+                                <div className="bg-slate-50 dark:bg-[#121722] rounded-2xl border border-slate-200/80 dark:border-white/10 p-2 flex items-center justify-between">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() - 1, 1));
+                                    }}
+                                    className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                                  >
+                                    <ChevronLeft size={15} />
+                                  </button>
+                                  <span className="text-xs font-black text-slate-900 dark:text-white">
+                                    {pickerMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPickerMonthDate(new Date(pickerMonthDate.getFullYear(), pickerMonthDate.getMonth() + 1, 1));
+                                    }}
+                                    className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                                  >
+                                    <ChevronRight size={15} />
+                                  </button>
+                                </div>
 
-                              <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
-                                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
-                                  <div key={d} className="py-1">{d}</div>
-                                ))}
-                              </div>
+                                <div className="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400">
+                                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                                    <div key={d} className="py-1">{d}</div>
+                                  ))}
+                                </div>
 
-                              <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                                {(() => {
-                                  const year = pickerMonthDate.getFullYear();
-                                  const month = pickerMonthDate.getMonth();
-                                  const firstDay = new Date(year, month, 1).getDay();
-                                  const totalDays = new Date(year, month + 1, 0).getDate();
-                                  const cells = [];
+                                <div className="grid grid-cols-7 gap-1 text-center text-xs">
+                                  {(() => {
+                                    const year = pickerMonthDate.getFullYear();
+                                    const month = pickerMonthDate.getMonth();
+                                    const firstDay = new Date(year, month, 1).getDay();
+                                    const totalDays = new Date(year, month + 1, 0).getDate();
+                                    const cells = [];
 
-                                  for (let i = 0; i < firstDay; i++) {
-                                    cells.push(<div key={`empty-${i}`} className="h-8" />);
-                                  }
+                                    for (let i = 0; i < firstDay; i++) {
+                                      cells.push(<div key={`empty-${i}`} className="h-8" />);
+                                    }
 
-                                  for (let d = 1; d <= totalDays; d++) {
-                                    const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                                    const isSelected = checkOut === dStr;
-                                    const isPastCheckIn = new Date(dStr) <= new Date(checkIn);
+                                    for (let d = 1; d <= totalDays; d++) {
+                                      const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                                      const isSelected = checkOut === dStr;
+                                      const isPastCheckIn = new Date(dStr) <= new Date(checkIn);
 
-                                    cells.push(
-                                      <div key={d} className="flex items-center justify-center">
-                                        <button
-                                          type="button"
-                                          disabled={isPastCheckIn}
-                                          onClick={() => {
-                                            setCheckOut(dStr);
-                                            setActiveDatePicker(null);
-                                          }}
-                                          className={`w-8 h-8 rounded-full text-xs font-black transition-all flex items-center justify-center cursor-pointer ${isSelected
-                                            ? 'bg-[#033266] dark:bg-[#ff6325] text-white shadow-md scale-105'
-                                            : isPastCheckIn
-                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
-                                              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
-                                            }`}
-                                        >
-                                          {d}
-                                        </button>
-                                      </div>
-                                    );
-                                  }
-                                  return cells;
-                                })()}
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    )}
+                                      cells.push(
+                                        <div key={d} className="flex items-center justify-center">
+                                          <button
+                                            type="button"
+                                            disabled={isPastCheckIn}
+                                            onClick={() => {
+                                              setCheckOut(dStr);
+                                              setActiveDatePicker(null);
+                                            }}
+                                            className={`w-8 h-8 rounded-full text-xs font-black transition-all flex items-center justify-center cursor-pointer ${isSelected
+                                              ? 'bg-[#033266] dark:bg-[#ff6325] text-white shadow-md scale-105'
+                                              : isPastCheckIn
+                                                ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
+                                                : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                                              }`}
+                                          >
+                                            {d}
+                                          </button>
+                                        </div>
+                                      );
+                                    }
+                                    return cells;
+                                  })()}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      )}
 
                     {/* Adults */}
                     <div>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {isGaming ? 'Players' : <>Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span></>}
+                        {isEventFestival ? 'Attendees' : isGaming ? 'Players' : <>Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span></>}
                       </label>
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
                         <button
@@ -4859,57 +4863,31 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Children */}
-                    {!isGaming && (
-                    <div>
-                      <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        Children <span className="text-[9px] font-medium lowercase text-slate-400">Ages 0 to 17</span>
-                      </label>
-                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newC = Math.max(0, children - 1);
-                            setChildren(newC);
-                            setChildAges(childAges.slice(0, newC));
-                          }}
-                          className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
-                        >
-                          <Minus size={13} />
-                        </button>
-                        <span className="font-black text-sm text-slate-900 dark:text-white">{children}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newC = children + 1;
-                            setChildren(newC);
-                            setChildAges([...childAges, 5]);
-                          }}
-                          className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
-                        >
-                          <Plus size={13} />
-                        </button>
-                      </div>
-                    </div>
-                    )}
-
-                    {/* Rooms */}
-                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && (
+                    {!isGaming && !isEventFestival && (
                       <div>
                         <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                          Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
+                          Children <span className="text-[9px] font-medium lowercase text-slate-400">Ages 0 to 17</span>
                         </label>
                         <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
                           <button
                             type="button"
-                            onClick={() => setRooms(Math.max(1, rooms - 1))}
+                            onClick={() => {
+                              const newC = Math.max(0, children - 1);
+                              setChildren(newC);
+                              setChildAges(childAges.slice(0, newC));
+                            }}
                             className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
                           >
                             <Minus size={13} />
                           </button>
-                          <span className="font-black text-sm text-slate-900 dark:text-white">{rooms}</span>
+                          <span className="font-black text-sm text-slate-900 dark:text-white">{children}</span>
                           <button
                             type="button"
-                            onClick={() => setRooms(rooms + 1)}
+                            onClick={() => {
+                              const newC = children + 1;
+                              setChildren(newC);
+                              setChildAges([...childAges, 5]);
+                            }}
                             className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
                           >
                             <Plus size={13} />
@@ -4917,6 +4895,32 @@ export default function VenueProfilePage() {
                         </div>
                       </div>
                     )}
+
+                    {/* Rooms */}
+                      { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
+                        <div>
+                          <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
+                            Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
+                          </label>
+                          <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setRooms(Math.max(1, rooms - 1))}
+                              className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                            >
+                              <Minus size={13} />
+                            </button>
+                            <span className="font-black text-sm text-slate-900 dark:text-white">{rooms}</span>
+                            <button
+                              type="button"
+                              onClick={() => setRooms(rooms + 1)}
+                              className="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white font-black hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                   </div>
 
                   {/* Child Age Selection Details */}
@@ -4949,23 +4953,23 @@ export default function VenueProfilePage() {
                   {/* Pets Checkbox & Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-white/5 mt-3">
                     <div className="flex items-center gap-3">
-                      {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && (
-                        <label className="flex items-center gap-2 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={pets}
-                            onChange={(e) => {
-                              setPets(e.target.checked);
-                              if (e.target.checked && petCount === 0) setPetCount(1);
-                              if (!e.target.checked) setPetCount(0);
-                            }}
-                            className="w-4 h-4 rounded text-[#033266] dark:text-[#ff6325] focus:ring-0 cursor-pointer"
-                          />
-                          <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">
-                            🐾 Traveling with Pets?
-                          </span>
-                        </label>
-                      )}
+                        { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
+                          <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={pets}
+                              onChange={(e) => {
+                                setPets(e.target.checked);
+                                if (e.target.checked && petCount === 0) setPetCount(1);
+                                if (!e.target.checked) setPetCount(0);
+                              }}
+                              className="w-4 h-4 rounded text-[#033266] dark:text-[#ff6325] focus:ring-0 cursor-pointer"
+                            />
+                            <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">
+                              🐾 Traveling with Pets?
+                            </span>
+                          </label>
+                        )}
 
                       {pets && (
                         <div className="flex items-center gap-1.5 ml-2">
@@ -5323,12 +5327,12 @@ export default function VenueProfilePage() {
               </div>
 
               {/* Timings Bar: Operating Hours for Facility/Turf/Salon, Check-in/out for Stays */}
-              {isExhibition || isGaming || isWorkshop ? (
+              {isExhibition || isGaming || isWorkshop || isEventFestival ? (
                 <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500">
                   <span className="flex items-center gap-1.5 font-semibold text-emerald-700">Instant QR Check-in</span>
                   <span className="text-slate-300">•</span>
                   <span className="flex items-center gap-1.5">
-                    {isWorkshop ? 'Select Batch & Seat Below' : isGaming ? 'Select Station & Slot Below' : 'Select Date & Slot Below'}
+                    {isEventFestival ? 'Select Pass & Zone Below' : isWorkshop ? 'Select Batch & Seat Below' : isGaming ? 'Select Station & Slot Below' : 'Select Date & Slot Below'}
                   </span>
                 </div>
               ) : isFacility || isWellness ? (
@@ -5447,6 +5451,19 @@ export default function VenueProfilePage() {
         {isWorkshop && (
           <div id="workshop-booking-section" className="mb-12">
             <WorkshopBookingFlow
+              listings={(liveServices as any[]).flatMap((s: any) =>
+                Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
+              )}
+              selectedDate={selectedDate}
+              merchantId={merchantId}
+              venueName={venueName}
+            />
+          </div>
+        )}
+
+        {isEventFestival && (
+          <div id="event-booking-section" className="mb-12">
+            <EventFestivalBookingFlow
               listings={(liveServices as any[]).flatMap((s: any) =>
                 Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
               )}
@@ -8039,38 +8056,38 @@ export default function VenueProfilePage() {
                                       {studioCalMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                                     </span>
                                   </div>
-                                    <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
-                                      {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-                                        <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
-                                      ))}
-                                    </div>
-                                    <div className="grid grid-cols-7 gap-y-1 text-center">
-                                      {cells.map((dayNum, idx) => {
-                                        if (!dayNum) return <span key={`yoga-empty-${idx}`} />;
-                                        const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-                                        const isPast = iso < todayStr;
-                                        const isSelectedDay = iso === (selectedDate || todayStr);
-                                        return (
-                                          <button
-                                            key={iso}
-                                            type="button"
-                                            disabled={isPast}
-                                            onClick={() => {
-                                              setSelectedDate(iso);
-                                              setIsYogaCalOpen(false);
-                                            }}
-                                            className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
-                                              ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
-                                              : isPast
-                                                ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                                                : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                              }`}
-                                          >
-                                            {dayNum}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
+                                  <div className="grid grid-cols-7 gap-0.5 text-center mb-1.5">
+                                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                                      <span key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</span>
+                                    ))}
+                                  </div>
+                                  <div className="grid grid-cols-7 gap-y-1 text-center">
+                                    {cells.map((dayNum, idx) => {
+                                      if (!dayNum) return <span key={`yoga-empty-${idx}`} />;
+                                      const iso = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                                      const isPast = iso < todayStr;
+                                      const isSelectedDay = iso === (selectedDate || todayStr);
+                                      return (
+                                        <button
+                                          key={iso}
+                                          type="button"
+                                          disabled={isPast}
+                                          onClick={() => {
+                                            setSelectedDate(iso);
+                                            setIsYogaCalOpen(false);
+                                          }}
+                                          className={`w-8 h-8 mx-auto rounded-full text-[11px] flex items-center justify-center transition-all ${isSelectedDay
+                                            ? 'bg-[#FF5201] text-white font-bold shadow-md shadow-[#FF5201]/35 cursor-pointer'
+                                            : isPast
+                                              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                              : 'text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                            }`}
+                                        >
+                                          {dayNum}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
                               </>
                             );
@@ -10045,7 +10062,7 @@ export default function VenueProfilePage() {
             const primeTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('prime') || t.id.toLowerCase().includes('prime')) || dynamicSeatTiers[1] || dynamicSeatTiers[0];
             const classicTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('classic') || t.id.toLowerCase().includes('classic') || t.id.toLowerCase().includes('executive')) || dynamicSeatTiers[dynamicSeatTiers.length - 1];
 
-            if (isExhibition) return null;
+            if (isExhibition || isGaming || isWorkshop || isEventFestival) return null;
 
             if (['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase())) return null;
 
@@ -10927,7 +10944,7 @@ export default function VenueProfilePage() {
                       </h3>
                       <div className="space-y-3.5">
                         {(() => {
-                          const defaultStayHighlights = (isExhibition || isGaming || isWorkshop) ? [
+                          const defaultStayHighlights = (isExhibition || isGaming || isWorkshop || isEventFestival) ? [
                             {
                               icon: '🎟️',
                               title: 'Instant QR Entry & Zero Queue',

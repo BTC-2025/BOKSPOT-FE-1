@@ -1831,6 +1831,20 @@ export default function CheckoutPage() {
                         <span><strong>Late Cancel / No-Show:</strong> No refund within {partialRefundDays} days of the event.</span>
                       </div>
                     </div>
+                  ) : selectedService?.metadata?.cancellationPolicy === 'non_refundable' ? (
+                    <div className="space-y-1.5 text-[11px] text-slate-600">
+                      <div className="flex items-start gap-1.5">
+                        <span className="text-red-600 font-bold">✕</span>
+                        <span><strong>Non-Refundable:</strong> Passes/tickets are non-refundable and cannot be cancelled once confirmed.</span>
+                      </div>
+                    </div>
+                  ) : selectedService?.metadata?.cancellationPolicy === 'moderate' ? (
+                    <div className="space-y-1.5 text-[11px] text-slate-600">
+                      <div className="flex items-start gap-1.5">
+                        <span className="text-amber-600 font-bold">⚠</span>
+                        <span><strong>Moderate Cancellation:</strong> Partial refund if cancelled at least 48 hours prior to the event.</span>
+                      </div>
+                    </div>
                   ) : (
                     <div className="space-y-1.5 text-[11px] text-slate-600">
                       <div className="flex items-start gap-1.5">
@@ -1885,7 +1899,7 @@ export default function CheckoutPage() {
               <div className="px-5 pb-5 pt-0">
                 <div className="bg-gray-50 rounded-xl p-4 space-y-2 border border-gray-100">
                   <p className="text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Included</p>
-                  {['Instant booking confirmation', 'Cancel up to 24hrs before', 'Customer support 24/7'].map((item, i) => (
+                  {['Instant booking confirmation', selectedService?.metadata?.cancellationPolicy === 'non_refundable' ? 'Non-refundable pass' : selectedService?.metadata?.cancellationPolicy === 'moderate' ? 'Cancel up to 48hrs before' : 'Cancel up to 24hrs before', 'Customer support 24/7'].map((item, i) => (
                     <div key={i} className="flex items-center gap-2 text-xs text-gray-600 font-medium">
                       <Check size={13} className="text-green-500 shrink-0" />{item}
                     </div>
