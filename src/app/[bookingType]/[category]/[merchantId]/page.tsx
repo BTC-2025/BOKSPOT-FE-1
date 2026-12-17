@@ -19,8 +19,10 @@ import ExhibitionBookingFlow from '@/components/archetypes/ExhibitionBookingFlow
 import GamingArenaBookingFlow from '@/components/archetypes/GamingArenaBookingFlow';
 import WorkshopBookingFlow from '@/components/archetypes/WorkshopBookingFlow';
 import EventFestivalBookingFlow from '@/components/archetypes/EventFestivalBookingFlow';
+import TheatreBookingFlow from '@/components/archetypes/TheatreBookingFlow';
 import { EventOrganizerBookingFlow } from '@/components/archetypes/EventOrganizerBookingFlow';
 import TempleDarshanDetailView from '@/components/darshan/TempleDarshanDetailView';
+import { fetchCinemaPartnerFeed, mapExternalCinemaFeed, CinemaPartnerFeed } from '@/lib/cinemaPartnerApi';
 // import { getSportCategoryConfig } from '@/lib/sportsData';
 // import { getEntertainmentCategoryConfig, getMovieBySlugOrId, NOW_SHOWING_MOVIES, MovieListingItem } from '@/lib/entertainmentData';
 // import { getDiningConfig } from '@/lib/diningData';
@@ -67,12 +69,13 @@ export default function VenueProfilePage() {
   const isGaming = ['gaming', 'gaming-arena', 'gaming-arenas', 'esports', 'vr', 'vr-zone', 'snooker', 'bowling'].includes((category || '').toLowerCase());
   const isWorkshop = ['workshops', 'workshop', 'classes', 'class', 'masterclass', 'pottery', 'cooking-class', 'dance-class'].includes((category || '').toLowerCase());
   const isEventFestival = ['events', 'events-festivals', 'festivals', 'carnivals', 'flea-market', 'dj-night', 'standup-comedy'].includes((category || '').toLowerCase());
-  const isEntertainment = !isExhibition && !isGaming && !isWorkshop && !isEventFestival && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'theatre', 'concerts'].includes((category || '').toLowerCase()));
+  const isTheatre = ['theatre', 'theatre-shows', 'plays', 'drama'].includes((category || '').toLowerCase());
+  const isEntertainment = !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'concerts'].includes((category || '').toLowerCase()));
   const isPgStay = !isEntertainment && (category === 'pg-hostels' || category === 'hostels' || (bookingType === 'stay-accommodation' && (rawCategory?.includes('pg') || rawCategory?.includes('hostel'))));
   const isPodcast = category === 'podcast' || category === 'podcast-studio' || cleanCat.includes('podcast');
   const isStudio = !isPodcast && (category === 'studio' || category === 'photo-studios' || category === 'dance-studio' || cleanCat.includes('studio') || cleanCat.includes('jam') || cleanCat.includes('recording'));
   const isWorkspace = isPodcast || (!isStudio && (['coworking', 'meeting-room', 'conference', 'training'].some((k) => cleanCat.includes(k))));
-  const isFacility = !isEntertainment && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || bookingType === 'sports-turf');
+  const isFacility = !isEntertainment && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && !isStudio && !isWorkspace && (category === 'football-turf' || category === 'cricket-ground' || category === 'badminton' || category === 'tennis' || category === 'basketball' || category === 'swimming' || category === 'play-arena' || bookingType === 'sports-turf');
   const isPetGrooming = cleanCat.includes('pet-groom') || cleanCat.includes('pet-spa') || /pet[\s-]?groom/i.test(cleanCat);
   const isBabysitting = cleanCat.includes('babysit') || cleanCat.includes('nanny') || cleanCat.includes('childcare');
   const isElderCare = !isBabysitting && (cleanCat.includes('elder') || cleanCat.includes('senior-care') || cleanCat.includes('geriatric'));
@@ -201,21 +204,11 @@ export default function VenueProfilePage() {
   const [roomModalImageIdx, setRoomModalImageIdx] = useState(0);
   const [pgPaymentType, setPgPaymentType] = useState<'FULL_MONTH_RENT' | 'TOKEN_ADVANCE'>('FULL_MONTH_RENT');
 
-  // ── Selected Movie Context (BookMyShow Flow) ──
+  // ── Selected Movie Context (Partner API / Zero-Seed) ──
   const movieParam = searchParams?.get('movie');
-  const [activeMovie, setActiveMovie] = useState<any>(() => ({
-    id: 'mov-avatar-3',
-    slug: 'avatar-fire-and-ash',
-    title: 'Avatar: Fire & Ash',
-    posterUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80',
-    rating: 8.4,
-    certificate: 'UA 16+',
-    runtime: '2h 45m',
-    languages: ['Tamil', 'English', 'Hindi'],
-    formats: ['IMAX Laser 3D', 'Dolby Atmos 7.1'],
-    genres: ['Action', 'Sci-Fi'],
-    synopsis: 'Live cinema experience.'
-  }));
+  const timeParam = searchParams?.get('time');
+  const [activeMovie, setActiveMovie] = useState<any>(null);
+  const [cinemaPartnerFeed, setCinemaPartnerFeed] = useState<CinemaPartnerFeed | null>(null);
 
   // Lock background body scroll whenever modal is open
   useEffect(() => {
@@ -361,8 +354,8 @@ export default function VenueProfilePage() {
   const [popcornComboAddon, setPopcornComboAddon] = useState<boolean>(false);
   const [selectedShowDate, setSelectedShowDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [selectedShowTime, setSelectedShowTime] = useState<string>('06:45 PM');
-  const [selectedScreenFormat, setSelectedScreenFormat] = useState<string>('IMAX Laser 3D');
-  const [selectedSeatZone, setSelectedSeatZone] = useState<string>('👑 Royal Recliner (Lounge)');
+  const [selectedScreenFormat, setSelectedScreenFormat] = useState<string>('');
+  const [selectedSeatZone, setSelectedSeatZone] = useState<string>('');
   const [snackNachosAddon, setSnackNachosAddon] = useState<boolean>(false);
   const [snackBeverageAddon, setSnackBeverageAddon] = useState<boolean>(false);
   // Interactive Cinema Visual Seat Selection
@@ -920,6 +913,39 @@ export default function VenueProfilePage() {
     ? `${city || 'Prime District'} • Full address revealed on booking confirmation`
     : rawAddress;
 
+  const finalMerchantObj = merchantData || liveServices[0]?.merchantObj || {};
+
+  useEffect(() => {
+    if (!isPass || isExhibition || isGaming || isWorkshop || isEventFestival) return;
+    let cancelled = false;
+    fetchCinemaPartnerFeed({
+      merchantId,
+      city,
+      date: checkIn || selectedShowDate,
+      merchant: finalMerchantObj,
+      liveServices,
+    }).then((feed) => {
+      if (!cancelled) {
+        setCinemaPartnerFeed(feed);
+        if (feed.movies.length > 0) {
+          const matched = movieParam
+            ? feed.movies.find((m) => m.slug === movieParam || m.id === movieParam)
+            : null;
+          setActiveMovie(matched || feed.movies[0]);
+          if (timeParam) {
+            setSelectedShowTime(timeParam);
+            setCinemaStep('SEAT_COUNT');
+          }
+        } else {
+          setActiveMovie(null);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isPass, isExhibition, isGaming, isWorkshop, isEventFestival, merchantId, city, checkIn, selectedShowDate, liveServices]);
+
   if (loading) {
     const isHotel = category === 'resorts' || category === 'hotels' || category === 'villas' || category === 'hostels' || category === 'camping';
     return (
@@ -943,7 +969,7 @@ export default function VenueProfilePage() {
     'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=800&q=80'
   ];
 
-  const finalMerchantObj = merchantData || liveServices[0]?.merchantObj || {};
+  // finalMerchantObj and cinemaPartnerFeed useEffect are declared above early returns
 
   // Resolve live PG Configs dynamically from localStorage or backend metadata
   const livePgConfig = (() => {
@@ -1626,14 +1652,14 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
+                      {isTheatre ? 'Show Date' : isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {(category === 'darshan' || category === 'pooja' || isExhibition || isGaming || isWorkshop || isEventFestival)
+                      {(category === 'darshan' || category === 'pooja' || isExhibition || isGaming || isWorkshop || isEventFestival || isTheatre)
                         ? new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                         : `${new Date(checkIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${new Date(checkOut).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
                     </span>
-                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
+                    {category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && (
                       <span className="text-[10px] text-[#033266] dark:text-[#ff6325] font-bold ml-1.5 px-2 py-0.5 rounded-md bg-[#033266]/10 dark:bg-[#ff6325]/15">
                         {nights} Night{nights > 1 ? 's' : ''}
                       </span>
@@ -1650,10 +1676,10 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {isEventFestival ? 'Attendees' : isWorkshop ? 'Learners' : isGaming ? 'Players' : isExhibition ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
+                      {(isEventFestival || isTheatre) ? 'Attendees' : isWorkshop ? 'Learners' : isGaming ? 'Players' : isExhibition ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {isEventFestival
+                      {(isEventFestival || isTheatre)
                         ? `${adults + children} Attendee${adults + children > 1 ? 's' : ''}`
                         : isWorkshop
                         ? `${adults + children} Learner${adults + children > 1 ? 's' : ''}`
@@ -1687,13 +1713,13 @@ export default function VenueProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetId = isEventFestival ? 'event-booking-section' : isWorkshop ? 'workshop-booking-section' : isGaming ? 'gaming-booking-section' : isExhibition ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
+                  const targetId = isTheatre ? 'theatre-booking-section' : isEventFestival ? 'event-booking-section' : isWorkshop ? 'workshop-booking-section' : isGaming ? 'gaming-booking-section' : isExhibition ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
                   const el = document.getElementById(targetId);
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="px-4 py-2 bg-[#ff6325] hover:bg-[#e04e13] active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>{isEventFestival ? 'Get Pass' : isWorkshop ? 'Select Seat' : isGaming ? 'Select Slot' : isExhibition ? 'Select Tickets' : category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
+                <span>{isTheatre ? 'Select Seats' : isEventFestival ? 'Get Pass' : isWorkshop ? 'Select Seat' : isGaming ? 'Select Slot' : isExhibition ? 'Select Tickets' : category === 'pooja' ? 'Select Pooja Slot' : category === 'darshan' ? 'Select Darshan Pass' : (isBabysitting || isElderCare) ? 'Select Caregiver & Shift' : isEventOrganizer ? 'Select Event Package' : isPetGrooming ? 'Select Grooming Package' : isPodcast ? 'Select Recording Room' : isWorkspace ? 'Select Desk / Room' : isStudio ? 'Select Studio Floor' : isDining ? 'Reserve Table' : isYoga ? 'Select Yoga Batch' : isFitness ? 'Select Gym Pass' : isWellness ? 'Select Stylist & Services' : isFacility ? 'Select Court & Slot' : isEntertainment ? 'Select Tickets & Seats' : isRental ? 'Select Gear' : isHomeCall ? 'Book Home Service' : isAppointment ? 'Select Specialist' : 'Select Room'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -4611,7 +4637,7 @@ export default function VenueProfilePage() {
                     {/* Check-in */}
                     <div className="relative">
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
+                        {isTheatre ? 'Show Date' : isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Check-in Date'}
                       </label>
                       <button
                         type="button"
@@ -4725,7 +4751,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Check-out */}
-                      { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
+                      { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && (
                         <div className="relative">
                           <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                             Check-out Date
@@ -4841,7 +4867,7 @@ export default function VenueProfilePage() {
                     {/* Adults */}
                     <div>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {isEventFestival ? 'Attendees' : isGaming ? 'Players' : <>Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span></>}
+                        {(isEventFestival || isTheatre) ? 'Attendees' : isGaming ? 'Players' : <>Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span></>}
                       </label>
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
                         <button
@@ -4863,7 +4889,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Children */}
-                    {!isGaming && !isEventFestival && (
+                    {!isGaming && !isEventFestival && !isTheatre && (
                       <div>
                         <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                           Children <span className="text-[9px] font-medium lowercase text-slate-400">Ages 0 to 17</span>
@@ -4897,7 +4923,7 @@ export default function VenueProfilePage() {
                     )}
 
                     {/* Rooms */}
-                      { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
+                      { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && (
                         <div>
                           <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                             Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
@@ -4953,7 +4979,7 @@ export default function VenueProfilePage() {
                   {/* Pets Checkbox & Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-white/5 mt-3">
                     <div className="flex items-center gap-3">
-                        { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && (
+                        { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && (
                           <label className="flex items-center gap-2 cursor-pointer select-none">
                             <input
                               type="checkbox"
@@ -5025,8 +5051,9 @@ export default function VenueProfilePage() {
         </div>
 
         {/* ============================================================
-         * SECTION B: OPTION 1 — 2-SIDES SPLIT HERO (Left: 58% Gallery | Right: 42% Overview & Map)
+         * SECTION B: OPTION 1 — 2-SIDES SPLIT HERO (Hidden for BookMyShow Cinema & Theatre flows)
          * ============================================================ */}
+        {!isEntertainment && !isTheatre && (
         <div className="mb-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <div className="lg:col-span-7 relative rounded-3xl overflow-hidden border border-slate-200/90 dark:border-white/10 shadow-sm bg-slate-100 dark:bg-slate-900 flex flex-col justify-between">
             {/* Desktop Dynamic Bento Layout (370px height for optimal proportion) */}
@@ -5315,10 +5342,10 @@ export default function VenueProfilePage() {
             {/* Middle: Amenities Grid & Check-in Pill */}
             <div className="space-y-3">
               <span className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block tracking-wider">
-                {isFacility ? 'Venue Highlights & Amenities' : isWellness ? 'Salon Highlights & Amenities' : 'Property Highlights & Inclusions'}
+                {isEntertainment ? 'Cinema Highlights & Experience' : isFacility ? 'Venue Highlights & Amenities' : isWellness ? 'Salon Highlights & Amenities' : 'Property Highlights & Inclusions'}
               </span>
               <div className="grid grid-cols-2 gap-2.5">
-                {(amenities && amenities.length > 0 ? amenities.slice(0, 6) : isWellness ? ['Private Spa Suites', '100% Organic Products', 'Air Conditioned', 'Certified Stylists', 'Complimentary Green Tea', 'Valet Parking'] : ['Free High-Speed Wi-Fi', 'Swimming Pool', 'Air Conditioned', '24/7 Front Desk', 'Private Bath', 'Daily Housekeeping']).map((am: string, idx: number) => (
+                {(amenities && amenities.length > 0 ? amenities.slice(0, 6) : isEntertainment ? ['Dolby Atmos Sound', '4K Laser Projection', 'Recliner Lounge', 'M-Ticket QR Entry', 'Air Conditioned', 'Food & Beverages'] : isWellness ? ['Private Spa Suites', '100% Organic Products', 'Air Conditioned', 'Certified Stylists', 'Complimentary Green Tea', 'Valet Parking'] : ['Free High-Speed Wi-Fi', 'Swimming Pool', 'Air Conditioned', '24/7 Front Desk', 'Private Bath', 'Daily Housekeeping']).map((am: string, idx: number) => (
                   <div key={idx} className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-white/5 shadow-2xs">
                     <CheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[2.5]" />
                     <span className="truncate text-[11px]">{am}</span>
@@ -5327,12 +5354,12 @@ export default function VenueProfilePage() {
               </div>
 
               {/* Timings Bar: Operating Hours for Facility/Turf/Salon, Check-in/out for Stays */}
-              {isExhibition || isGaming || isWorkshop || isEventFestival ? (
+              {isExhibition || isGaming || isWorkshop || isEventFestival || isTheatre || isEntertainment ? (
                 <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500">
                   <span className="flex items-center gap-1.5 font-semibold text-emerald-700">Instant QR Check-in</span>
                   <span className="text-slate-300">•</span>
                   <span className="flex items-center gap-1.5">
-                    {isEventFestival ? 'Select Pass & Zone Below' : isWorkshop ? 'Select Batch & Seat Below' : isGaming ? 'Select Station & Slot Below' : 'Select Date & Slot Below'}
+                    {isTheatre ? 'Select Show & Auditorium Seats Below' : isEntertainment ? 'Select Showtime & Seats Below' : isEventFestival ? 'Select Pass & Zone Below' : isWorkshop ? 'Select Batch & Seat Below' : isGaming ? 'Select Station & Slot Below' : 'Select Date & Slot Below'}
                   </span>
                 </div>
               ) : isFacility || isWellness ? (
@@ -5369,12 +5396,13 @@ export default function VenueProfilePage() {
               </button>
 
               <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                {isFacility ? 'Slots & Courts listed below ←“' : 'Rooms listed below ←“'}
+                {isEntertainment ? 'Showtimes & Seats listed below ↓' : isFacility ? 'Slots & Courts listed below ←“' : 'Rooms listed below ←“'}
               </span>
             </div>
 
           </div>
         </div>
+        )}
 
         {/* ============================================================
          * SECTION D4: SPORTS, TURF & COURT HOURLY SLOTS BOOKING (PLAYO STYLE)
@@ -5464,6 +5492,19 @@ export default function VenueProfilePage() {
         {isEventFestival && (
           <div id="event-booking-section" className="mb-12">
             <EventFestivalBookingFlow
+              listings={(liveServices as any[]).flatMap((s: any) =>
+                Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
+              )}
+              selectedDate={selectedDate}
+              merchantId={merchantId}
+              venueName={venueName}
+            />
+          </div>
+        )}
+
+        {isTheatre && (
+          <div id="theatre-booking-section" className="mb-12">
+            <TheatreBookingFlow
               listings={(liveServices as any[]).flatMap((s: any) =>
                 Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
               )}
@@ -9963,124 +10004,61 @@ export default function VenueProfilePage() {
          * ============================================================ */}
         {
           isPass && (() => {
-            // Dynamic binding to live service metadata created by business partner
-            const activeEntSvc = liveServices.find(s => s.metadata?.isEntertainment || s.category?.toLowerCase().includes('movie') || s.category?.toLowerCase().includes('cinema')) || liveServices[0];
-
-            // Live movies directly from live backend listings or fallback to catalog
-            const liveMoviesList: any[] = (activeEntSvc?.listings && activeEntSvc.listings.length > 0)
-              ? activeEntSvc.listings.map((l: any, idx: number) => ({
-                id: l.id || `live-mov-${idx}`,
-                slug: (l.title || l.name || `movie-${idx}`).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-                title: l.title || l.name || 'Now Showing Feature',
-                posterUrl: l.image || l.posterUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&auto=format&fit=crop&q=80',
-                backdropUrl: l.image || l.backdropUrl || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1600&auto=format&fit=crop&q=80',
-                rating: Number(l.rating || 9.0),
-                votes: 'Verified Live',
-                certificate: l.certificate || 'UA16+',
-                runtime: l.runtime || '2h 45m',
-                languages: Array.isArray(l.languages) ? l.languages : ['Tamil', 'English', 'Hindi'],
-                formats: Array.isArray(l.formats) ? l.formats : ['IMAX 3D', 'Dolby Atmos 7.1'],
-                genres: Array.isArray(l.genres) ? l.genres : ['Action', 'Thriller', 'Sci-Fi'],
-                synopsis: l.description || 'Live screening at verified multiplex cinema.',
-                releaseDate: 'In Theatres Now'
-              }))
-              : [
-                {
-                  id: 'mov-avatar-3',
-                  slug: 'avatar-fire-and-ash',
-                  title: 'Avatar: Fire & Ash',
-                  posterUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80',
-                  backdropUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1600&q=80',
-                  rating: 8.4,
-                  certificate: 'UA 16+',
-                  runtime: '2h 45m',
-                  languages: ['Tamil', 'English', 'Hindi'],
-                  formats: ['IMAX Laser 3D', 'Dolby Atmos 7.1'],
-                  genres: ['Action', 'Sci-Fi'],
-                  synopsis: 'Live screening at verified multiplex cinema.',
-                  releaseDate: 'Now Showing'
-                }
-              ];
-            const dynamicFormats: Array<{ id: string; label: string; sub: string; icon: string }> = (activeEntSvc?.metadata?.formats && Array.isArray(activeEntSvc.metadata.formats))
-              ? activeEntSvc.metadata.formats.map((fmt: any) => {
-                if (typeof fmt === 'string') {
-                  const icon = fmt.includes('IMAX') ? '🎥' : fmt.includes('Atmos') ? '🔊' : fmt.includes('4DX') ? '⚡' : '👓';
-                  const sub = fmt.includes('IMAX') ? 'Next-Gen 4K Laser Projection' : fmt.includes('Atmos') ? 'Immersive 64-Channel Spatial Audio' : fmt.includes('4DX') ? 'Synchronised Motion Seats' : 'Crystal Clear Digital Laser';
-                  return { id: fmt, label: fmt, sub, icon };
-                }
-                return { id: fmt.id || fmt.name, label: fmt.label || fmt.name, sub: fmt.sub || 'Cinema Standard', icon: fmt.icon || '🎥' };
-              })
-              : [
-                { id: 'IMAX Laser 3D', label: 'IMAX Laser 3D', sub: 'Next-Gen 4K Laser Projection', icon: '🎥' },
-                { id: 'Dolby Atmos 7.1', label: 'Dolby Atmos 7.1', sub: 'Immersive 64-Channel Spatial Audio', icon: '🔊' },
-                { id: '4DX Motion', label: '4DX Motion & Scent', sub: 'Synchronised Motion Seats', icon: '⚡' },
-                { id: 'RealD 3D / 2D', label: 'RealD 3D / 2D Standard', sub: 'Crystal Clear Digital Laser', icon: '👓' }
-              ];
-
-            const dynamicShowtimes: Array<{ time: string; status: string; audi: string }> = (activeEntSvc?.metadata?.showtimes && Array.isArray(activeEntSvc.metadata.showtimes))
-              ? activeEntSvc.metadata.showtimes.map((st: any) => ({
-                time: st.time || '10:30 AM',
-                status: st.status || (st.fillingFast ? 'Fast Filling' : 'Available'),
-                audi: st.screen || st.audi || 'Audi 1'
-              }))
-              : [
-                { time: '10:30 AM', status: 'Almost Full', audi: 'Audi 1 (IMAX)' },
-                { time: '02:15 PM', status: 'Available', audi: 'Audi 1 (IMAX)' },
-                { time: '06:45 PM', status: 'Fast Filling', audi: 'Audi 2 (Dolby Atmos)' },
-                { time: '10:00 PM', status: 'Available', audi: 'Audi 2 (Dolby Atmos)' }
-              ];
-
-            const dynamicSeatTiers: Array<{ id: string; name: string; price: number; icon: string; desc: string }> = (activeEntSvc?.metadata?.seatTiers && Array.isArray(activeEntSvc.metadata.seatTiers))
-              ? activeEntSvc.metadata.seatTiers.map((tier: any) => ({
-                id: tier.id || tier.name,
-                name: tier.name || 'Standard Tier',
-                price: Number(tier.price) || 190,
-                icon: tier.icon || '🎟️',
-                desc: tier.desc || 'Standard cinema seat'
-              }))
-              : [
-                { id: 'recliner', name: 'Royal Recliner (Lounge)', price: 380, icon: '👑', desc: 'Motorized lounger + Butler dining' },
-                { id: 'prime', name: 'Prime Circle', price: 250, icon: '🌟', desc: 'Optimum center rows + Extra legroom' },
-                { id: 'classic', name: 'Classic Executive', price: 190, icon: '🎟️', desc: 'Standard cushioned cinema seat' }
-              ];
-
-            const dynamicSnacks: Array<{ id: string; name: string; price: number; icon: string; desc: string }> = (activeEntSvc?.metadata?.snackAddons && Array.isArray(activeEntSvc.metadata.snackAddons))
-              ? activeEntSvc.metadata.snackAddons.map((snk: any) => ({
-                id: snk.id || snk.name,
-                name: snk.name,
-                price: Number(snk.price) || 150,
-                icon: snk.icon || '🍿',
-                desc: snk.desc || 'Fresh cinema concession'
-              }))
-              : [
-                { id: 'popcorn', name: 'Tub Popcorn + Coke Combo', price: 240, icon: '🍿', desc: 'Large Salted & Caramel popcorn tub with 500ml chilled Coke' },
-                { id: 'nachos', name: 'Warm Cheesy Nachos', price: 180, icon: '🌮', desc: 'Crisp tortilla chips served with warm melted jalapeno salsa dip' },
-                { id: 'coffee', name: 'Cold Coffee / Iced Tea', price: 120, icon: '🥤', desc: 'Chilled refreshing brew delivered directly to your cinema lounger' }
-              ];
-
-            const reclinerTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('recliner') || t.id.toLowerCase().includes('recliner')) || dynamicSeatTiers[0];
-            const primeTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('prime') || t.id.toLowerCase().includes('prime')) || dynamicSeatTiers[1] || dynamicSeatTiers[0];
-            const classicTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('classic') || t.id.toLowerCase().includes('classic') || t.id.toLowerCase().includes('executive')) || dynamicSeatTiers[dynamicSeatTiers.length - 1];
-
-            if (isExhibition || isGaming || isWorkshop || isEventFestival) return null;
-
+            if (isExhibition || isGaming || isWorkshop || isEventFestival || isTheatre) return null;
             if (['exhibitions', 'exhibition', 'expo', 'museum'].includes((category || '').toLowerCase())) return null;
 
-            return (
-              <div id="entertainment-booking-section" className="space-y-6 mt-8 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
+            const cinemaFeed = cinemaPartnerFeed || mapExternalCinemaFeed({ liveServices, merchant: finalMerchantObj });
+            const liveMoviesList = cinemaFeed.movies;
+            const dynamicFormats = cinemaFeed.formats;
+            const dynamicShowtimes = cinemaFeed.showtimes;
+            const dynamicSeatTiers = cinemaFeed.seatTiers;
+            const dynamicSnacks = cinemaFeed.snacks;
 
-                {/* Quick Movie Selector Strip (Allows instant switching between now-showing movies in this theatre) */}
+            const currentMovie =
+              (activeMovie && liveMoviesList.find((m) => m.id === activeMovie.id || m.slug === activeMovie.slug)) ||
+              liveMoviesList[0] ||
+              null;
+
+            if (liveMoviesList.length === 0 || !currentMovie) {
+              return (
+                <div id="entertainment-booking-section" className="mt-8 p-8 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 text-center space-y-2">
+                  <div className="text-3xl">🎬</div>
+                  <h3 className="text-lg font-black text-slate-900 dark:text-white">No Live Shows Available</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    Partner cinema API feed is not connected or no active shows are scheduled for this venue yet.
+                  </p>
+                </div>
+              );
+            }
+
+            const reclinerTier = dynamicSeatTiers.find(t => t.name.toLowerCase().includes('recliner') || t.id.toLowerCase().includes('recliner')) || dynamicSeatTiers[0] || { id: 'recliner', name: 'Recliner', price: 0, icon: '👑', desc: '' };
+            const remainingAfterRecliner = dynamicSeatTiers.filter(t => t.id !== reclinerTier.id);
+            const primeTier = remainingAfterRecliner.find(t => t.name.toLowerCase().includes('prime') || t.id.toLowerCase().includes('prime')) || remainingAfterRecliner[0] || reclinerTier;
+            const remainingAfterPrime = remainingAfterRecliner.filter(t => t.id !== primeTier.id);
+            const classicTier = remainingAfterPrime[0] || remainingAfterRecliner[0] || reclinerTier;
+            const activeZoneLabel = selectedSeatZone || dynamicSeatTiers[0]?.name || 'Standard Seat';
+
+            return (
+              <div id="entertainment-booking-section" className="space-y-6 mt-4 p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
+
+                {/* Quick Movie Selector Strip (Only shown when browsing venue directly without ?movie= param) */}
+                {!movieParam ? (
                 <div className="space-y-2 pb-4 border-b border-slate-200/80 dark:border-white/10">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                      <span>🎬</span> Now Showing At This Multiplex ({liveMoviesList.length} Movies)
+                      <span>🎬</span> Now Showing ({liveMoviesList.length} {liveMoviesList.length === 1 ? 'Movie' : 'Movies'})
+                      {cinemaFeed.source === 'api' && (
+                        <span className="ml-1.5 rounded-full bg-indigo-600 px-2 py-0.5 text-[9px] font-bold text-white">
+                          {cinemaFeed.provider}
+                        </span>
+                      )}
                     </span>
                     <span className="text-[10px] font-bold text-[#ff6325]">Click any poster to switch show</span>
                   </div>
 
                   <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none">
                     {liveMoviesList.map((mov) => {
-                      const isCur = activeMovie.id === mov.id || activeMovie.slug === mov.slug;
+                      const isCur = currentMovie.id === mov.id || currentMovie.slug === mov.slug;
                       return (
                         <button
                           key={mov.id}
@@ -10095,20 +10073,26 @@ export default function VenueProfilePage() {
                             }`}
                         >
                           <div className="w-10 h-14 rounded-xl overflow-hidden bg-slate-900 shrink-0 relative">
-                            <img src={mov.posterUrl} alt={mov.title} className="w-full h-full object-cover" />
-                            <span className="absolute bottom-0 inset-x-0 bg-black/80 text-[8px] font-black text-amber-400 text-center py-0.5">
-                              ★{mov.rating}
-                            </span>
+                            {mov.posterUrl ? (
+                              <img src={mov.posterUrl} alt={mov.title} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-xs text-white/70">🎬</div>
+                            )}
+                            {mov.rating != null && (
+                              <span className="absolute bottom-0 inset-x-0 bg-black/80 text-[8px] font-black text-amber-400 text-center py-0.5">
+                                ★{mov.rating}
+                              </span>
+                            )}
                           </div>
                           <div className="min-w-0 max-w-[130px]">
                             <h4 className={`text-xs font-black truncate ${isCur ? 'text-[#ff6325]' : 'text-slate-800 dark:text-white'}`}>
                               {mov.title}
                             </h4>
                             <span className="text-[10px] text-slate-400 font-medium block truncate">
-                              {mov.certificate} • {mov.runtime}
+                              {[mov.certificate, mov.runtime].filter(Boolean).join(' • ') || 'Live Show'}
                             </span>
                             <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate block">
-                              {mov.formats[0]}
+                              {mov.formats[0] || mov.partnerProvider || 'Cinema'}
                             </span>
                           </div>
                         </button>
@@ -10116,57 +10100,96 @@ export default function VenueProfilePage() {
                     })}
                   </div>
                 </div>
+                ) : (
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/10">
+                    <Link
+                      href={`/${bookingType}/${category}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#ff6325] transition-colors"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" /> Back to All Movies
+                    </Link>
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {venueName} • {selectedShowDate} • {selectedShowTime}
+                    </span>
+                  </div>
+                )}
 
                 {/* Header Specs Banner - Displays Currently Active Selected Movie Details */}
                 <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 border-b border-slate-200 dark:border-white/10 pb-5">
                   <div className="flex items-start gap-4">
                     <div className="relative w-20 h-28 sm:w-24 sm:h-32 rounded-2xl overflow-hidden shadow-lg border border-white/15 shrink-0 bg-slate-900">
-                      <img
-                        src={activeMovie.posterUrl}
-                        alt={activeMovie.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-md text-amber-400 font-black text-[9px]">
-                        ★ {activeMovie.rating}
-                      </span>
+                      {currentMovie.posterUrl ? (
+                        <img
+                          src={currentMovie.posterUrl}
+                          alt={currentMovie.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-2xl text-white/70">🎬</div>
+                      )}
+                      {currentMovie.rating != null && (
+                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-md text-amber-400 font-black text-[9px]">
+                          ★ {currentMovie.rating}
+                        </span>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 font-black text-[10px] tracking-wide border border-amber-500/30">
-                          {activeMovie.certificate}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[10px]">
-                          {activeMovie.genres.join(' / ')}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[10px]">
-                          ⏱️ {activeMovie.runtime}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold text-[10px]">
-                          {activeMovie.languages.join(', ')}
-                        </span>
+                        {currentMovie.certificate && (
+                          <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 font-black text-[10px] tracking-wide border border-amber-500/30">
+                            {currentMovie.certificate}
+                          </span>
+                        )}
+                        {currentMovie.genres.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[10px]">
+                            {currentMovie.genres.join(' / ')}
+                          </span>
+                        )}
+                        {currentMovie.runtime && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[10px]">
+                            ⏱️ {currentMovie.runtime}
+                          </span>
+                        )}
+                        {currentMovie.languages.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold text-[10px]">
+                            {currentMovie.languages.join(', ')}
+                          </span>
+                        )}
                       </div>
 
                       <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                        <span>🎬</span> {activeMovie.title}
+                        <span>🎬</span> {currentMovie.title}
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl line-clamp-2">
-                        {activeMovie.synopsis}
-                      </p>
+                      {currentMovie.synopsis && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl line-clamp-2">
+                          {currentMovie.synopsis}
+                        </p>
+                      )}
 
                       <div className="flex items-center gap-2 pt-1">
-                        ... [truncated for diff preview]
                         <span className="text-[11px] font-bold text-slate-400">At Theatre:</span>
                         <span className="text-xs font-black text-[#ff6325]">{venueName}</span>
                         <span className="text-slate-400 text-xs">•</span>
-                        <span className="text-xs text-slate-400 font-medium">{address || 'Chennai Location'}</span>
+                        <span className="text-xs text-slate-400 font-medium">{address || city || 'Venue'}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-900/50 text-xs font-bold shrink-0 shadow-xs">
-                    <span>📱 Contactless Turnstile M-Ticket</span>
-                  </div>
+                  {currentMovie.source === 'api' && currentMovie.externalBookingUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => window.open(currentMovie.externalBookingUrl, '_blank', 'noopener,noreferrer')}
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 shadow-sm cursor-pointer"
+                    >
+                      <span>Book via {currentMovie.partnerProvider || 'Partner'}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-900/50 text-xs font-bold shrink-0 shadow-xs">
+                      <span>📱 Contactless Turnstile M-Ticket</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* STEP PROGRESS BAR (BookMyShow standard 4 steps + Live 8-Min Seat Lock Timer) */}
@@ -10360,23 +10383,21 @@ export default function VenueProfilePage() {
                       </button>
                     </div>
 
-                    {/* BMS Style Vehicles and Numbers Selector */}
-                    <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap py-4">
+                    {/* BookMyShow Clean Seat Count Selector (1-10) */}
+                    <div className="flex items-center justify-center gap-2 sm:gap-2.5 flex-wrap py-4">
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => {
-                        const icon = n === 1 ? '🚲' : n === 2 ? '🛵' : n === 3 ? '🛺' : n <= 5 ? '🚗' : '🚌';
                         const isSelected = passCount === n;
                         return (
                           <button
                             key={n}
                             type="button"
                             onClick={() => setPassCount(n)}
-                            className={`w-12 h-14 sm:w-14 sm:h-16 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer border ${isSelected
-                              ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-lg shadow-orange-500/30 scale-105 font-black'
+                            className={`w-11 h-12 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all cursor-pointer border text-sm font-black ${isSelected
+                              ? 'bg-[#ff6325] text-white border-[#ff6325] shadow-lg shadow-orange-500/30 scale-110'
                               : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:border-[#ff6325]'
                               }`}
                           >
-                            <span className="text-base sm:text-lg mb-0.5">{icon}</span>
-                            <span className="text-xs sm:text-sm font-black">{n}</span>
+                            {n}
                           </button>
                         );
                       })}
@@ -10405,7 +10426,7 @@ export default function VenueProfilePage() {
                     {/* Proceed to Seat Layout */}
                     <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-white/10">
                       <span className="text-xs font-bold text-slate-500">
-                        Booking <span className="text-slate-900 dark:text-white font-extrabold">{passCount} seat{passCount > 1 ? 's' : ''}</span> under <span className="text-[#ff6325] font-extrabold">{selectedSeatZone}</span>
+                        Booking <span className="text-slate-900 dark:text-white font-extrabold">{passCount} seat{passCount > 1 ? 's' : ''}</span> under <span className="text-[#ff6325] font-extrabold">{activeZoneLabel}</span>
                       </span>
                       <button
                         type="button"
@@ -10515,12 +10536,14 @@ export default function VenueProfilePage() {
                           </div>
                         </div>
 
-                        {/* Rows B, C, D: Prime */}
+                        {/* Rows B, C, D: Prime (hidden if same tier as recliner) */}
                         <div className="pt-2 border-t border-slate-200/60 dark:border-white/5">
-                          <div className="flex items-center justify-between text-[11px] font-extrabold text-blue-600 dark:text-blue-400 mb-1.5 px-2">
-                            <span>{primeTier.icon} {primeTier.name}</span>
-                            <span>₹{primeTier.price} / seat</span>
-                          </div>
+                          {primeTier.id !== reclinerTier.id && (
+                            <div className="flex items-center justify-between text-[11px] font-extrabold text-blue-600 dark:text-blue-400 mb-1.5 px-2">
+                              <span>{primeTier.icon} {primeTier.name}</span>
+                              <span>₹{primeTier.price} / seat</span>
+                            </div>
+                          )}
                           <div className="space-y-1.5">
                             {['B', 'C', 'D'].map(row => (
                               <div key={row} className="flex items-center justify-center gap-2">
@@ -10663,13 +10686,66 @@ export default function VenueProfilePage() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCinemaStep('FNB_DRAWER')}
-                          className="px-6 py-3 rounded-xl bg-[#ff6325] hover:bg-[#e04e13] text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
-                        >
-                          Proceed to Grab a Bite &rarr;
-                        </button>
+                        {dynamicSnacks.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setCinemaStep('FNB_DRAWER')}
+                            className="px-6 py-3 rounded-xl bg-[#ff6325] hover:bg-[#e04e13] text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
+                          >
+                            Proceed to Grab a Bite &rarr;
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const count = Math.max(1, selectedCinemaSeats.length);
+                              let ticketPrice = 0;
+                              selectedCinemaSeats.forEach(seat => {
+                                if (seat.startsWith('A')) ticketPrice += reclinerTier.price;
+                                else if (['B', 'C', 'D'].includes(seat[0])) ticketPrice += primeTier.price;
+                                else ticketPrice += classicTier.price;
+                              });
+                              if (selectedCinemaSeats.length === 0) ticketPrice = primeTier.price * count;
+                              setSelectedService({
+                                id: `ent-pass-${Date.now()}`,
+                                name: `${currentMovie.title}${selectedScreenFormat ? ` — ${selectedScreenFormat}` : ''}`,
+                                price: ticketPrice,
+                                imageUrl: currentMovie.posterUrl,
+                                metadata: {
+                                  isEntertainmentBooking: true,
+                                  movieTitle: currentMovie.title,
+                                  moviePoster: currentMovie.posterUrl,
+                                  certificate: currentMovie.certificate,
+                                  runtime: currentMovie.runtime,
+                                  entertainmentBooking: {
+                                    movieTitle: currentMovie.title,
+                                    moviePoster: currentMovie.posterUrl,
+                                    venueName,
+                                    category,
+                                    showDate: selectedShowDate,
+                                    showTime: selectedShowTime,
+                                    format: selectedScreenFormat || '2D',
+                                    audiScreen: selectedAudiScreen,
+                                    seatZone: activeZoneLabel,
+                                    seats: selectedCinemaSeats,
+                                    ticketsCount: count,
+                                    totalPayable: ticketPrice
+                                  }
+                                }
+                              });
+                              setSelectedSlot({
+                                id: `ent-slot-${Date.now()}`,
+                                timeStr: `${currentMovie.title} • ${selectedShowDate} at ${selectedShowTime}`,
+                                date: selectedShowDate,
+                                available: true
+                              });
+                              router.push('/booking/checkout');
+                            }}
+                            className="px-6 py-3 rounded-xl bg-[#ff6325] hover:bg-[#e04e13] text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
+                          >
+                            Book M-Ticket &rarr;
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -10751,8 +10827,8 @@ export default function VenueProfilePage() {
                               {venueName} • {selectedAudiScreen} ({count} Ticket{count > 1 ? 's' : ''})
                             </span>
                             <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
-                              {selectedShowDate} • {selectedShowTime} • {selectedScreenFormat} • Seats: {selectedCinemaSeats.join(', ') || 'Auto-assigned'}
-                              {fnbCost > 0 ? ` • +₹${fnbCost} Concessions` : ' • No F&B added'}
+                              {selectedShowDate} • {selectedShowTime}{selectedScreenFormat ? ` • ${selectedScreenFormat}` : ''} • Seats: {selectedCinemaSeats.join(', ') || 'Auto-assigned'}
+                              {fnbCost > 0 ? ` • +₹${fnbCost} Concessions` : ''}
                             </span>
                           </div>
 
@@ -10769,18 +10845,18 @@ export default function VenueProfilePage() {
                               onClick={() => {
                                 setSelectedService({
                                   id: `ent-pass-${Date.now()}`,
-                                  name: `${activeMovie.title} — ${selectedScreenFormat}`,
+                                  name: `${currentMovie.title} — ${selectedScreenFormat}`,
                                   price: subtotal,
-                                  imageUrl: activeMovie.posterUrl,
+                                  imageUrl: currentMovie.posterUrl,
                                   metadata: {
                                     isEntertainmentBooking: true,
-                                    movieTitle: activeMovie.title,
-                                    moviePoster: activeMovie.posterUrl,
-                                    certificate: activeMovie.certificate,
-                                    runtime: activeMovie.runtime,
+                                    movieTitle: currentMovie.title,
+                                    moviePoster: currentMovie.posterUrl,
+                                    certificate: currentMovie.certificate,
+                                    runtime: currentMovie.runtime,
                                     entertainmentBooking: {
-                                      movieTitle: activeMovie.title,
-                                      moviePoster: activeMovie.posterUrl,
+                                      movieTitle: currentMovie.title,
+                                      moviePoster: currentMovie.posterUrl,
                                       venueName,
                                       category,
                                       showDate: selectedShowDate,
@@ -10801,7 +10877,7 @@ export default function VenueProfilePage() {
                                 });
                                 setSelectedSlot({
                                   id: `ent-slot-${Date.now()}`,
-                                  timeStr: `${activeMovie.title} • ${selectedShowDate} at ${selectedShowTime} (${selectedScreenFormat})`,
+                                  timeStr: `${currentMovie.title} • ${selectedShowDate} at ${selectedShowTime} (${selectedScreenFormat})`,
                                   date: selectedShowDate,
                                   available: true
                                 });
@@ -10830,8 +10906,9 @@ export default function VenueProfilePage() {
 
 
         {/* ============================================================
-         * SECTION D1: AGODA-STYLE SUB-NAV & OVERVIEW (AFTER SELECT ROOM)
+         * SECTION D1: AGODA-STYLE SUB-NAV & OVERVIEW (Hidden for BookMyShow Cinema & Theatre flows)
          * ============================================================ */}
+        {!isEntertainment && !isTheatre && (
         <div className="space-y-6 mb-10">
           {/* 1. Agoda Sub-Navigation Bar (Removed Rooms button, Dynamic Tab Switching) */}
           <div className="bg-white dark:bg-[#0f1219] rounded-2xl border border-slate-200/90 dark:border-white/10 p-2 sm:px-4 shadow-2xs flex items-center justify-start overflow-x-auto custom-scrollbar">
@@ -12113,6 +12190,7 @@ export default function VenueProfilePage() {
 
           </div>
         </div>
+        )}
 
 
 
