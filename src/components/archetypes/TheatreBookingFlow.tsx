@@ -340,6 +340,17 @@ export default function TheatreBookingFlow({
                 {meta.auditoriumName && (
                   <div className="text-xs font-semibold text-slate-700">
                     🎭 {meta.auditoriumName} {meta.intermission ? `• ${meta.intermission}` : ''}
+                    {meta.doorsOpenMinutes ? ` • Doors open ${meta.doorsOpenMinutes}m prior` : ''}
+                  </div>
+                )}
+
+                {meta.cast && meta.cast.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {meta.cast.slice(0, 4).map((actor) => (
+                      <span key={actor} className="rounded-lg bg-purple-50/70 px-2.5 py-0.5 text-[11px] font-semibold text-purple-800">
+                        {actor}
+                      </span>
+                    ))}
                   </div>
                 )}
 
@@ -424,6 +435,11 @@ export default function TheatreBookingFlow({
                 <h3 className="text-lg font-bold text-slate-900">{bookingItem.name}</h3>
                 <p className="text-xs text-slate-500">
                   {bookingItem.theatreMeta?.auditoriumName || 'Main Auditorium'} • {bookingItem.theatreMeta?.language} • {bookingItem.theatreMeta?.duration}
+                  {bookingItem.theatreMeta?.lateEntryPolicy === 'not_allowed'
+                    ? ' • No Late Entry'
+                    : bookingItem.theatreMeta?.lateEntryPolicy === 'intermission_only'
+                    ? ' • Late Entry at Intermission'
+                    : ''}
                 </p>
               </div>
               <button type="button" onClick={() => setBookingItem(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
@@ -458,35 +474,35 @@ export default function TheatreBookingFlow({
                 </div>
               </div>
 
-              {/* Auditorium Stage + Section Seat Map */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-950 p-4 text-white">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300">
+              {/* Auditorium Stage + Section Seat Map (BOKSPOT Light Theme) */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-slate-900">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[3px] border border-white/25 bg-white/10" /> Available</span>
+                    <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[3px] border border-slate-300 bg-white" /> Available</span>
                     <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[3px] bg-[#ff6325]" /> Selected</span>
-                    <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[3px] bg-slate-700" /> Booked / Blocked</span>
+                    <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-[3px] bg-slate-200" /> Booked / Blocked</span>
                   </div>
-                  <span className="flex items-center gap-1 text-sky-400"><Accessibility className="h-3 w-3" /> Wheelchair Section</span>
+                  <span className="flex items-center gap-1 text-sky-600"><Accessibility className="h-3 w-3" /> Wheelchair Section</span>
                 </div>
                 <div className="mb-4 text-center">
                   <div
-                    className={`mx-auto h-2.5 w-3/4 bg-gradient-to-r from-orange-500/30 via-[#ff6325] to-orange-500/30 ${
+                    className={`mx-auto h-2.5 w-3/4 bg-gradient-to-r from-orange-200 via-[#ff6325] to-orange-200 ${
                       bookingItem.theatreMeta?.layoutPreset === 'thrust' ? 'rounded-b-full h-3.5' : 'rounded-full'
                     }`}
                   />
-                  <span className="mt-1 inline-block text-[10px] font-bold uppercase tracking-widest text-orange-300">
+                  <span className="mt-1 inline-block text-[10px] font-bold uppercase tracking-widest text-[#ff6325]">
                     🎭 STAGE — ALL EYES THIS WAY
                   </span>
                 </div>
 
                 <div className="space-y-4">
                   {sectionRows.map(({ sec, rows }) => (
-                    <div key={sec.id} className="space-y-2 border-t border-white/10 pt-3 first:border-t-0 first:pt-0">
+                    <div key={sec.id} className="space-y-2 border-t border-slate-200 pt-3 first:border-t-0 first:pt-0">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-100">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-800">
                           <span>{sec.name}</span>
-                          {sec.wheelchairAccessible && <Accessibility className="h-3.5 w-3.5 text-sky-400" />}
-                          {sec.sightlineNote && <span className="text-[10px] font-normal text-slate-400">• {sec.sightlineNote}</span>}
+                          {sec.wheelchairAccessible && <Accessibility className="h-3.5 w-3.5 text-sky-600" />}
+                          {sec.sightlineNote && <span className="text-[10px] font-normal text-slate-500">• {sec.sightlineNote}</span>}
                         </div>
                         <span className="font-extrabold text-[#ff6325]">₹{sec.price} / seat</span>
                       </div>
@@ -527,10 +543,10 @@ export default function TheatreBookingFlow({
                                     }}
                                     className={`flex h-6 w-6 items-center justify-center rounded-md text-[9px] font-bold transition ${
                                       isBlocked
-                                        ? 'cursor-not-allowed bg-slate-800 text-slate-500 opacity-50'
+                                        ? 'cursor-not-allowed bg-slate-200 text-slate-400 opacity-70'
                                         : isPicked
                                         ? 'bg-[#ff6325] text-white shadow-sm'
-                                        : 'border border-white/25 bg-white/10 text-slate-200 hover:border-[#ff6325]'
+                                        : 'border border-slate-300 bg-white text-slate-700 hover:border-[#ff6325]'
                                     }`}
                                   >
                                     {seatNum}
@@ -652,7 +668,7 @@ export default function TheatreBookingFlow({
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ff6325] py-3 text-sm font-bold text-white hover:bg-[#e5531a] disabled:opacity-40"
               >
                 <ShieldCheck className="h-4 w-4" /> Proceed to Checkout
-                {selectedSeats.length > 0 ? ` (${selectedSeats.length} Seats • ₹${subtotal.toLocaleString()})` : ''} →
+                {selectedSeats.length > 0 ? ` (${selectedSeats.length} ${selectedSeats.length === 1 ? 'Seat' : 'Seats'} • ₹${subtotal.toLocaleString()})` : ''} →
               </button>
             </div>
           </div>

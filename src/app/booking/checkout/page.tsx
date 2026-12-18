@@ -205,7 +205,7 @@ export default function CheckoutPage() {
   const entBooking = selectedService.metadata?.entertainmentBooking || {};
   const merchantDisplayName = typeof selectedService.merchant === 'string'
     ? selectedService.merchant
-    : (selectedService.merchant?.name || selectedService.merchantObj?.name || 'BokSpot Verified Partner');
+    : (selectedService.merchant?.name || selectedService.merchantObj?.name || (selectedService as any).venueName || (selectedService.metadata as any)?.arenaName || 'BokSpot Verified Partner');
   const serviceDisplayName = typeof selectedService.name === 'string'
     ? selectedService.name
     : (selectedService.name?.name || 'Service Booking');

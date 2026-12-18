@@ -15,6 +15,7 @@ import dynamic from 'next/dynamic';
 import { useLocationStore, useBookingFlowStore, useUserStore, useWishlistStore, ALL_CITIES, POPULAR_CITIES } from '../../../lib/store';
 import { api, Service } from '../../../lib/api';
 import CinemaMoviesDiscovery from '../../../components/archetypes/CinemaMoviesDiscovery';
+import ConcertDiscovery from '../../../components/archetypes/ConcertDiscovery';
 import { calculateDistance } from '../../../lib/geoUtils';
 // import { getSportCategoryConfig } from '../../../lib/sportsData';
 // import { getEntertainmentCategoryConfig, NOW_SHOWING_MOVIES, MovieListingItem } from '../../../lib/entertainmentData';
@@ -1896,10 +1897,11 @@ export default function ProviderDiscoveryPage() {
   const isSportsCategory = (bookingType || '').toLowerCase().includes('sport') || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
   const isEventFestivalCategory = ['events', 'events-festivals', 'festivals', 'carnivals', 'flea-market', 'dj-night', 'standup-comedy'].includes((category || '').toLowerCase());
   const isTheatreCategory = ['theatre', 'theatre-shows', 'plays', 'drama'].includes((category || '').toLowerCase());
+  const isConcertCategory = ['concerts', 'concert', 'live-music', 'music-concerts'].includes((category || '').toLowerCase());
   const isWorkshopCategory = ['workshops', 'workshop', 'classes', 'class', 'masterclass', 'pottery', 'cooking-class', 'dance-class'].includes((category || '').toLowerCase());
   const isGamingCategory = ['gaming', 'gaming-arena', 'gaming-arenas', 'esports', 'vr', 'vr-zone', 'snooker', 'bowling'].includes((category || '').toLowerCase());
   const isExhibitionCategory = ['exhibitions', 'exhibition', 'expo', 'museum', 'theme-park', 'theme-parks', 'water-park', 'waterpark', 'amusement'].includes((category || '').toLowerCase());
-  const isEntertainmentCategory = !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && !isEventFestivalCategory && !isTheatreCategory && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies', 'concerts'].includes((category || '').toLowerCase()));
+  const isEntertainmentCategory = !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && !isEventFestivalCategory && !isTheatreCategory && !isConcertCategory && ((bookingType || '').toLowerCase().includes('entertainment') || ['movies'].includes((category || '').toLowerCase()));
   const isHotelCategory = !isDoctorCategory && !isHomeServicesCategory && !isAppointmentCategory && !isSalonCategory && !isStudioCategory && !isWorkspaceCategory && !isFitnessCategory && !isDiningCategory && !isSportsCategory && !isEntertainmentCategory && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || bookingType === 'home');
   const [studioTypeFilter, setStudioTypeFilter] = useState<'ALL' | 'PHOTOGRAPHY' | 'DANCE'>('ALL');
   const [studioCrewFilter, setStudioCrewFilter] = useState<number>(0);
@@ -7441,7 +7443,7 @@ export default function ProviderDiscoveryPage() {
                     <Calendar size={18} />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{isTheatreCategory ? 'SHOW DATE' : (isExhibitionCategory || isGamingCategory || isWorkshopCategory || isEventFestivalCategory) ? 'VISIT DATE' : category === 'pooja' ? 'POOJA DATE' : category === 'darshan' ? 'DARSHAN DATE' : 'CHECK-IN'}</span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{isConcertCategory ? 'CONCERT DATE' : isTheatreCategory ? 'SHOW DATE' : (isExhibitionCategory || isGamingCategory || isWorkshopCategory || isEventFestivalCategory) ? 'VISIT DATE' : category === 'pooja' ? 'POOJA DATE' : category === 'darshan' ? 'DARSHAN DATE' : 'CHECK-IN'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
                       {(() => {
                         try {
@@ -7552,7 +7554,7 @@ export default function ProviderDiscoveryPage() {
               </div>
 
               {/* 3. Check-out Date */}
-              {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && !isEventFestivalCategory && (
+              {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && !isEventFestivalCategory && !isTheatreCategory && !isConcertCategory && (
                 <div className="flex-1 relative px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-full transition-colors group">
                   <button
                     type="button"
@@ -7686,8 +7688,8 @@ export default function ProviderDiscoveryPage() {
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{(category === 'darshan' || category === 'pooja') ? 'DEVOTEES' : 'WHO'}</span>
                     <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">
-                      {isExhibitionCategory || isGamingCategory || isWorkshopCategory || isEventFestivalCategory || isTheatreCategory
-                        ? `${adults + children} ${(isEventFestivalCategory || isTheatreCategory) ? 'Attendee' : isWorkshopCategory ? 'Learner' : isGamingCategory ? 'Player' : 'Visitor'}${adults + children > 1 ? 's' : ''}`
+                      {isExhibitionCategory || isGamingCategory || isWorkshopCategory || isEventFestivalCategory || isTheatreCategory || isConcertCategory
+                        ? `${adults + children} ${(isEventFestivalCategory || isTheatreCategory || isConcertCategory) ? 'Attendee' : isWorkshopCategory ? 'Learner' : isGamingCategory ? 'Player' : 'Visitor'}${adults + children > 1 ? 's' : ''}`
                         : (category === 'darshan' || category === 'pooja')
                           ? `${adults + children} Devotee${adults + children > 1 ? 's' : ''}`
                           : `${adults + children} Guest${adults + children > 1 ? 's' : ''} • ${rooms} Room${rooms > 1 ? 's' : ''}${petCount > 0 ? ` • ${petCount} Pet${petCount > 1 ? 's' : ''}` : ''}`}
@@ -7703,8 +7705,8 @@ export default function ProviderDiscoveryPage() {
                     <div className="absolute top-full right-0 mt-3 w-72 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-white/15 shadow-2xl p-4 z-50 space-y-3.5 text-slate-900 dark:text-white">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs font-bold">{(isEventFestivalCategory || isTheatreCategory) ? 'Attendees' : isGamingCategory ? 'Players' : 'Adults'}</p>
-                          {!isGamingCategory && !isEventFestivalCategory && !isTheatreCategory && <p className="text-[10px] text-slate-400">Ages 18+</p>}
+                          <p className="text-xs font-bold">{(isEventFestivalCategory || isTheatreCategory || isConcertCategory) ? 'Attendees' : isGamingCategory ? 'Players' : 'Adults'}</p>
+                          {!isGamingCategory && !isEventFestivalCategory && !isTheatreCategory && !isConcertCategory && <p className="text-[10px] text-slate-400">Ages 18+</p>}
                         </div>
                         <div className="flex items-center gap-2">
                           <button
@@ -7726,7 +7728,7 @@ export default function ProviderDiscoveryPage() {
                         </div>
                       </div>
 
-                      {!isGamingCategory && !isEventFestivalCategory && !isTheatreCategory && (
+                      {!isGamingCategory && !isEventFestivalCategory && !isTheatreCategory && !isConcertCategory && (
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-xs font-bold">Children</p>
@@ -7761,7 +7763,7 @@ export default function ProviderDiscoveryPage() {
                         </div>
                       )}
 
-                      {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && !isEventFestivalCategory && !isTheatreCategory && (
+                      {category !== 'darshan' && category !== 'pooja' && !isExhibitionCategory && !isGamingCategory && !isWorkshopCategory && !isEventFestivalCategory && !isTheatreCategory && !isConcertCategory && (
                         <>
                           <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
                             <div>
@@ -8341,6 +8343,9 @@ export default function ProviderDiscoveryPage() {
               }}
             />
           )}
+
+          {/* Global Partner Concerts Discovery (Zero-Seed: Free Ticketmaster API) */}
+          {isConcertCategory && <ConcertDiscovery city={city} />}
 
           {/* Standard listing for non-movie categories (Movies uses BookMyShow discovery + theatre modal above) */}
           {!isCustomBooking && category !== 'movies' && (
