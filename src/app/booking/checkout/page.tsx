@@ -201,6 +201,8 @@ export default function CheckoutPage() {
   const isDining = Boolean(selectedService.metadata?.isDining || selectedService.metadata?.dining);
   const isMiniSpace = Boolean(selectedService.metadata?.miniSpace);
   const isTurfBooking = Boolean(selectedService.metadata?.turfBooking);
+  const isRentalBooking = Boolean(selectedService.metadata?.rentalBooking);
+  const rentalDepositAmount = isRentalBooking ? (Number(selectedService.metadata?.rentalBooking?.securityDeposit) || 0) : 0;
   const isEntertainmentBooking = Boolean(selectedService.metadata?.entertainmentBooking || selectedService.metadata?.isEntertainmentBooking);
   const entBooking = selectedService.metadata?.entertainmentBooking || {};
   const merchantDisplayName = typeof selectedService.merchant === 'string'
@@ -263,14 +265,18 @@ export default function CheckoutPage() {
         ? (Number(selectedService.metadata?.dining?.depositAmount) || 0)
         : isTurfBooking
           ? (Number(selectedService.metadata?.turfBooking?.baseSlotCost) || Number(listing?.price) || Math.max(0, Number(selectedService.price) - addonsTotal))
-          : (listing?.price || selectedService.price || 0);
+          : isRentalBooking
+            ? (Number(selectedService.metadata?.rentalBooking?.taxableSubtotal) || Number(selectedService.basePrice) || 0)
+            : (listing?.price || selectedService.price || 0);
 
   const platformFee = 29;
   const gst = isPgStay || isDining
     ? 0 // No upfront GST for monthly residential stays or dining table reservations (settled at venue)
     : isHotel
       ? (selectedService.price - basePrice) // exact 12% GST calculated in template
-      : Math.round((basePrice + addonsTotal) * 0.18);
+      : isRentalBooking && selectedService.metadata?.gstAmount !== undefined
+        ? Number(selectedService.metadata.gstAmount)
+        : Math.round((basePrice + addonsTotal) * 0.18);
 
   const total = isPgStay
     ? (basePrice + addonsTotal + platformFee)
@@ -278,7 +284,9 @@ export default function CheckoutPage() {
       ? (selectedService.price + addonsTotal + platformFee)
       : isDining
         ? (basePrice + diningPreordersTotal + platformFee)
-        : (basePrice + addonsTotal + platformFee + gst);
+        : isRentalBooking
+          ? (basePrice + rentalDepositAmount + platformFee + gst)
+          : (basePrice + addonsTotal + platformFee + gst);
 
   // Event Organizer: reuse the exact same calculation function as the booking modal so the
   // checkout total is always identical to the modal total. Data flows through the shared
@@ -1686,6 +1694,12 @@ export default function CheckoutPage() {
                       <span className="text-gray-600 font-medium">Platform Fee</span>
                       <span className="font-bold text-gray-900">₹{platformFee}</span>
                     </div>
+                    {isRentalBooking && rentalDepositAmount > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-emerald-700 font-medium">Refundable Security Deposit (0% GST)</span>
+                        <span className="font-bold text-emerald-700">₹{rentalDepositAmount.toLocaleString()}</span>
+                      </div>
+                    )}
                     {addonsTotal > 0 && (
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-[color:var(--color-primary)] font-bold">Add-ons Total</span>

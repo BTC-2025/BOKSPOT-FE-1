@@ -21,6 +21,7 @@ import WorkshopBookingFlow from '@/components/archetypes/WorkshopBookingFlow';
 import EventFestivalBookingFlow from '@/components/archetypes/EventFestivalBookingFlow';
 import TheatreBookingFlow from '@/components/archetypes/TheatreBookingFlow';
 import ConcertBookingFlow from '@/components/archetypes/ConcertBookingFlow';
+import RentalBookingFlow from '@/components/archetypes/RentalBookingFlow';
 import { EventOrganizerBookingFlow } from '@/components/archetypes/EventOrganizerBookingFlow';
 import TempleDarshanDetailView from '@/components/darshan/TempleDarshanDetailView';
 import { fetchCinemaPartnerFeed, mapExternalCinemaFeed, CinemaPartnerFeed } from '@/lib/cinemaPartnerApi';
@@ -1671,7 +1672,7 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {isConcert ? 'Concert Date' : isTheatre ? 'Show Date' : isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
+                      {isRental ? 'Pickup Date' : isConcert ? 'Concert Date' : isTheatre ? 'Show Date' : isEventFestival ? 'Event Date' : isWorkshop ? 'Session Date' : isExhibition || isGaming ? 'Visit Date' : category === 'pooja' ? 'Pooja Date' : category === 'darshan' ? 'Darshan Date' : 'Dates & Nights'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
                       {(category === 'darshan' || category === 'pooja' || isExhibition || isGaming || isWorkshop || isEventFestival || isTheatre || isConcert)
@@ -1695,7 +1696,7 @@ export default function VenueProfilePage() {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block">
-                      {(isEventFestival || isTheatre || isConcert) ? 'Attendees' : isWorkshop ? 'Learners' : isGaming ? 'Players' : isExhibition ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
+                      {isRental ? 'Units / Qty' : (isEventFestival || isTheatre || isConcert) ? 'Attendees' : isWorkshop ? 'Learners' : isGaming ? 'Players' : isExhibition ? 'Visitors' : (category === 'darshan' || category === 'pooja') ? 'Devotees' : 'Guests & Units'}
                     </span>
                     <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">
                       {(isEventFestival || isTheatre || isConcert)
@@ -1732,7 +1733,7 @@ export default function VenueProfilePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetId = isConcert ? 'concert-booking-section' : isTheatre ? 'theatre-booking-section' : isEventFestival ? 'event-booking-section' : isWorkshop ? 'workshop-booking-section' : isGaming ? 'gaming-booking-section' : isExhibition ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
+                  const targetId = isConcert ? 'concert-booking-section' : isRental ? 'rental-booking-section' : isTheatre ? 'theatre-booking-section' : isEventFestival ? 'event-booking-section' : isWorkshop ? 'workshop-booking-section' : isGaming ? 'gaming-booking-section' : isExhibition ? 'exhibition-booking-section' : isBabysitting ? 'babysitting-booking-section' : isPetGrooming ? 'pet-grooming-booking-section' : isWorkspace ? 'workspace-booking-section' : isStudio ? 'studio-booking-section' : isDining ? 'dining-booking-section' : isEntertainment ? 'entertainment-booking-section' : (isFitness || isYoga) ? 'fitness-booking-section' : isWellness ? 'wellness-booking-section' : isFacility ? 'available-slots-section' : isHomeCall ? 'home-services-booking-section' : 'available-rooms-section';
                   const el = document.getElementById(targetId);
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }}
@@ -4773,7 +4774,7 @@ export default function VenueProfilePage() {
                       { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && !isConcert && (
                         <div className="relative">
                           <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                            Check-out Date
+                            {isRental ? 'Return Date' : 'Check-out Date'}
                           </label>
                           <button
                             type="button"
@@ -4908,7 +4909,7 @@ export default function VenueProfilePage() {
                     </div>
 
                     {/* Children */}
-                    {!isGaming && !isEventFestival && !isTheatre && !isConcert && (
+                    {!isRental && !isGaming && !isEventFestival && !isTheatre && !isConcert && (
                       <div>
                         <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                           Children <span className="text-[9px] font-medium lowercase text-slate-400">Ages 0 to 17</span>
@@ -9889,151 +9890,23 @@ export default function VenueProfilePage() {
         }
 
         {/* ============================================================
-         * SECTION D6: SELF-DRIVE & VEHICLE RENTALS (ARCHETYPE 4: AssetRental)
+         * SECTION D6: EQUIPMENT & VEHICLE RENTALS (ARCHETYPE 4: AssetRental)
          * ============================================================ */}
-        {
-          isRental && (
-            <div className="space-y-6 mt-8 p-6 rounded-3xl bg-white dark:bg-[#0f1219] border border-slate-200/90 dark:border-white/10 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <span>🚗</span> Vehicle / Equipment Rental Selection
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    100% Tax-Exempt Security Deposit refunded immediately upon safe return.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50 text-xs font-bold">
-                  <span>🛡️ Zero Deposit Deductions Guarantee</span>
-                </div>
-              </div>
-
-              {/* Rental Duration Pickers */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
-                    Pick-up Date
-                  </label>
-                  <input
-                    type="date"
-                    value={rentalStartDate}
-                    onChange={(e) => setRentalStartDate(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
-                    Return Date
-                  </label>
-                  <input
-                    type="date"
-                    value={rentalEndDate}
-                    onChange={(e) => setRentalEndDate(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
-                    Total Rental Days
-                  </label>
-                  <select
-                    value={rentalDays}
-                    onChange={(e) => setRentalDays(Number(e.target.value))}
-                    className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none"
-                  >
-                    {[1, 2, 3, 5, 7, 14, 30].map(d => (
-                      <option key={d} value={d}>{d} Day{d > 1 ? 's' : ''}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Mandatory DL / ID Verification Notice */}
-              <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">🪪</span>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-amber-900 dark:text-amber-200">
-                      Mandatory Driving License / Govt ID Check
-                    </h4>
-                    <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
-                      Required at handover for vehicle insurance coverage.
-                    </p>
-                  </div>
-                </div>
-                <label className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition-all shadow-xs shrink-0">
-                  <span>{uploadedDlName ? `✓ ${uploadedDlName}` : 'Upload DL / ID Document'}</span>
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files?.[0]) setUploadedDlName(e.target.files[0].name);
-                    }}
-                  />
-                </label>
-              </div>
-
-              {/* Rental Breakdown Summary */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div>
-                  <span className="text-xs font-black text-slate-900 dark:text-white block">
-                    {liveServices[0]?.name || 'Standard Vehicle Rental'}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
-                    ₹1,500/day × {rentalDays} days (₹{1500 * rentalDays}) + ₹2,000 Refundable Security Deposit
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
-                  <div className="text-right">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Payable</span>
-                    <span className="text-xl font-black text-[#033266] dark:text-[#ff6325]">
-                      ₹{(1500 * rentalDays + 2000).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const baseDaily = 1500;
-                      const deposit = 2000;
-                      const total = baseDaily * rentalDays + deposit;
-                      setSelectedService({
-                        id: `rental-${Date.now()}`,
-                        name: `${venueName} — Rental`,
-                        price: total,
-                        metadata: {
-                          rentalBooking: {
-                            venueName,
-                            rentalDays,
-                            rentalStartDate,
-                            rentalEndDate,
-                            securityDeposit: deposit,
-                            uploadedDoc: uploadedDlName || 'Verified at Counter'
-                          }
-                        }
-                      });
-                      setSelectedSlot({
-                        id: `rental-slot-${Date.now()}`,
-                        timeStr: `${rentalStartDate} to ${rentalEndDate} (${rentalDays} Days)`,
-                        date: rentalStartDate,
-                        available: true
-                      });
-                      router.push('/booking/checkout');
-                    }}
-                    className="px-6 py-3 rounded-xl bg-[#033266] dark:bg-[#ff6325] hover:bg-[#022349] dark:hover:bg-[#e04e13] text-white font-extrabold text-xs uppercase tracking-wider shadow-md active:scale-95 transition-all cursor-pointer shrink-0"
-                  >
-                    Reserve Vehicle &rarr;
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        }
+        {isRental && (
+          <div id="rental-booking-section" className="mt-8">
+            <RentalBookingFlow
+              listings={(liveServices as any[]).flatMap((s: any) =>
+                Array.isArray(s.listings) && s.listings.length > 0 ? s.listings : [s]
+              )}
+              selectedDate={selectedDate}
+              merchantId={merchantId}
+              venueName={venueName}
+              category={category}
+              city={city}
+              address={address}
+            />
+          </div>
+        )}
 
         {/* ============================================================
          * SECTION D7: BOOKMYSHOW & DISTRICT MULTI-STEP CINEMA TICKETING WIZARD
