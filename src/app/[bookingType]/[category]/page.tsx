@@ -8259,7 +8259,7 @@ export default function ProviderDiscoveryPage() {
                 <span>✨ Just Luxury</span>
                 {isLuxuryMode && (
                   <span className="text-[9px] uppercase px-1.5 py-0.2 bg-black/80 text-amber-300 rounded font-black tracking-wider">
-                    {isSportsCategory ? 'Pro Tier' : 'Secret Mode'}
+                    {isRentalCategory ? 'Pro Gear' : isSportsCategory ? 'Pro Tier' : 'Secret Mode'}
                   </span>
                 )}
               </button>

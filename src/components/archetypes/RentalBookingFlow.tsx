@@ -128,7 +128,7 @@ export default function RentalBookingFlow({
   address?: string;
 }) {
   const router = useRouter();
-  const { setSelectedService } = useBookingFlowStore();
+  const { setSelectedService, checkIn, checkOut, guests } = useBookingFlowStore() as any;
 
   const [bookingItem, setBookingItem] = useState<RentalListingItem | null>(null);
   const [pickupDate, setPickupDate] = useState(selectedDate || new Date().toISOString().split('T')[0]);
@@ -154,12 +154,23 @@ export default function RentalBookingFlow({
   const openGearModal = (item: RentalListingItem) => {
     const m = item.rentalMeta || {};
     const minQ = Math.max(1, Number(m.minOrderQty ?? 1));
+    const maxQ = Math.max(minQ, Number(m.stockUnits ?? 100));
+    const minD = Math.max(1, Number(m.minDurationDays ?? 1));
+    const maxD = Math.max(minD, Number(m.maxDurationDays ?? 30));
+
+    let syncedDays = minD;
+    if (checkIn && checkOut) {
+      const diff = Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / (1000 * 60 * 60 * 24));
+      if (diff >= 1) syncedDays = Math.min(maxD, Math.max(minD, diff));
+    }
+    const syncedQty = Math.min(maxQ, Math.max(minQ, Number(guests?.adults || 1)));
+
     setBookingItem(item);
-    setPickupDate(selectedDate || new Date().toISOString().split('T')[0]);
+    setPickupDate(checkIn || selectedDate || new Date().toISOString().split('T')[0]);
     setDurationMode('daily');
-    setDays(Math.max(1, Number(m.minDurationDays ?? 1)));
+    setDays(syncedDays);
     setHours(4);
-    setQty(minQ);
+    setQty(syncedQty);
     setAddonQty({});
     setHandoverMode(m.handoverModes?.includes('hub_pickup') ? 'hub_pickup' : 'delivery');
     setDeliveryAddress('');

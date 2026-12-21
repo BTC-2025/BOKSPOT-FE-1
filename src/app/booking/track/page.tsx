@@ -435,7 +435,42 @@ Show this at the reception counter.
                     ...(booking.metadata.workspaceBooking.selectedLayout ? [{ icon: <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>, label: 'Room Layout', value: booking.metadata.workspaceBooking.selectedLayout, bold: true }] : []),
                     ...(booking.metadata.workspaceBooking.workspaceRules ? [{ icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Info size={15} /></div>, label: 'Workspace Rules', value: booking.metadata.workspaceBooking.workspaceRules, bold: false }] : [])
                   ] : []),
-                  ...(booking.metadata?.studioBooking && booking.serviceCategory !== 'Exhibition Entry' && !booking.metadata?.exhibitionType && !booking.metadata?.gamingType && !booking.metadata?.workshopType && !booking.metadata?.eventType && !booking.metadata?.auditoriumName && !booking.metadata?.arenaName ? [
+                  ...(booking.metadata?.rentalBooking ? [
+                    {
+                      icon: <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,
+                      label: 'Rental Plan',
+                      value: `${booking.metadata.rentalBooking.qty || 1} Unit(s) • ${booking.metadata.rentalBooking.durationMode === 'hourly' ? `${booking.metadata.rentalBooking.hours || 4} Hr(s)` : `${booking.metadata.rentalBooking.days || 1} Day(s)`} • ${booking.metadata.rentalBooking.handoverMode === 'delivery' ? 'Venue Delivery' : 'Hub Pickup'}`,
+                      bold: true,
+                    },
+                    ...(booking.metadata.rentalBooking.selectedVariant ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#ff6325] flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,
+                      label: 'Selected Variant',
+                      value: `${booking.metadata.rentalBooking.selectedVariant.cycleType} • ${booking.metadata.rentalBooking.selectedVariant.frameSize} • ${booking.metadata.rentalBooking.selectedVariant.gearCount}`,
+                      bold: true,
+                    }] : []),
+                    ...(Number(booking.metadata.rentalBooking.securityDeposit) > 0 ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs"><ShieldCheck size={15} /></div>,
+                      label: 'Refundable Deposit',
+                      value: `₹${Number(booking.metadata.rentalBooking.securityDeposit).toLocaleString()} (0% GST • Refunded on return)`,
+                      bold: true,
+                    }] : []),
+                    ...((booking.metadata.rentalBooking.kycDocNumber || booking.metadata.rentalBooking.kycDocFileName) ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs"><User size={15} /></div>,
+                      label: 'KYC Submitted',
+                      value: [
+                        booking.metadata.rentalBooking.kycDocNumber ? `ID #${booking.metadata.rentalBooking.kycDocNumber}` : '',
+                        booking.metadata.rentalBooking.kycDocFileName ? `File: ${booking.metadata.rentalBooking.kycDocFileName}` : '',
+                      ].filter(Boolean).join(' • '),
+                      bold: false,
+                    }] : []),
+                    ...(booking.metadata.rentalBooking.deliveryAddress ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Info size={15} /></div>,
+                      label: 'Delivery Address',
+                      value: booking.metadata.rentalBooking.deliveryAddress,
+                      bold: false,
+                    }] : []),
+                  ] : []),
+                  ...(booking.metadata?.studioBooking && !booking.metadata?.rentalBooking && booking.serviceCategory !== 'Exhibition Entry' && !booking.metadata?.exhibitionType && !booking.metadata?.gamingType && !booking.metadata?.workshopType && !booking.metadata?.eventType && !booking.metadata?.auditoriumName && !booking.metadata?.arenaName ? [
                     { icon: <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#ff6325] flex items-center justify-center shrink-0 shadow-2xs"><User size={15} /></div>, label: 'Crew & Duration', value: `${booking.metadata.studioBooking.crewSize || 1} people • ${booking.metadata.studioBooking.hours || 1} hr(s)${Number(booking.metadata.studioBooking.extraCrewFee || 0) > 0 ? ` (+₹${Number(booking.metadata.studioBooking.extraCrewFee).toLocaleString()} extra crew)` : ''}`, bold: true },
                     ...(booking.metadata.studioBooking.bookingMode && booking.metadata.studioBooking.bookingMode !== 'HOURLY' ? [{ icon: <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>, label: 'Booking Package', value: booking.metadata.studioBooking.bookingMode === 'FULL_DAY' ? 'Full-Day Buyout (8h)' : booking.metadata.studioBooking.bookingMode === 'PER_PHOTO' ? `Per-Photo (${booking.metadata.studioBooking.photoCount || 10} Photos)` : `Unlimited Photos (${booking.metadata.studioBooking.hours || 2}h)`, bold: true }] : []),
                     ...(booking.metadata.studioBooking.addonGear?.name ? [{ icon: <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>, label: 'Add-on Gear', value: `${booking.metadata.studioBooking.addonGear.name} (+₹${booking.metadata.studioBooking.addonGear.price})`, bold: false }] : []),

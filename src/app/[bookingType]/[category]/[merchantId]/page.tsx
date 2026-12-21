@@ -4887,7 +4887,7 @@ export default function VenueProfilePage() {
                     {/* Adults */}
                     <div>
                       <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
-                        {(isEventFestival || isTheatre || isConcert) ? 'Attendees' : isGaming ? 'Players' : <>Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span></>}
+                        {isRental ? 'Units / Qty' : (isEventFestival || isTheatre || isConcert) ? 'Attendees' : isGaming ? 'Players' : <>Adults <span className="text-[9px] font-medium lowercase text-slate-400">Ages 18 or above</span></>}
                       </label>
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-1.5">
                         <button
@@ -4943,7 +4943,7 @@ export default function VenueProfilePage() {
                     )}
 
                     {/* Rooms */}
-                      { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && !isConcert && (
+                      { !isRental && category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && !isConcert && (
                         <div>
                           <label className="text-[10px] uppercase font-black text-slate-400 dark:text-slate-500 block mb-1">
                             Rooms <span className="text-[9px] font-medium lowercase text-slate-400">Units required</span>
@@ -4999,7 +4999,7 @@ export default function VenueProfilePage() {
                   {/* Pets Checkbox & Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-white/5 mt-3">
                     <div className="flex items-center gap-3">
-                        { category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && !isConcert && (
+                        { !isRental && category !== 'darshan' && category !== 'pooja' && !isExhibition && !isGaming && !isWorkshop && !isEventFestival && !isTheatre && !isConcert && (
                           <label className="flex items-center gap-2 cursor-pointer select-none">
                             <input
                               type="checkbox"
