@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Bike,
   Calendar,
   Camera,
   Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   MapPin,
   Minus,
@@ -63,12 +66,14 @@ export interface RentalListingItem {
     dailyRate?: number;
     weekendRate?: number;
     securityDeposit?: number;
+    depositMode?: 'per_unit' | 'per_booking';
     minDurationDays?: number;
     maxDurationDays?: number;
     lateFeePerHour?: number;
     includedKit?: string[];
     addons?: RentalAddon[];
     handoverModes?: ('hub_pickup' | 'delivery')[];
+    pickupTimeSlots?: string[];
     deliveryFee?: number;
     operatorAvailable?: boolean;
     operatorFee?: number;
@@ -108,6 +113,181 @@ function getRentalHeader(kind: string) {
     default:
       return { title: 'Select Vehicle / Gear', badge: 'ASSET RENTAL', icon: <Truck className="h-5 w-5 text-[#ff6325]" /> };
   }
+}
+
+function BokspotDatePicker({ value, onChange }: { value: string; onChange: (val: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const parsed = value ? new Date(`${value}T00:00:00`) : new Date();
+  const [viewYear, setViewYear] = useState(parsed.getFullYear());
+  const [viewMonth, setViewMonth] = useState(parsed.getMonth());
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [open]);
+
+  const MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  const displayLabel = useMemo(() => {
+    if (!value) return 'Select Date';
+    const [y, m, d] = value.split('-');
+    return y && m && d ? `${d}-${m}-${y}` : value;
+  }, [value]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:border-[#ff6325]"
+      >
+        <span>{displayLabel}</span>
+        <Calendar className="h-4 w-4 text-[#ff6325]" />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                if (viewMonth === 0) {
+                  setViewMonth(11);
+                  setViewYear((y) => y - 1);
+                } else setViewMonth((m) => m - 1);
+              }}
+              className="rounded-lg p-1 hover:bg-slate-100"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="text-sm font-bold text-slate-800">
+              {MONTH_NAMES[viewMonth]} {viewYear}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (viewMonth === 11) {
+                  setViewMonth(0);
+                  setViewYear((y) => y + 1);
+                } else setViewMonth((m) => m + 1);
+              }}
+              className="rounded-lg p-1 hover:bg-slate-100"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+              <div key={d}>{d}</div>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-7 gap-1 text-center text-xs">
+            {Array.from({ length: firstDay }).map((_, i) => (
+              <div key={`e-${i}`} />
+            ))}
+            {Array.from({ length: daysInMonth }).map((_, idx) => {
+              const day = idx + 1;
+              const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const isPast = iso < todayIso;
+              const selected = iso === value;
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  disabled={isPast}
+                  onClick={() => {
+                    onChange(iso);
+                    setOpen(false);
+                  }}
+                  className={`h-8 w-8 rounded-lg font-bold transition-all ${
+                    selected
+                      ? 'bg-[#ff6325] text-white'
+                      : isPast
+                      ? 'text-slate-300 cursor-not-allowed'
+                      : 'text-slate-700 hover:bg-orange-50'
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BokspotSelectPicker<T extends string | number>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (val: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [open]);
+
+  const currentLabel = options.find((o) => o.value === value)?.label ?? String(value);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 hover:border-[#ff6325]"
+      >
+        <span>{currentLabel}</span>
+        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${open ? 'rotate-180 text-[#ff6325]' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={String(opt.value)}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
+                  active
+                    ? 'bg-orange-50 text-[#ff6325]'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span>{opt.label}</span>
+                {active && <Check className="h-3.5 w-3.5 text-[#ff6325]" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function RentalBookingFlow({
@@ -177,7 +357,11 @@ export default function RentalBookingFlow({
     setIncludeOperator(false);
     setIncludeDamageWaiver(false);
     setSelectedVariantIdx(0);
-    setPickupTime('10:00 AM');
+    setPickupTime(
+      Array.isArray(m.pickupTimeSlots) && m.pickupTimeSlots.length > 0
+        ? m.pickupTimeSlots[0]
+        : '10:00 AM'
+    );
     setKycDocNumber('');
     setKycDocFileName('');
     setAgreedTerms(true);
@@ -199,7 +383,10 @@ export default function RentalBookingFlow({
       };
     }
     const m = bookingItem.rentalMeta || {};
-    const dailyRate = Number(m.dailyRate ?? bookingItem.basePrice ?? bookingItem.price ?? 499);
+    const pickupDay = pickupDate ? new Date(`${pickupDate}T00:00:00`).getDay() : -1;
+    const isWeekendPickup = pickupDay === 0 || pickupDay === 6;
+    const baseDaily = Number(m.dailyRate ?? bookingItem.basePrice ?? bookingItem.price ?? 499);
+    const dailyRate = isWeekendPickup && Number(m.weekendRate) > 0 ? Number(m.weekendRate) : baseDaily;
     const hourlyRate = Number(m.hourlyRate ?? 0);
     const effectiveDays = durationMode === 'hourly' ? 1 : days;
 
@@ -222,7 +409,11 @@ export default function RentalBookingFlow({
     const taxableSubtotal = rentalBase + addonsTotal + deliveryTotal + operatorTotal + waiverTotal;
     const gstRate = Number(m.gstPercent ?? 18);
     const gstAmount = m.gstInclusive || gstRate <= 0 ? 0 : Math.round((taxableSubtotal * gstRate) / 100);
-    const depositTotal = Number(m.securityDeposit ?? 0);
+    const kind = getRentalKindFromCategory(category, m.rentalKind);
+    const unitDeposit = Number(m.securityDeposit ?? 0);
+    const isPerUnitDeposit =
+      m.depositMode ? m.depositMode === 'per_unit' : !['sound-system', 'event-equip'].includes(kind);
+    const depositTotal = isPerUnitDeposit ? unitDeposit * qty : unitDeposit;
 
     return {
       rentalBase,
@@ -268,7 +459,13 @@ export default function RentalBookingFlow({
       selectedAddonsList.push({ name: 'Doorstep / Venue Delivery', price: pricing.deliveryTotal, qty: 1 });
     }
     if (pricing.operatorTotal > 0) {
-      selectedAddonsList.push({ name: 'Technician / Setup Crew', price: pricing.operatorTotal, qty: 1 });
+      const opLabel =
+        kind === 'sound-system'
+          ? 'Sound Operator / Technician'
+          : kind === 'event-equip'
+          ? 'Setup & Teardown Crew'
+          : 'Support Crew / Rider Assist';
+      selectedAddonsList.push({ name: opLabel, price: pricing.operatorTotal, qty: 1 });
     }
     if (pricing.waiverTotal > 0) {
       selectedAddonsList.push({ name: 'Damage Waiver Protection', price: pricing.waiverTotal, qty: 1 });
@@ -313,7 +510,7 @@ export default function RentalBookingFlow({
           kycDocNumber: kycDocNumber.trim() || undefined,
           kycDocFileName: kycDocFileName || undefined,
           selectedVariant:
-            Array.isArray(m.cycleVariants) && m.cycleVariants[selectedVariantIdx]
+            kind === 'cycle' && Array.isArray(m.cycleVariants) && m.cycleVariants[selectedVariantIdx]
               ? m.cycleVariants[selectedVariantIdx]
               : undefined,
           lateFeePerHour: m.lateFeePerHour,
@@ -451,7 +648,7 @@ export default function RentalBookingFlow({
                     )}
                     {m.securityDeposit !== undefined && (
                       <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-                        Deposit: ₹{m.securityDeposit} (Refundable)
+                        Deposit: ₹{m.securityDeposit}{(m.depositMode ? m.depositMode === 'per_unit' : !['sound-system', 'event-equip'].includes(kind)) ? '/unit' : ''} (Refundable)
                       </span>
                     )}
                     {Array.isArray(m.handoverModes) && m.handoverModes.length > 0 && (
@@ -550,24 +747,21 @@ export default function RentalBookingFlow({
                     <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
                       <Calendar className="h-3.5 w-3.5 text-[#ff6325]" /> Pick-up Date
                     </label>
-                    <input
-                      type="date"
-                      value={pickupDate}
-                      onChange={(e) => setPickupDate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-[#ff6325]"
-                    />
+                    <BokspotDatePicker value={pickupDate} onChange={setPickupDate} />
                   </div>
                   <div>
                     <label className="mb-1 block text-[11px] font-bold text-slate-600">Pick-up Time</label>
-                    <select
+                    <BokspotSelectPicker
                       value={pickupTime}
-                      onChange={(e) => setPickupTime(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold outline-none focus:border-[#ff6325]"
-                    >
-                      {['08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '02:00 PM', '04:00 PM', '06:00 PM', '08:00 PM'].map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
+                      options={(Array.isArray(bookingItem.rentalMeta?.pickupTimeSlots) && bookingItem.rentalMeta.pickupTimeSlots.length > 0
+                        ? bookingItem.rentalMeta.pickupTimeSlots
+                        : ['08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '02:00 PM', '04:00 PM', '06:00 PM', '08:00 PM']
+                      ).map((t) => ({
+                        value: t,
+                        label: t,
+                      }))}
+                      onChange={setPickupTime}
+                    />
                   </div>
                 </div>
 
@@ -597,35 +791,29 @@ export default function RentalBookingFlow({
                   )}
 
                   {durationMode === 'daily' ? (
-                    <select
+                    <BokspotSelectPicker
                       value={days}
-                      onChange={(e) => setDays(Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-[#ff6325]"
-                    >
-                      {[1, 2, 3, 4, 5, 7, 10, 14, 21, 30]
+                      options={[1, 2, 3, 4, 5, 7, 10, 14, 21, 30]
                         .filter(
                           (d) =>
                             d >= (bookingItem.rentalMeta?.minDurationDays ?? 1) &&
                             d <= (bookingItem.rentalMeta?.maxDurationDays ?? 30)
                         )
-                        .map((d) => (
-                          <option key={d} value={d}>
-                            {d} Day{d > 1 ? 's' : ''}
-                          </option>
-                        ))}
-                    </select>
+                        .map((d) => ({
+                          value: d,
+                          label: `${d} Day${d > 1 ? 's' : ''}`,
+                        }))}
+                      onChange={setDays}
+                    />
                   ) : (
-                    <select
+                    <BokspotSelectPicker
                       value={hours}
-                      onChange={(e) => setHours(Number(e.target.value))}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-[#ff6325]"
-                    >
-                      {[2, 4, 6, 8, 12].map((h) => (
-                        <option key={h} value={h}>
-                          {h} Hours
-                        </option>
-                      ))}
-                    </select>
+                      options={[2, 4, 6, 8, 12].map((h) => ({
+                        value: h,
+                        label: `${h} Hours`,
+                      }))}
+                      onChange={setHours}
+                    />
                   )}
                 </div>
               </div>
@@ -774,7 +962,12 @@ export default function RentalBookingFlow({
                         onChange={(e) => setIncludeOperator(e.target.checked)}
                       />
                       <Wrench className="h-3.5 w-3.5 text-[#ff6325]" />
-                      Add Setup Crew / Sound Operator (+₹{bookingItem.rentalMeta.operatorFee ?? 1200}/day)
+                      {getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'sound-system'
+                        ? 'Add Sound Operator / Technician'
+                        : getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'event-equip'
+                        ? 'Add Setup & Teardown Crew'
+                        : 'Add Support Crew / Rider Assist'}{' '}
+                      (+₹{bookingItem.rentalMeta.operatorFee ?? 1200}/day)
                     </label>
                   )}
 

@@ -442,7 +442,7 @@ Show this at the reception counter.
                       value: `${booking.metadata.rentalBooking.qty || 1} Unit(s) • ${booking.metadata.rentalBooking.durationMode === 'hourly' ? `${booking.metadata.rentalBooking.hours || 4} Hr(s)` : `${booking.metadata.rentalBooking.days || 1} Day(s)`} • ${booking.metadata.rentalBooking.handoverMode === 'delivery' ? 'Venue Delivery' : 'Hub Pickup'}`,
                       bold: true,
                     },
-                    ...(booking.metadata.rentalBooking.selectedVariant ? [{
+                    ...(booking.metadata.rentalBooking.rentalKind === 'cycle' && booking.metadata.rentalBooking.selectedVariant ? [{
                       icon: <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#ff6325] flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,
                       label: 'Selected Variant',
                       value: `${booking.metadata.rentalBooking.selectedVariant.cycleType} • ${booking.metadata.rentalBooking.selectedVariant.frameSize} • ${booking.metadata.rentalBooking.selectedVariant.gearCount}`,
