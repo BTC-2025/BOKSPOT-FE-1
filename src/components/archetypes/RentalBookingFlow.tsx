@@ -460,7 +460,9 @@ export default function RentalBookingFlow({
     }
     if (pricing.operatorTotal > 0) {
       const opLabel =
-        kind === 'sound-system'
+        kind === 'camera'
+          ? 'Camera Assistant / Technician'
+          : kind === 'sound-system'
           ? 'Sound Operator / Technician'
           : kind === 'event-equip'
           ? 'Setup & Teardown Crew'
@@ -531,8 +533,8 @@ export default function RentalBookingFlow({
       selectedSlot: {
         id: `rental-slot-${Date.now()}`,
         date: pickupDate,
-        time: `${durationLabel} • ${handoverMode === 'delivery' ? 'Delivery' : 'Hub Pickup'}`,
-        timeStr: `${durationLabel} • ${handoverMode === 'delivery' ? 'Delivery' : 'Hub Pickup'}`,
+        time: `${pickupTime} • ${durationLabel} • ${handoverMode === 'delivery' ? 'Delivery' : 'Hub Pickup'}`,
+        timeStr: `${pickupTime} • ${durationLabel} • ${handoverMode === 'delivery' ? 'Delivery' : 'Hub Pickup'}`,
         available: true,
       },
       selectedAddons: selectedAddonsList,
@@ -962,7 +964,9 @@ export default function RentalBookingFlow({
                         onChange={(e) => setIncludeOperator(e.target.checked)}
                       />
                       <Wrench className="h-3.5 w-3.5 text-[#ff6325]" />
-                      {getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'sound-system'
+                      {getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'camera'
+                        ? 'Add Camera Assistant / Technician'
+                        : getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'sound-system'
                         ? 'Add Sound Operator / Technician'
                         : getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'event-equip'
                         ? 'Add Setup & Teardown Crew'

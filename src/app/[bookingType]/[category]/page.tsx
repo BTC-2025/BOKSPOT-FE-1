@@ -210,15 +210,25 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
     let img = 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1920&q=80&auto=format&fit=crop';
     if (normCat.includes('bike') || normCat.includes('cycle')) {
       img = 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=1920&q=80&auto=format&fit=crop';
-    } else if (normCat.includes('camera') || normCat.includes('sound')) {
+    } else if (normCat.includes('camera')) {
       img = 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=1920&q=80&auto=format&fit=crop';
+    } else if (normCat.includes('sound')) {
+      img = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1920&q=80&auto=format&fit=crop';
+    } else if (normCat.includes('event')) {
+      img = 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1920&q=80&auto=format&fit=crop';
     }
+
+    const isEquipCat = normCat.includes('camera') || normCat.includes('sound') || normCat.includes('event');
 
     return {
       bgImage: img,
-      subtitle: 'SELF-DRIVE & VERIFIED GEAR • ZERO HIDDEN DEPOSIT',
+      subtitle: isEquipCat
+        ? 'VERIFIED STUDIO & EVENT GEAR • ZERO HIDDEN DEPOSIT'
+        : 'SELF-DRIVE & VERIFIED GEAR • ZERO HIDDEN DEPOSIT',
       title: `Rent Top ${cName} in ${cityName}`,
-      description: `Explore premium fleet & high-end gear delivered or picked up across ${cityName} with instant security check.`,
+      description: isEquipCat
+        ? `Explore verified ${cName.toLowerCase()} & pro kits delivered or picked up across ${cityName} with instant KYC check.`
+        : `Explore premium fleet & high-end gear delivered or picked up across ${cityName} with instant security check.`,
       badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
       whereLabel: 'PICKUP LOCATION',
       wherePlaceholder: `City, pickup hub or rental shop in ${cityName}...`,
@@ -8627,31 +8637,65 @@ export default function ProviderDiscoveryPage() {
                               <div className={`relative overflow-hidden bg-[color:var(--color-surface-dim)] shrink-0 ${viewMode === 'list' ? 'sm:w-64 h-44 sm:h-auto' : 'h-40 sm:h-44 w-full'}`}>
                                 <img
                                   src={
-                                    group.listings?.[0]?.imageUrl ||
-                                    group.listings?.[0]?.coverImage ||
-                                    group.listings?.[0]?.image ||
-                                    group.listings?.[0]?.metadata?.gallery?.[0] ||
-                                    group.listings?.[0]?.images?.[0] ||
-                                    s?.metadata?.listings?.[0]?.imageUrl ||
-                                    s?.metadata?.listings?.[0]?.coverImage ||
-                                    s?.metadata?.listings?.[0]?.image ||
-                                    s?.metadata?.listings?.[0]?.metadata?.gallery?.[0] ||
-                                    (category.includes('pet-groom') || category.includes('pet-spa')
-                                      ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
-                                      : (s?.metadata?.mainImageUrl ||
+                                    (() => {
+                                      const rentalCatFallback = category.includes('camera')
+                                        ? 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80'
+                                        : category.includes('cycle')
+                                        ? 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop&q=80'
+                                        : category.includes('sound')
+                                        ? 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80'
+                                        : category.includes('event-equip')
+                                        ? 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80'
+                                        : (category.includes('sports-bike') || category.includes('bike-rental') || category.includes('car-rental'))
+                                        ? 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop&q=80'
+                                        : null;
+                                      const rawSvcImg =
+                                        s?.metadata?.mainImageUrl ||
                                         s?.images?.[0] ||
                                         s?.imageUrl ||
                                         group.groupImageUrl ||
-                                        (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
-                                          ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
-                                          : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
-                                            ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
-                                            : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))))
+                                        '';
+                                      const cleanSvcImg =
+                                        rawSvcImg && !(rentalCatFallback && rawSvcImg.includes('photo-1545205597-3d9d02c29597'))
+                                          ? rawSvcImg
+                                          : null;
+
+                                      return (
+                                        group.listings?.[0]?.imageUrl ||
+                                        group.listings?.[0]?.coverImage ||
+                                        group.listings?.[0]?.image ||
+                                        group.listings?.[0]?.metadata?.gallery?.[0] ||
+                                        group.listings?.[0]?.images?.[0] ||
+                                        s?.metadata?.listings?.[0]?.imageUrl ||
+                                        s?.metadata?.listings?.[0]?.coverImage ||
+                                        s?.metadata?.listings?.[0]?.image ||
+                                        s?.metadata?.listings?.[0]?.metadata?.gallery?.[0] ||
+                                        (category.includes('pet-groom') || category.includes('pet-spa')
+                                          ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
+                                          : (cleanSvcImg ||
+                                            rentalCatFallback ||
+                                            (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
+                                              ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
+                                              : (category.includes('cowork') || category.includes('meeting') || category.includes('conference') || category.includes('training'))
+                                                ? 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=80'
+                                                : (m.images?.[0] || `https://images.unsplash.com/photo-1540039155732-68bebc6894b9?w=800&q=80`))))
+                                      );
+                                    })()
                                   }
                                   alt={s?.metadata?.facilityName || s?.metadata?.branchName || m.name}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                                   onError={(e) => {
-                                    e.currentTarget.src = (category.includes('pet-groom') || category.includes('pet-spa'))
+                                    e.currentTarget.src = category.includes('camera')
+                                      ? 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80'
+                                      : category.includes('cycle')
+                                      ? 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop&q=80'
+                                      : category.includes('sound')
+                                      ? 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80'
+                                      : category.includes('event-equip')
+                                      ? 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80'
+                                      : (category.includes('sports-bike') || category.includes('bike-rental') || category.includes('car-rental'))
+                                      ? 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop&q=80'
+                                      : (category.includes('pet-groom') || category.includes('pet-spa'))
                                       ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
                                       : (category.includes('turf') || category.includes('football'))
                                         ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
