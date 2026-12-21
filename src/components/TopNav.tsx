@@ -498,7 +498,7 @@ export function TopNav({
 
                 {/* Autocomplete Dropdown */}
                 {searchOpen && showSuggestions && suggestions.length > 0 && (
-                  <div className="absolute right-0 top-full mt-3 w-80 rounded-2xl border border-outline-variant/40 bg-surface-container-high/95 backdrop-blur-xl shadow-2xl overflow-hidden max-h-72 overflow-y-auto z-[110] divide-y divide-outline-variant/10 text-left">
+                  <div className="absolute right-0 top-full mt-3 w-80 rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-72 overflow-y-auto z-[110] divide-y divide-slate-100 text-left">
                     {suggestions.map((service, index) => {
                       const isActive = index === activeIndex;
                       return (
@@ -511,17 +511,21 @@ export function TopNav({
                           onClick={() => handleSelectSuggestion(service)}
                           onMouseEnter={() => setActiveIndex(index)}
                           className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors duration-200 ${isActive
-                            ? 'bg-primary/10 text-primary font-bold'
-                            : 'text-on-surface hover:bg-surface-container-highest'
+                            ? 'bg-orange-50/70 text-[#FF5201] font-bold'
+                            : 'bg-white text-slate-900 hover:bg-orange-50/40'
                             }`}
                         >
                           <div className="flex items-center gap-3">
                             {(() => {
                               const matchedImg = AVAILABLE_SHORTCUTS.find((s) => s.label === service.name)?.image;
                               return matchedImg ? (
-                                <img src={matchedImg} alt={service.name} className="h-6 w-6 object-contain mix-blend-multiply shrink-0" />
+                                <img
+                                  src={matchedImg}
+                                  alt={service.name}
+                                  className="h-7 w-7 object-contain object-center p-0.5 mix-blend-multiply shrink-0"
+                                />
                               ) : (
-                                <span className="text-base">{service.emoji}</span>
+                                <span className="text-base shrink-0">{service.emoji}</span>
                               );
                             })()}
                             <div className="text-left font-sans">
