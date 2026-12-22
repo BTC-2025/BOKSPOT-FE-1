@@ -176,7 +176,7 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
 
   // 1. SPORTS & TURF
   if (
-    normType.includes('sport') ||
+    (!normType.includes('transport') && normType.includes('sport')) ||
     ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes(normCat)
   ) {
     let img = 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=1920&q=80&auto=format&fit=crop';
@@ -1904,7 +1904,7 @@ export default function ProviderDiscoveryPage() {
   const isFitnessCategory = category === 'gym' || category === 'yoga' || category === 'gym-yoga' || (isLifestyleLocal && (category.includes('gym') || category.includes('yoga') || category.includes('fitness')));
   const isAppointmentCategory = (!isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && ['appointment'].includes(category)) || (isLifestyleLocal && !isSalonCategory && !isFitnessCategory && !isStudioCategory && !isWorkspaceCategory && (category.includes('appointment')));
   const isDiningCategory = category === 'dining' || category === 'restaurants' || (bookingType === 'lifestyle-local' && (category.includes('dine') || category.includes('food') || category.includes('restaurant')));
-  const isSportsCategory = (bookingType || '').toLowerCase().includes('sport') || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
+  const isSportsCategory = (!(bookingType || '').toLowerCase().includes('transport') && (bookingType || '').toLowerCase().includes('sport')) || ['football-turf', 'cricket-ground', 'badminton', 'tennis', 'basketball', 'swimming', 'play-arena', 'turfs'].includes((category || '').toLowerCase());
   const isEventFestivalCategory = ['events', 'events-festivals', 'festivals', 'carnivals', 'flea-market', 'dj-night', 'standup-comedy'].includes((category || '').toLowerCase());
   const isTheatreCategory = ['theatre', 'theatre-shows', 'plays', 'drama'].includes((category || '').toLowerCase());
   const isConcertCategory = ['concerts', 'concert', 'live-music', 'music-concerts'].includes((category || '').toLowerCase());
@@ -2476,6 +2476,20 @@ export default function ProviderDiscoveryPage() {
         sName.includes('hotel') || sName.includes('resort') || sName.includes('villa') || sName.includes('hostel') ||
         mName.includes('hotel') || mName.includes('resort') || mName.includes('villa') || mName.includes('hostel');
       if (isStayOrWellness) return false;
+    }
+
+    // Strict separation between Bike Rental (/travel-transport/bike-rental) and Sports Bike Rental (/rental-equipment/sports-bike)
+    if (category === 'bike-rental') {
+      const sCat = (s.category?.name || s.category?.slug || s.category || '').toLowerCase();
+      const mCat = (s.merchant?.category || '').toLowerCase();
+      const rKind = (s.metadata?.rentalMeta?.rentalKind || s.rentalMeta?.rentalKind || '').toLowerCase();
+      if (rKind === 'sports-bike' || sCat.includes('sports bike') || sCat.includes('sports-bike') || mCat.includes('sports bike')) {
+        return false;
+      }
+    }
+    if (category === 'sports-bike') {
+      const rKind = (s.metadata?.rentalMeta?.rentalKind || s.rentalMeta?.rentalKind || '').toLowerCase();
+      if (rKind === 'bike-rental') return false;
     }
 
     // Price range filter (only apply if user explicitly reduced it from default 50000)
@@ -8646,21 +8660,19 @@ export default function ProviderDiscoveryPage() {
                                         ? 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80'
                                         : category.includes('event-equip')
                                         ? 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80'
-                                        : (category.includes('sports-bike') || category.includes('bike-rental') || category.includes('car-rental'))
+                                        : category.includes('car-rental')
+                                        ? 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=80'
+                                        : (category.includes('sports-bike') || category.includes('bike-rental'))
                                         ? 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop&q=80'
                                         : null;
-                                      const rawSvcImg =
-                                        s?.metadata?.mainImageUrl ||
-                                        s?.images?.[0] ||
-                                        s?.imageUrl ||
-                                        group.groupImageUrl ||
-                                        '';
-                                      const cleanSvcImg =
-                                        rawSvcImg && !(rentalCatFallback && rawSvcImg.includes('photo-1545205597-3d9d02c29597'))
-                                          ? rawSvcImg
-                                          : null;
+                                      const isGenericFallback = (url?: string) =>
+                                        !url ||
+                                        url.includes('photo-1545205597-3d9d02c29597') ||
+                                        url.includes('photo-1540555700478-4be289fbecef');
+                                      const pickClean = (url?: string) =>
+                                        url && !(rentalCatFallback && isGenericFallback(url)) ? url : null;
 
-                                      return (
+                                      const rawListingImg =
                                         group.listings?.[0]?.imageUrl ||
                                         group.listings?.[0]?.coverImage ||
                                         group.listings?.[0]?.image ||
@@ -8669,10 +8681,20 @@ export default function ProviderDiscoveryPage() {
                                         s?.metadata?.listings?.[0]?.imageUrl ||
                                         s?.metadata?.listings?.[0]?.coverImage ||
                                         s?.metadata?.listings?.[0]?.image ||
-                                        s?.metadata?.listings?.[0]?.metadata?.gallery?.[0] ||
+                                        s?.metadata?.listings?.[0]?.metadata?.gallery?.[0];
+
+                                      const rawSvcImg =
+                                        s?.metadata?.mainImageUrl ||
+                                        s?.images?.[0] ||
+                                        s?.imageUrl ||
+                                        group.groupImageUrl ||
+                                        '';
+
+                                      return (
+                                        pickClean(rawListingImg) ||
                                         (category.includes('pet-groom') || category.includes('pet-spa')
                                           ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'
-                                          : (cleanSvcImg ||
+                                          : (pickClean(rawSvcImg) ||
                                             rentalCatFallback ||
                                             (category.includes('turf') || category.includes('football') || category.includes('cricket') || category.includes('badminton') || category.includes('court')
                                               ? 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=800&q=80'
@@ -8693,7 +8715,9 @@ export default function ProviderDiscoveryPage() {
                                       ? 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80'
                                       : category.includes('event-equip')
                                       ? 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80'
-                                      : (category.includes('sports-bike') || category.includes('bike-rental') || category.includes('car-rental'))
+                                      : category.includes('car-rental')
+                                      ? 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=80'
+                                      : (category.includes('sports-bike') || category.includes('bike-rental'))
                                       ? 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop&q=80'
                                       : (category.includes('pet-groom') || category.includes('pet-spa'))
                                       ? 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?w=800&auto=format&fit=crop&q=80'

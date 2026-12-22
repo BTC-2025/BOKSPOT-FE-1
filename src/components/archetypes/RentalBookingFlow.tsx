@@ -6,6 +6,7 @@ import {
   Bike,
   Calendar,
   Camera,
+  Car,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -42,7 +43,7 @@ export interface RentalListingItem {
   price?: number;
   imageUrl?: string;
   rentalMeta?: {
-    rentalKind?: 'cycle' | 'sports-bike' | 'camera' | 'sound-system' | 'event-equip' | 'vehicle';
+    rentalKind?: 'cycle' | 'sports-bike' | 'bike-rental' | 'car-rental' | 'camera' | 'sound-system' | 'event-equip' | 'vehicle';
     brandModel?: string;
     stockUnits?: number;
     minOrderQty?: number;
@@ -50,6 +51,12 @@ export interface RentalListingItem {
     frameSize?: string;
     gearCount?: string;
     engineCc?: string;
+    bikeType?: string;
+    carBodyType?: string;
+    transmission?: string;
+    fuelType?: string;
+    seatingCapacity?: string;
+    fastagIncluded?: boolean;
     kmLimitPerDay?: number;
     extraKmRate?: number;
     fuelPolicy?: string;
@@ -92,6 +99,8 @@ function getRentalKindFromCategory(cat?: string, metaKind?: string) {
   const s = (cat || '').toLowerCase();
   if (s.includes('cycle')) return 'cycle';
   if (s.includes('sports-bike') || s.includes('sports bike')) return 'sports-bike';
+  if (s.includes('car-rental') || s.includes('car rental') || s.includes('self-drive')) return 'car-rental';
+  if (s.includes('bike-rental') || s.includes('bike rental') || s.includes('bike')) return 'bike-rental';
   if (s.includes('camera')) return 'camera';
   if (s.includes('sound')) return 'sound-system';
   if (s.includes('event')) return 'event-equip';
@@ -104,6 +113,10 @@ function getRentalHeader(kind: string) {
       return { title: 'Select Cycle & Duration', badge: 'CYCLE RENTAL', icon: <Bike className="h-5 w-5 text-[#ff6325]" /> };
     case 'sports-bike':
       return { title: 'Select Sports Bike & Package', badge: 'SPORTS BIKE RENTAL', icon: <Bike className="h-5 w-5 text-[#ff6325]" /> };
+    case 'bike-rental':
+      return { title: 'Select Bike or Scooter', badge: 'BIKE & SCOOTER RENTAL', icon: <Bike className="h-5 w-5 text-[#ff6325]" /> };
+    case 'car-rental':
+      return { title: 'Select Self-Drive Car', badge: 'SELF-DRIVE CAR RENTAL', icon: <Car className="h-5 w-5 text-[#ff6325]" /> };
     case 'camera':
       return { title: 'Select Camera Gear & Lenses', badge: 'CAMERA RENTAL', icon: <Camera className="h-5 w-5 text-[#ff6325]" /> };
     case 'sound-system':
@@ -466,6 +479,8 @@ export default function RentalBookingFlow({
           ? 'Sound Operator / Technician'
           : kind === 'event-equip'
           ? 'Setup & Teardown Crew'
+          : kind === 'car-rental'
+          ? 'Chauffeur / Driver Assist'
           : 'Support Crew / Rider Assist';
       selectedAddonsList.push({ name: opLabel, price: pricing.operatorTotal, qty: 1 });
     }
@@ -628,9 +643,14 @@ export default function RentalBookingFlow({
                         {m.cycleType} • {m.frameSize || 'M'} • {m.gearCount || '21-Speed'}
                       </span>
                     ) : null)}
-                    {(kind === 'sports-bike' || kind === 'vehicle') && (
+                    {(kind === 'sports-bike' || kind === 'bike-rental' || kind === 'vehicle') && (
                       <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
-                        {m.engineCc || '350cc+'} • {m.kmLimitPerDay ?? 150} km/day • {m.fuelPolicy || 'Full-to-Full'}
+                        {m.bikeType ? `${m.bikeType} • ` : ''}{m.engineCc || '110cc'} • {m.kmLimitPerDay ?? 150} km/day • {m.fuelPolicy || 'Full-to-Full'}
+                      </span>
+                    )}
+                    {kind === 'car-rental' && (
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                        {m.transmission || 'Automatic'} • {m.fuelType || 'Petrol'} • {m.seatingCapacity || '5-Seater'} • {m.kmLimitPerDay === 0 ? 'Unlimited KM' : `${m.kmLimitPerDay ?? 250} km/day`}{m.fastagIncluded ? ' • FASTag' : ''}
                       </span>
                     )}
                     {kind === 'camera' && (
@@ -698,7 +718,7 @@ export default function RentalBookingFlow({
                     <span className="text-2xl font-black text-slate-900">₹{dailyRate}</span>
                     <span className="text-xs font-semibold text-slate-500">/ day</span>
                   </div>
-                  {hourlyRate > 0 && (
+                  {m.billingMode !== 'daily_only' && hourlyRate > 0 && (
                     <span className="block text-[11px] font-bold text-[#ff6325]">
                       or ₹{hourlyRate} / hr
                     </span>
@@ -771,7 +791,7 @@ export default function RentalBookingFlow({
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
                     <Clock className="h-3.5 w-3.5 text-[#ff6325]" /> Duration
                   </label>
-                  {(bookingItem.rentalMeta?.hourlyRate ?? 0) > 0 && (
+                  {bookingItem.rentalMeta?.billingMode !== 'daily_only' && (bookingItem.rentalMeta?.hourlyRate ?? 0) > 0 && (
                     <div className="mb-2 flex gap-1.5">
                       <button
                         type="button"
@@ -970,6 +990,8 @@ export default function RentalBookingFlow({
                         ? 'Add Sound Operator / Technician'
                         : getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'event-equip'
                         ? 'Add Setup & Teardown Crew'
+                        : getRentalKindFromCategory(category, bookingItem.rentalMeta?.rentalKind) === 'car-rental'
+                        ? 'Add Chauffeur / Driver Assist'
                         : 'Add Support Crew / Rider Assist'}{' '}
                       (+₹{bookingItem.rentalMeta.operatorFee ?? 1200}/day)
                     </label>
