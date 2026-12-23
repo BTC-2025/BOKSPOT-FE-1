@@ -16,6 +16,7 @@ import { useLocationStore, useBookingFlowStore, useUserStore, useWishlistStore, 
 import { api, Service } from '../../../lib/api';
 import CinemaMoviesDiscovery from '../../../components/archetypes/CinemaMoviesDiscovery';
 import ConcertDiscovery from '../../../components/archetypes/ConcertDiscovery';
+import CabUnifiedPoolView from '../../../components/archetypes/CabUnifiedPoolView';
 import { calculateDistance } from '../../../lib/geoUtils';
 // import { getSportCategoryConfig } from '../../../lib/sportsData';
 // import { getEntertainmentCategoryConfig, NOW_SHOWING_MOVIES, MovieListingItem } from '../../../lib/entertainmentData';
@@ -2427,7 +2428,7 @@ export default function ProviderDiscoveryPage() {
   }, [category, city, mounted]);
 
   // Intercept the custom booking flows for custom dashboard category views
-  const isCustomBooking = ['cabs', 'flights', 'trains', 'buses', 'metro'].includes(category);
+  const isCustomBooking = ['flights', 'trains', 'buses', 'metro'].includes(category);
 
   // Handle local sorting
   const sortedServices = [...(Array.isArray(servicesList) ? servicesList : [])].sort((a, b) => {
@@ -8353,7 +8354,6 @@ export default function ProviderDiscoveryPage() {
           </div>
         </div>
         <div className="mt-4">
-          {category === 'cabs' && <CabBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
           {category === 'flights' && <FlightBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
           {category === 'trains' && <TrainBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
           {category === 'buses' && <BusBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
@@ -8374,8 +8374,10 @@ export default function ProviderDiscoveryPage() {
           {/* Global Partner Concerts Discovery (Zero-Seed: Free Ticketmaster API) */}
           {isConcertCategory && <ConcertDiscovery city={city} />}
 
+          {category === 'cabs' && <CabUnifiedPoolView services={filteredServices} city={city} initialDate={queryDate || undefined} />}
+
           {/* Standard listing for non-movie categories (Movies uses BookMyShow discovery + theatre modal above) */}
-          {!isCustomBooking && category !== 'movies' && (
+          {!isCustomBooking && category !== 'movies' && category !== 'cabs' && (
             <div className="space-y-6">
               {isBabysittingCategory && (
                 <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -8660,6 +8662,8 @@ export default function ProviderDiscoveryPage() {
                                         ? 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80'
                                         : category.includes('event-equip')
                                         ? 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80'
+                                        : category.includes('cabs')
+                                        ? 'https://images.unsplash.com/photo-1549317661-bd82c8ce072d?w=800&auto=format&fit=crop&q=80'
                                         : category.includes('car-rental')
                                         ? 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=80'
                                         : (category.includes('sports-bike') || category.includes('bike-rental'))
@@ -8715,6 +8719,8 @@ export default function ProviderDiscoveryPage() {
                                       ? 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80'
                                       : category.includes('event-equip')
                                       ? 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&auto=format&fit=crop&q=80'
+                                      : category.includes('cabs')
+                                      ? 'https://images.unsplash.com/photo-1549317661-bd82c8ce072d?w=800&auto=format&fit=crop&q=80'
                                       : category.includes('car-rental')
                                       ? 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&auto=format&fit=crop&q=80'
                                       : (category.includes('sports-bike') || category.includes('bike-rental'))

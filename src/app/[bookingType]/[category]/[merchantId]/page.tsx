@@ -90,10 +90,11 @@ export default function VenueProfilePage() {
   const isYoga = (category === 'yoga' || category === 'yoga-meditation' || cleanCat.includes('yoga') || cleanCat.includes('meditation'));
   const isDining = category === 'dining' || category === 'restaurants' || cleanCat.includes('dine') || cleanCat.includes('restaurant') || cleanCat.includes('food');
   const isAppointment = isDoctor;
-  const isRental = category === 'sports-bike' || category === 'car-rental' || category === 'bike-rental' || category === 'camera' || category === 'cycle-rental' || category === 'sound-system' || category === 'event-equip' || bookingType === 'rental-equipment';
+  const isCab = category === 'cabs';
+  const isRental = !isCab && (category === 'sports-bike' || category === 'car-rental' || category === 'bike-rental' || category === 'camera' || category === 'cycle-rental' || category === 'sound-system' || category === 'event-equip' || bookingType === 'rental-equipment');
   const isPass = category === 'movies' || category === 'concerts' || category === 'theatre' || category === 'events' || category === 'exhibitions';
   const isHomeCall = !isBabysitting && !isElderCare && (category === 'electrician' || category === 'plumber' || category === 'cleaning' || category === 'technician');
-  const isHotel = !isEntertainment && !isFacility && !isAppointment && !isWellness && !isPetGrooming && !isBabysitting && !isElderCare && !isEventOrganizer && !isFitness && !isYoga && !isStudio && !isWorkspace && !isDining && !isRental && !isPass && !isHomeCall && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || (bookingType === 'home' && !category.includes('turf') && !category.includes('movie')));
+  const isHotel = !isEntertainment && !isFacility && !isAppointment && !isWellness && !isPetGrooming && !isBabysitting && !isElderCare && !isEventOrganizer && !isFitness && !isYoga && !isStudio && !isWorkspace && !isDining && !isCab && !isRental && !isPass && !isHomeCall && (category === 'hotels' || category === 'resorts' || category === 'villas' || category === 'hostels' || category === 'pg-hostels' || category === 'camping' || bookingType === 'stay-accommodation' || (bookingType === 'home' && !category.includes('turf') && !category.includes('movie')));
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [visitMode, setVisitMode] = useState<'IN_PERSON' | 'LIVE_VIDEO'>('IN_PERSON');
   const [videoPlatform, setVideoPlatform] = useState<'WHATSAPP' | 'GOOGLE_MEET'>('WHATSAPP');

@@ -435,6 +435,49 @@ Show this at the reception counter.
                     ...(booking.metadata.workspaceBooking.selectedLayout ? [{ icon: <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>, label: 'Room Layout', value: booking.metadata.workspaceBooking.selectedLayout, bold: true }] : []),
                     ...(booking.metadata.workspaceBooking.workspaceRules ? [{ icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Info size={15} /></div>, label: 'Workspace Rules', value: booking.metadata.workspaceBooking.workspaceRules, bold: false }] : [])
                   ] : []),
+                  ...(booking.metadata?.cabBooking ? [
+                    {
+                      icon: <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,
+                      label: 'Cab Trip',
+                      value: `${booking.metadata.cabBooking.tripLabel} • ${booking.metadata.cabBooking.cabTier} (${booking.metadata.cabBooking.seats} Seats) • Chauffeur Included`,
+                      bold: true,
+                    },
+                    {
+                      icon: <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#ff6325] flex items-center justify-center shrink-0 shadow-2xs"><MapPin size={15} /></div>,
+                      label: 'Pickup Address',
+                      value: booking.metadata.cabBooking.pickupAddress,
+                      bold: false,
+                    },
+                    {
+                      icon: <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs"><MapPin size={15} /></div>,
+                      label: 'Drop Address',
+                      value: booking.metadata.cabBooking.dropAddress,
+                      bold: false,
+                    },
+                    ...(booking.metadata.cabBooking.flightNumber ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs"><Info size={15} /></div>,
+                      label: 'Flight Number',
+                      value: booking.metadata.cabBooking.flightNumber,
+                      bold: true,
+                    }] : []),
+                    ...(booking.metadata.cabBooking.assignedDriver?.driverName ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs"><User size={15} /></div>,
+                      label: 'Assigned Chauffeur & Cab',
+                      value: `${booking.metadata.cabBooking.assignedDriver.driverName} (${booking.metadata.cabBooking.assignedDriver.driverPhone}) • ${booking.metadata.cabBooking.assignedDriver.vehicleNumber}`,
+                      bold: true,
+                    }] : [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Clock size={15} /></div>,
+                      label: 'Chauffeur & Cab',
+                      value: 'Assigning nearest chauffeur & vehicle shortly',
+                      bold: false,
+                    }]),
+                    ...(booking.metadata.cabBooking.rideOtp ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs"><ShieldCheck size={15} /></div>,
+                      label: 'Ride Start OTP',
+                      value: `${booking.metadata.cabBooking.rideOtp} (Share with driver at pickup)`,
+                      bold: true,
+                    }] : []),
+                  ] : []),
                   ...(booking.metadata?.rentalBooking ? [
                     {
                       icon: <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,

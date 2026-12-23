@@ -202,6 +202,7 @@ export default function CheckoutPage() {
   const isMiniSpace = Boolean(selectedService.metadata?.miniSpace);
   const isTurfBooking = Boolean(selectedService.metadata?.turfBooking);
   const isRentalBooking = Boolean(selectedService.metadata?.rentalBooking);
+  const isCabBooking = Boolean(selectedService.metadata?.cabBooking);
   const rentalDepositAmount = isRentalBooking ? (Number(selectedService.metadata?.rentalBooking?.securityDeposit) || 0) : 0;
   const isEntertainmentBooking = Boolean(selectedService.metadata?.entertainmentBooking || selectedService.metadata?.isEntertainmentBooking);
   const entBooking = selectedService.metadata?.entertainmentBooking || {};
@@ -267,14 +268,16 @@ export default function CheckoutPage() {
           ? (Number(selectedService.metadata?.turfBooking?.baseSlotCost) || Number(listing?.price) || Math.max(0, Number(selectedService.price) - addonsTotal))
           : isRentalBooking
             ? (Number(selectedService.metadata?.rentalBooking?.taxableSubtotal) || Number(selectedService.basePrice) || 0)
-            : (listing?.price || selectedService.price || 0);
+            : isCabBooking
+              ? (Number(selectedService.price) || 0)
+              : (listing?.price || selectedService.price || 0);
 
   const platformFee = 29;
   const gst = isPgStay || isDining
     ? 0 // No upfront GST for monthly residential stays or dining table reservations (settled at venue)
     : isHotel
       ? (selectedService.price - basePrice) // exact 12% GST calculated in template
-      : isRentalBooking && selectedService.metadata?.gstAmount !== undefined
+      : (isRentalBooking || isCabBooking) && selectedService.metadata?.gstAmount !== undefined
         ? Number(selectedService.metadata.gstAmount)
         : Math.round((basePrice + addonsTotal) * 0.18);
 
@@ -286,7 +289,9 @@ export default function CheckoutPage() {
         ? (basePrice + diningPreordersTotal + platformFee)
         : isRentalBooking
           ? (basePrice + rentalDepositAmount + platformFee + gst)
-          : (basePrice + addonsTotal + platformFee + gst);
+          : isCabBooking
+            ? (basePrice + platformFee + gst)
+            : (basePrice + addonsTotal + platformFee + gst);
 
   // Event Organizer: reuse the exact same calculation function as the booking modal so the
   // checkout total is always identical to the modal total. Data flows through the shared
