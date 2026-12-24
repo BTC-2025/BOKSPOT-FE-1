@@ -463,7 +463,15 @@ Show this at the reception counter.
                     ...(booking.metadata.cabBooking.assignedDriver?.driverName ? [{
                       icon: <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs"><User size={15} /></div>,
                       label: 'Assigned Chauffeur & Cab',
-                      value: `${booking.metadata.cabBooking.assignedDriver.driverName} (${booking.metadata.cabBooking.assignedDriver.driverPhone}) • ${booking.metadata.cabBooking.assignedDriver.vehicleNumber}`,
+                      value: `${booking.metadata.cabBooking.assignedDriver.driverName} (${booking.metadata.cabBooking.assignedDriver.driverPhone}) • ${booking.metadata.cabBooking.assignedDriver.vehicleNumber}${
+                        booking.metadata.cabBooking.otpVerified
+                          ? ' • Trip Started'
+                          : booking.metadata.cabBooking.driverArrived
+                          ? ' • Arrived at Pickup'
+                          : booking.metadata.cabBooking.driverAccepted
+                          ? ' • Driver Accepted & En Route'
+                          : ''
+                      }`,
                       bold: true,
                     }] : [{
                       icon: <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 shadow-2xs"><Clock size={15} /></div>,

@@ -3035,7 +3035,8 @@ export default function ProviderDiscoveryPage() {
         </div>
       </div>
 
-      {/* ── MODERN UNIFIED PILL SEARCH DOCK (Matching Reference Design for All Categories) ── */}
+      {/* ── MODERN UNIFIED PILL SEARCH DOCK (Hidden for Cabs which has its own Pickup/Drop/Passengers bar) ── */}
+      {category !== 'cabs' && (
       <div ref={searchDockRef} className="w-full flex justify-center sticky top-[98px] z-30 px-4 pt-3 pb-2 -mt-3 mb-4 bg-[var(--bg-base)] transition-all">
         <div className="w-full max-w-5xl bg-white dark:bg-slate-900 rounded-full p-2 sm:p-2.5 shadow-2xl shadow-slate-900/25 border border-slate-200/90 dark:border-white/10 hover:shadow-orange-500/10 transition-all">
           {isHostelOrPg ? (
@@ -7901,9 +7902,11 @@ export default function ProviderDiscoveryPage() {
           )}
         </div>
       </div>
+      )}
 
       <div className={`container-main max-w-7xl mx-auto pt-0 pb-6`}>
         {/* Sleek Airbnb-Style Luxury Filter & Sort Capsule Toolbar */}
+        {category !== 'cabs' && (
         <div className="flex flex-col gap-3 mb-6 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Unified Interactive Filter Pills */}
@@ -8353,6 +8356,7 @@ export default function ProviderDiscoveryPage() {
             </div>
           </div>
         </div>
+        )}
         <div className="mt-4">
           {category === 'flights' && <FlightBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
           {category === 'trains' && <TrainBookingView categoryName={categoryName} city={city} initialQuery={{ date: queryDate, slot: querySlot, city: queryCity, venue: queryVenue }} />}
