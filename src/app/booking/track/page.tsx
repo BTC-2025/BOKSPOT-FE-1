@@ -486,6 +486,38 @@ Show this at the reception counter.
                       bold: true,
                     }] : []),
                   ] : []),
+                  ...(booking.metadata?.shuttleBooking ? [
+                    {
+                      icon: <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,
+                      label: 'Shuttle / Carpool Route',
+                      value: `${booking.metadata.shuttleBooking.routeName} • ${booking.metadata.shuttleBooking.seats || 1} Seat(s)${
+                        Array.isArray(booking.metadata.shuttleBooking.seatNumbers) && booking.metadata.shuttleBooking.seatNumbers.length > 0
+                          ? ` (${booking.metadata.shuttleBooking.seatNumbers.join(', ')})`
+                          : ''
+                      }`,
+                      bold: true,
+                    },
+                    {
+                      icon: <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs"><MapPin size={15} /></div>,
+                      label: 'Boarding Stop',
+                      value: `${booking.metadata.shuttleBooking.boardingStop}${
+                        booking.metadata.shuttleBooking.boardingLandmark ? ` • ${booking.metadata.shuttleBooking.boardingLandmark}` : ''
+                      }`,
+                      bold: false,
+                    },
+                    {
+                      icon: <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#ff6325] flex items-center justify-center shrink-0 shadow-2xs"><MapPin size={15} /></div>,
+                      label: 'Drop Stop',
+                      value: booking.metadata.shuttleBooking.dropStop,
+                      bold: false,
+                    },
+                    ...(booking.metadata.shuttleBooking.boardingOtp ? [{
+                      icon: <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs"><ShieldCheck size={15} /></div>,
+                      label: 'Boarding QR & PIN',
+                      value: `PIN: ${booking.metadata.shuttleBooking.boardingOtp} • QR Pass Active (25 mins before departure)`,
+                      bold: true,
+                    }] : []),
+                  ] : []),
                   ...(booking.metadata?.rentalBooking ? [
                     {
                       icon: <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 shadow-2xs"><Sparkles size={15} /></div>,

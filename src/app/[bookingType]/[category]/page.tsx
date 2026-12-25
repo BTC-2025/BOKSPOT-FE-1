@@ -17,6 +17,7 @@ import { api, Service } from '../../../lib/api';
 import CinemaMoviesDiscovery from '../../../components/archetypes/CinemaMoviesDiscovery';
 import ConcertDiscovery from '../../../components/archetypes/ConcertDiscovery';
 import CabUnifiedPoolView from '../../../components/archetypes/CabUnifiedPoolView';
+import ShuttleBookingView from '../../../components/archetypes/ShuttleBookingView';
 import { calculateDistance } from '../../../lib/geoUtils';
 // import { getSportCategoryConfig } from '../../../lib/sportsData';
 // import { getEntertainmentCategoryConfig, NOW_SHOWING_MOVIES, MovieListingItem } from '../../../lib/entertainmentData';
@@ -349,6 +350,19 @@ export function getCategoryHeroTheme(category: string, bookingType: string, city
       whereLabel: 'LOCATION / AREA',
       wherePlaceholder: `Search by locality or neighborhood in ${cityName}...`,
       searchBtnLabel: 'Book Care Specialist',
+    };
+  }
+
+  if (normCat === 'shuttle') {
+    return {
+      bgImage: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1920&q=80&auto=format&fit=crop',
+      subtitle: 'FIXED TIMELINES • INTERCITY CARPOOL & SHUTTLES',
+      title: `Book ${cleanTitleName} in ${cityName}`,
+      description: `Book shared AC shuttles, intercity carpools & fixed-timeline vans from ${cityName} with live seat selection.`,
+      badge: `${cName.toUpperCase()} • ${cityName.toUpperCase()}`,
+      whereLabel: 'ORIGIN / DESTINATION',
+      wherePlaceholder: `Where do you want to travel from ${cityName}?`,
+      searchBtnLabel: 'Find Shuttles',
     };
   }
 
@@ -3035,8 +3049,8 @@ export default function ProviderDiscoveryPage() {
         </div>
       </div>
 
-      {/* ── MODERN UNIFIED PILL SEARCH DOCK (Hidden for Cabs which has its own Pickup/Drop/Passengers bar) ── */}
-      {category !== 'cabs' && (
+      {/* ── MODERN UNIFIED PILL SEARCH DOCK (Hidden for Cabs & Shuttle which have dedicated bars) ── */}
+      {category !== 'cabs' && category !== 'shuttle' && (
       <div ref={searchDockRef} className="w-full flex justify-center sticky top-[98px] z-30 px-4 pt-3 pb-2 -mt-3 mb-4 bg-[var(--bg-base)] transition-all">
         <div className="w-full max-w-5xl bg-white dark:bg-slate-900 rounded-full p-2 sm:p-2.5 shadow-2xl shadow-slate-900/25 border border-slate-200/90 dark:border-white/10 hover:shadow-orange-500/10 transition-all">
           {isHostelOrPg ? (
@@ -7906,7 +7920,7 @@ export default function ProviderDiscoveryPage() {
 
       <div className={`container-main max-w-7xl mx-auto pt-0 pb-6`}>
         {/* Sleek Airbnb-Style Luxury Filter & Sort Capsule Toolbar */}
-        {category !== 'cabs' && (
+        {category !== 'cabs' && category !== 'shuttle' && (
         <div className="flex flex-col gap-3 mb-6 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Unified Interactive Filter Pills */}
@@ -8379,9 +8393,10 @@ export default function ProviderDiscoveryPage() {
           {isConcertCategory && <ConcertDiscovery city={city} />}
 
           {category === 'cabs' && <CabUnifiedPoolView services={filteredServices} city={city} initialDate={queryDate || undefined} />}
+          {category === 'shuttle' && <ShuttleBookingView services={filteredServices} city={city} initialDate={queryDate || undefined} />}
 
           {/* Standard listing for non-movie categories (Movies uses BookMyShow discovery + theatre modal above) */}
-          {!isCustomBooking && category !== 'movies' && category !== 'cabs' && (
+          {!isCustomBooking && category !== 'movies' && category !== 'cabs' && category !== 'shuttle' && (
             <div className="space-y-6">
               {isBabysittingCategory && (
                 <div className="flex flex-wrap items-center gap-2 mb-4">

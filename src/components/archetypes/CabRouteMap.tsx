@@ -8,20 +8,33 @@ export interface MapPoint {
   lng: number;
 }
 
+export interface IntermediateMapStop {
+  name: string;
+  time?: string;
+  lat: number;
+  lng: number;
+  isSelectedBoarding?: boolean;
+  isSelectedDrop?: boolean;
+}
+
 export default function CabRouteMap({
   pickupCoords,
   dropCoords,
   routePoints,
+  intermediateStops,
   cityCenter,
   distanceKm,
   durationMins,
+  heightClass = 'h-44',
 }: {
   pickupCoords: MapPoint | null;
   dropCoords: MapPoint | null;
   routePoints: [number, number][];
+  intermediateStops?: IntermediateMapStop[];
   cityCenter?: MapPoint | null;
   distanceKm?: number;
   durationMins?: number | null;
+  heightClass?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
@@ -94,6 +107,24 @@ export default function CabRouteMap({
         routePoints.forEach((pt) => bounds.push(pt));
       }
 
+      if (Array.isArray(intermediateStops) && intermediateStops.length > 0) {
+        intermediateStops.forEach((st) => {
+          if (typeof st.lat !== 'number' || typeof st.lng !== 'number') return;
+          const color = st.isSelectedBoarding ? '#10b981' : st.isSelectedDrop ? '#ff6325' : '#0A3161';
+          const size = st.isSelectedBoarding || st.isSelectedDrop ? 12 : 9;
+          const stopIcon = L.divIcon({
+            className: '',
+            html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:#fff;border:3px solid ${color};box-shadow:0 1px 4px rgba(0,0,0,0.3);"></div>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+          });
+          L.marker([st.lat, st.lng], { icon: stopIcon })
+            .bindTooltip(st.time ? `${st.name} (${st.time})` : st.name, { direction: 'top' })
+            .addTo(layer);
+          bounds.push([st.lat, st.lng]);
+        });
+      }
+
       if (bounds.length >= 2) {
         map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
       } else if (bounds.length === 1) {
@@ -106,7 +137,7 @@ export default function CabRouteMap({
     return () => {
       active = false;
     };
-  }, [pickupCoords, dropCoords, routePoints, cityCenter]);
+  }, [pickupCoords, dropCoords, routePoints, intermediateStops, cityCenter]);
 
   useEffect(() => {
     return () => {
@@ -119,7 +150,7 @@ export default function CabRouteMap({
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-xs">
-      <div ref={containerRef} className="h-44 w-full z-0" />
+      <div ref={containerRef} className={`${heightClass} w-full z-0`} />
       {pickupCoords && dropCoords && distanceKm && (
         <div className="absolute bottom-2.5 left-2.5 z-[400] inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1 text-[11px] font-black text-[#0A3161] shadow-md border border-slate-200">
           <span className="h-2 w-2 rounded-full bg-[#ff6325]" />
